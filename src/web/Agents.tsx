@@ -36,7 +36,7 @@ export function jobTitle(job: Job): string {
 }
 
 /** The run's number as shown, e.g. AG-142. */
-export const runId = (job: Job) => (job.number ? `AG-${job.number}` : "");
+const runId = (job: Job) => (job.number ? `AG-${job.number}` : "");
 
 /** The agent a job runs, from its `--agent` argument, by name. */
 export function agentOf(job: Job): string | undefined {

@@ -6,7 +6,7 @@ import { type Agent, type AgentStatus, api, type ModelChoice } from "./api.js";
  * signed-in account. It doesn't tell other programs which ones a plan
  * includes, so all are listed; one the plan lacks is refused by Claude Code.
  */
-export const CLAUDE_MODELS = [
+const CLAUDE_MODELS = [
 	{ id: "fable", label: "Fable" },
 	{ id: "opus", label: "Opus" },
 	{ id: "sonnet", label: "Sonnet" },

@@ -33,7 +33,7 @@ const SECRETS = [
 	/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|figd_[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,})/g,
 	/\b(Bearer|token)\s+[A-Za-z0-9._-]{16,}/gi,
 ];
-export const mask = (text: string) =>
+const mask = (text: string) =>
 	SECRETS.reduce((t, re) => t.replace(re, (m) => `${m.slice(0, 4)}…[masked]`), text);
 
 function write(level: Level, message: string) {

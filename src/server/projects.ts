@@ -44,7 +44,7 @@ const EDS_MARKERS = [
 	"scripts/aem.js",
 ];
 
-export function isEdsProject(dir: string): boolean {
+function isEdsProject(dir: string): boolean {
 	return EDS_MARKERS.some((m) => existsSync(path.join(dir, m)));
 }
 

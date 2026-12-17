@@ -4,7 +4,7 @@ import { figmaToken } from "./figma-token.js";
 import { githubStatus } from "./github.js";
 
 /** How to fix a check, as the UI offers it. */
-export type SetupFix =
+type SetupFix =
 	| { kind: "signin"; agent: string }
 	| { kind: "github" }
 	| { kind: "command"; command: string }

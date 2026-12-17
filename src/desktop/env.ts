@@ -34,7 +34,7 @@ export function parseEnv(out: string): Record<string, string> {
 }
 
 /** The agents' own settings worth carrying over: config dirs, sign-in, endpoints. */
-export const AGENT_ENV = /^(CLAUDE_|ANTHROPIC_|CODEX_|OPENAI_|CURSOR_|OLLAMA_)/;
+const AGENT_ENV = /^(CLAUDE_|ANTHROPIC_|CODEX_|OPENAI_|CURSOR_|OLLAMA_)/;
 
 export function agentEnv(shell: Record<string, string>): Record<string, string> {
 	return Object.fromEntries(Object.entries(shell).filter(([k]) => AGENT_ENV.test(k)));
