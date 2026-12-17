@@ -1,4 +1,5 @@
 import { githubToken } from "./github.js";
+import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
 
 /**
  * The work board: the project's GitHub issues and pull requests sorted by who
@@ -29,6 +30,8 @@ export interface Card {
 	screenshot?: string | null;
 	/** Issues this PR closes. */
 	closes?: number[];
+	/** An open publish request: the page a developer publishes from the board. */
+	publishPath?: string;
 }
 
 export interface Board {
@@ -139,6 +142,13 @@ const ciState = (pr: RawPr): Card["ci"] => {
 	return "pending";
 };
 
+/** The page an issue asks a developer to publish, when it is a publish request. */
+function publishRequest(title: string, labels: Array<{ name: string }>): string | undefined {
+	return labels.some((l) => l.name === PUBLISH_LABEL)
+		? (pathFromTitle(title) ?? undefined)
+		: undefined;
+}
+
 /** Sort the repository's work into the board's columns. */
 export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board {
 	const cards: Card[] = [];
@@ -204,6 +214,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
+			publishPath: publishRequest(is.title, is.labels.nodes),
 		});
 	}
 

@@ -113,7 +113,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.131" },
+			eds: { ok: true, version: "0.4.134" },
 			github: { connected: false },
 		});
 	});
@@ -425,13 +425,23 @@ describe("studio API", () => {
 		).toBe(400);
 	});
 
-	it("keeps no DA token outside the desktop app", async () => {
-		expect((await req("GET", `/api/projects/${id}/da/token`)).json).toMatchObject({
-			saved: false,
-			canSave: false,
+	it("keeps no DA or AEM token outside the desktop app", async () => {
+		for (const kind of ["da", "aem"]) {
+			expect((await req("GET", `/api/projects/${id}/${kind}/token`)).json).toMatchObject({
+				saved: false,
+				canSave: false,
+			});
+			const r = await req("PUT", `/api/projects/${id}/${kind}/token`, { token: "x".repeat(40) });
+			expect(r.status).toBe(400);
+		}
+	});
+
+	it("asks GitHub who can merge and who may publish only for a GitHub project", async () => {
+		expect((await req("GET", `/api/projects/${id}/repo-check`)).status).toBe(400);
+		const asked = await req("POST", `/api/projects/${id}/content/publish-request`, {
+			path: "/products",
 		});
-		const r = await req("PUT", `/api/projects/${id}/da/token`, { token: "x".repeat(40) });
-		expect(r.status).toBe(400);
+		expect(asked.status).toBe(400);
 	});
 
 	it("passes a review comment after --, so it can never be read as a flag", async () => {

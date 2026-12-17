@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { TokenStore } from "../src/server/github-auth.js";
-import { daToken, rumKey, setProjectSecretStores } from "../src/server/project-secrets.js";
+import {
+	aemToken,
+	daToken,
+	rumKey,
+	setProjectSecretStores,
+} from "../src/server/project-secrets.js";
 import {
 	contentChange,
 	contentFile,
@@ -27,6 +32,23 @@ afterEach(() => {
 	setProjectSecretStores(null);
 	delete process.env.EDS_RUM_DOMAINKEY;
 	delete process.env.DA_TOKEN;
+	delete process.env.EDS_ADMIN_TOKEN;
+});
+
+describe("the person's AEM token", () => {
+	it("is kept per project, apart from the DA token", async () => {
+		setProjectSecretStores(memoryStores());
+		await aemToken.save("p1", "id_token=abc.def-ghi_jkl.mno");
+		expect(await aemToken.get("p1")).toBe("id_token=abc.def-ghi_jkl.mno");
+		expect(await daToken.get("p1")).toBeUndefined();
+	});
+
+	it("comes from EDS_ADMIN_TOKEN without a keychain, and refuses what isn't a token", async () => {
+		process.env.EDS_ADMIN_TOKEN = "from-the-environment";
+		expect(await aemToken.get("p1")).toBe("from-the-environment");
+		setProjectSecretStores(memoryStores());
+		await expect(aemToken.save("p1", "a token with spaces in it")).rejects.toThrow(InputError);
+	});
 });
 
 describe("a site's RUM domain key", () => {

@@ -17,7 +17,6 @@ import { Board } from "./Board.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
-import { DaTokenSetting } from "./DaToken.js";
 import { changeCount, changesLabel } from "./drafts.js";
 import { AuthorHome, ManagerHome, QaHome } from "./Homes.js";
 import { Icon, type IconName } from "./Icon.js";
@@ -26,7 +25,9 @@ import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
 import { Overview } from "./Overview.js";
 import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
+import { ProjectTokenSetting } from "./ProjectToken.js";
 import { useOpenMenu } from "./phone.js";
+import { RepoCheckSetting } from "./RepoCheck.js";
 import { RoleDialog } from "./RoleDialog.js";
 import { href, type ProjectTab } from "./router.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
@@ -797,7 +798,9 @@ function ProjectSettings(props: {
 				<TicketKeySetting project={props.project} onSaved={props.onSaved} />
 				<TrackerSetting project={props.project} onSaved={props.onSaved} />
 				<ContentSetting project={props.project} onSaved={props.onSaved} />
-				<DaTokenSetting project={props.project} />
+				<ProjectTokenSetting project={props.project} kind="da" />
+				<ProjectTokenSetting project={props.project} kind="aem" />
+				{props.project.source.type === "github" && <RepoCheckSetting project={props.project} />}
 				<section className="settings-section">
 					<h3>Share</h3>
 					<p className="muted small">

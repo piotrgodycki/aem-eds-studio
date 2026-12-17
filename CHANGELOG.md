@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Only developers approve. Project settings' Who can merge checks the default branch on GitHub: a pull request, approvals, code owner review, required checks, force push and deletion. Publish uses your own AEM token, set in Project settings and kept in the keychain, so your role on the site decides. Without the publish role the change card offers Ask a developer to publish, which opens a `publish-request` issue, and a developer publishes it from the Work board, which closes the issue with the live link. Engine aem-eds-kit 0.4.134** (STUDIO-365)
+
+### Added
 - **A Content author changes the site's pages from the chat, in a DA project. The agent proposes the change, Show the change has it made with each changed section before and after, Accept writes the page to DA and previews it, and Publish puts it live. The DA token is set in Project settings and kept in the keychain. Engine aem-eds-kit 0.4.131** (STUDIO-359)
 
 ### Changed

@@ -37,7 +37,15 @@ const ago = (iso: string) => {
 	return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 };
 
-function CardView({ card }: { card: BoardCard }) {
+function CardView({
+	card,
+	projectId,
+	onChange,
+}: {
+	card: BoardCard;
+	projectId: string;
+	onChange: () => void;
+}) {
 	const needsShot = card.column === "qa" && !card.screenshot;
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
@@ -78,12 +86,58 @@ function CardView({ card }: { card: BoardCard }) {
 					</span>
 				)}
 			</div>
+			{card.publishPath && (
+				<PublishRequest
+					projectId={projectId}
+					path={card.publishPath}
+					issue={card.number}
+					onDone={onChange}
+				/>
+			)}
 			{card.preview && card.column !== "done" && (
 				<a href={card.preview} target="_blank" rel="noreferrer" className="board-preview small">
 					<Icon name="external" size={12} /> Preview on aem.page
 				</a>
 			)}
 		</li>
+	);
+}
+
+/**
+ * A content author's publish request: a developer publishes the page with
+ * their own AEM role, and the issue is closed with the live link.
+ */
+function PublishRequest(props: {
+	projectId: string;
+	path: string;
+	issue: number;
+	onDone: () => void;
+}) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	return (
+		<div className="board-publish">
+			<button
+				type="button"
+				className="btn btn-accent btn-sm"
+				disabled={busy}
+				onClick={async () => {
+					setBusy(true);
+					setError("");
+					try {
+						await api.publishContent(props.projectId, props.path, props.issue);
+						props.onDone();
+					} catch (e) {
+						setError((e as Error).message);
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				{busy ? "Publishing…" : `Publish ${props.path}`}
+			</button>
+			{error && <p className="error small">{error}</p>}
+		</div>
 	);
 }
 
@@ -255,7 +309,12 @@ export function Board(props: { projectId: string }) {
 										<StudioCardView key={c.key} card={c} />
 									))}
 									{cards.map((c) => (
-										<CardView key={`${c.kind}-${c.number}`} card={c} />
+										<CardView
+											key={`${c.kind}-${c.number}`}
+											card={c}
+											projectId={props.projectId}
+											onChange={load}
+										/>
 									))}
 									{cards.length + own.length === 0 && (
 										<li className="board-empty muted small">Nothing here</li>
