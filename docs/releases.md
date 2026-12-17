@@ -4,7 +4,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 
 ## Desktop installers
 
-`.github/workflows/desktop.yml` runs on every pull request that touches the app and on `v*` tags:
+`.github/workflows/desktop.yml` runs on every release, on `v*` tags and on a pull request that can change packaging (`build/`, `package.json`, `pnpm-lock.yaml` or the workflow). A change to `src/` alone is covered by CI's tests:
 
 1. It builds the app on `macos-latest` (`.dmg`, Apple Silicon and Intel) and `windows-latest` (`.exe` installer) with electron-builder.
 2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers and the bundled `eds` runs `draft list`.
