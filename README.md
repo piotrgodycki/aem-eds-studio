@@ -76,6 +76,8 @@ pnpm run dev:server   # + pnpm run dev:web        # API on :4600, UI with hot re
 pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 ```
 
+`pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
+
 Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [changelog](CHANGELOG.md).
 
 ## License

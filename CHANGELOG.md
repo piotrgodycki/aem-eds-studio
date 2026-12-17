@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Contributing: a `pre-push` hook runs lint, typecheck and the tests before every push, and the desktop build runs on a pull request only when packaging can change (STUDIO-370)
+
 ## [0.4.8] - 2026-12-17
 
 ### Added

@@ -24,7 +24,8 @@
 		"desktop": "pnpm run build && electron .",
 		"dist:mac": "pnpm run build && electron-builder --mac",
 		"dist:win": "pnpm run build && electron-builder --win",
-		"dist:linux": "pnpm run build && electron-builder --linux"
+		"dist:linux": "pnpm run build && electron-builder --linux",
+		"prepare": "git config core.hooksPath .githooks || true"
 	},
 	"dependencies": {
 		"@hono/node-server": "^2.1.6",

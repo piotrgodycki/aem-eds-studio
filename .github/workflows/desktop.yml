@@ -9,12 +9,14 @@ run-name: ${{ inputs.version && format('Build and release v{0}', inputs.version)
 on:
   push:
     tags: ["v*"]
+  # Only changes that can break packaging: electron-builder's resources, the
+  # dependencies (Electron, the bundled aem-eds-kit) and this workflow. CI's
+  # tests cover src/, and every release builds and smoke-tests the installers.
   pull_request:
     paths:
-      - "src/**"
       - "build/**"
       - "package.json"
-      - "package-lock.json"
+      - "pnpm-lock.yaml"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
     inputs:
