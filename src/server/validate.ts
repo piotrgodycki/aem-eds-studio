@@ -10,7 +10,7 @@ const BLOCK = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const BRANCH = /^(?!-)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._/-]+(?<![./])$/;
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
-export const AGENTS = ["claude", "cursor", "codex", "ollama", "omlx", "local"] as const;
+const AGENTS = ["claude", "cursor", "codex", "ollama", "omlx", "local"] as const;
 export type Agent = (typeof AGENTS)[number];
 
 export class InputError extends Error {}

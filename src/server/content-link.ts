@@ -4,7 +4,7 @@ import path from "node:path";
 import { InputError } from "./validate.js";
 
 /** Where authors edit a site's pages: Document Authoring (da.live) or the Universal Editor. */
-export type ContentSource = "da" | "ue";
+type ContentSource = "da" | "ue";
 export interface ContentLink {
 	source: ContentSource;
 	url: string;

@@ -20,7 +20,7 @@ export type ChatAction =
 	/** A change to a page's content in DA (eds content propose), shown before and after to accept. */
 	| { type: "content"; path: string; change: string };
 
-export interface ChatMessage {
+interface ChatMessage {
 	role: "user" | "agent";
 	text: string;
 	at: string;

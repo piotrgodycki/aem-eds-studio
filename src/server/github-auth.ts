@@ -207,7 +207,7 @@ export function deviceFlowState(): DeviceFlow | null {
 	return flow ? { ...flow } : null;
 }
 
-export function cancelDeviceFlow() {
+function cancelDeviceFlow() {
 	clearTimeout(timer);
 	flow = null;
 }
