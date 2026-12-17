@@ -59,7 +59,7 @@ const SUMMARY_SENTENCES = 3;
  * three sentences of its first plain paragraph (headings and lists don't
  * count), and what's left, with a heading that lost all its text dropped.
  */
-export function splitSummary(text: string): { summary: string; rest: string } {
+function splitSummary(text: string): { summary: string; rest: string } {
 	const blocks = text.trim().split(/\n\s*\n/);
 	const plain = (b: string) => b.trim() !== "" && !/^\s*(#|[-*+] |\d+\. |\||```)/.test(b);
 	let at = -1;

@@ -10,14 +10,14 @@ import { studioHome } from "./paths.js";
  * to usage.jsonl; work done outside the studio isn't seen here.
  */
 
-export interface TokenUsage {
+interface TokenUsage {
 	input: number;
 	output: number;
 	cacheRead: number;
 	cacheWrite: number;
 }
 
-export interface PlanLimit {
+interface PlanLimit {
 	window: string;
 	usedPercent: number;
 	resetsAt?: string;
@@ -74,7 +74,7 @@ export async function readUsage(): Promise<UsageRun[]> {
 		});
 }
 
-export interface UsageTotals {
+interface UsageTotals {
 	runs: number;
 	tokens: TokenUsage;
 	costUsd: number;

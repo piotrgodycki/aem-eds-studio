@@ -7,9 +7,9 @@ import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
  * can be tested without GitHub.
  */
 
-export type Column = "prepared" | "progress" | "review" | "qa" | "done";
+type Column = "prepared" | "progress" | "review" | "qa" | "done";
 
-export interface Card {
+interface Card {
 	kind: "issue" | "pr";
 	number: number;
 	title: string;

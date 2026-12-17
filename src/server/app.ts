@@ -1764,7 +1764,7 @@ function defaultWebDir(): string | undefined {
 }
 
 /** The most useful error text from a failed job: its last error log, else stderr. */
-export function jobError(job: Job): string {
+function jobError(job: Job): string {
 	const err = job.events.findLast((e) => e.type === "log" && e.level === "error");
 	if (err && typeof err.message === "string") return err.message;
 	const tail = job.stderr.filter((l) => l.trim()).at(-1);

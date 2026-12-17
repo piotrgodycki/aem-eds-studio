@@ -13,7 +13,7 @@ const run = promisify(execFile);
  * pasted in Settings), never a token another tool left in the shell. The
  * browser mode has no keychain, so there the developer sets GITHUB_TOKEN.
  */
-export type TokenSource = "signin" | "pasted" | "env";
+type TokenSource = "signin" | "pasted" | "env";
 
 async function findToken(): Promise<{ token: string; source: TokenSource } | null> {
 	if (!(await isOn("github"))) return null; // turned off in Settings: nothing goes to GitHub
@@ -201,7 +201,7 @@ export async function openPull(
 }
 
 /** Where QA screenshots and new issues' files are kept: a branch of their own, never merged, so main stays clean. */
-export const QA_BRANCH = "qa-screenshots";
+const QA_BRANCH = "qa-screenshots";
 
 /** Keep a file (a QA screenshot, an issue's attachment) on the qa-screenshots branch; the link an issue shows it with. */
 export async function saveQaFile(repo: string, file: string, bytes: Buffer): Promise<string> {

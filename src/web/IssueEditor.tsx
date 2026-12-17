@@ -40,7 +40,7 @@ const element = (tag: string, children: Node[]) => {
 };
 
 /** Markdown (the subset agents write) as editable DOM. */
-export function markdownToNodes(markdown: string): Node[] {
+function markdownToNodes(markdown: string): Node[] {
 	const out: Node[] = [];
 	let list: HTMLElement | null = null;
 	for (const line of markdown.split("\n")) {
@@ -90,7 +90,7 @@ function inlineMarkdown(node: Node): string {
 }
 
 /** The editor's DOM back to Markdown. */
-export function nodesToMarkdown(root: HTMLElement): string {
+function nodesToMarkdown(root: HTMLElement): string {
 	const lines: string[] = [];
 	for (const child of Array.from(root.childNodes)) {
 		if (!(child instanceof HTMLElement)) {

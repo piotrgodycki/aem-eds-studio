@@ -9,7 +9,7 @@ import { log } from "./log.js";
 import { studioHome } from "./paths.js";
 import { recordUsage } from "./usage.js";
 
-export type JobStatus = "queued" | "running" | "done" | "failed" | "stopped";
+type JobStatus = "queued" | "running" | "done" | "failed" | "stopped";
 
 export interface Job {
 	id: string;
@@ -46,7 +46,7 @@ interface Running {
 
 const MAX_STDERR_LINES = 200;
 /** A generation round that runs longer than this is stopped. */
-export const JOB_TIMEOUT_MS = 20 * 60 * 1000;
+const JOB_TIMEOUT_MS = 20 * 60 * 1000;
 
 const jobs = new Map<string, Running>();
 const queue: Running[] = [];

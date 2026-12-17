@@ -105,7 +105,7 @@ export interface PullRequest {
 	updatedAt: string;
 }
 
-export interface TokenUsage {
+interface TokenUsage {
 	input: number;
 	output: number;
 	cacheRead: number;
@@ -287,7 +287,7 @@ export interface BoardData {
 	fetchedAt: string;
 }
 
-export interface DraftVersion {
+interface DraftVersion {
 	version: number;
 	createdAt: string;
 	feedback?: string;
@@ -388,7 +388,7 @@ export interface TemplateSpec {
 }
 
 /** What the chat's agent may propose: a block from a design, a change to a block, a change to a page. */
-export type ChatAction =
+type ChatAction =
 	| { type: "block" | "refine"; name: string; design?: string; feedback?: string }
 	| { type: "content"; path: string; change: string };
 
