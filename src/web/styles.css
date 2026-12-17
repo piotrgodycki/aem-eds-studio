@@ -5263,7 +5263,7 @@ ul.tour-list {
 	border-bottom: 0;
 }
 
-/* Performance: the go-live check of the CDN, one finding a line with its fix under it (STUDIO-327). */
+/* The go-live check of the CDN and Project settings' Who can merge: one finding a line (STUDIO-327, STUDIO-365). */
 .cdn-checks {
 	list-style: none;
 	margin: 0;
@@ -5582,4 +5582,12 @@ ul.tour-list {
 .content-after {
 	border-left: 2px solid var(--ok);
 	padding-left: 8px;
+}
+
+/* A publish request on the work board: a developer publishes the page from the card (STUDIO-365). */
+.board-publish {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 8px;
 }

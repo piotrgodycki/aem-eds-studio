@@ -7,14 +7,14 @@ import http from "node:http";
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.131");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.134");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.131" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.134" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -106,6 +106,39 @@ if (cmd === "agents") {
 	});
 	end();
 } else if (cmd === "publish") {
+	out({ type: "admin", action: "live", path: rest[1], ok: true, status: 200, url: null });
+	end();
+} else if (cmd === "repo" && sub === "check") {
+	out({
+		type: "repo-check",
+		repo: "acme/site",
+		branch: "main",
+		checks: [
+			{
+				name: "Pull request before merging",
+				status: "pass",
+				message: "Changes reach the branch through a pull request",
+			},
+			{ name: "Approval required", status: "pass", message: "1 approving review before merging" },
+			{
+				name: "Code owner review",
+				status: "warn",
+				message:
+					"Any approval counts, not only a developer's. Turn on Require review from Code Owners",
+			},
+			{
+				name: "CODEOWNERS",
+				status: "warn",
+				message: "No CODEOWNERS file. Run eds scaffold codeowners",
+			},
+			{ name: "Required checks", status: "pass", message: "EDS checks" },
+			{
+				name: "Force push and deletion blocked",
+				status: "pass",
+				message: "History can't be rewritten and the branch can't be deleted",
+			},
+		],
+	});
 	end();
 } else if (cmd === "draft" && sub === "list") {
 	out({ type: "drafts", drafts });

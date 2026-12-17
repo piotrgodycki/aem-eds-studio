@@ -6,7 +6,8 @@ import { Icon } from "./Icon.js";
  * A page change the chat's agent proposes, for a content author: "Show the
  * change" has the agent make it (nothing is written yet), the sections that
  * differ show before and after, Accept writes the page to DA and previews it,
- * and Publish puts it live. Each step waits for the person.
+ * and Publish puts it live. Each step waits for the person. When the person's
+ * AEM role doesn't allow publishing, the card asks a developer instead.
  */
 export function ContentChange(props: {
 	project: Project;
@@ -18,10 +19,13 @@ export function ContentChange(props: {
 	confirmed?: boolean;
 }) {
 	const { project, path } = props;
-	const [step, setStep] = useState<"" | "proposing" | "saving" | "publishing">("");
+	const [step, setStep] = useState<"" | "proposing" | "saving" | "publishing" | "asking">("");
 	const [proposal, setProposal] = useState<ContentProposal | null>(null);
 	const [preview, setPreview] = useState<string | null | undefined>(undefined);
 	const [live, setLive] = useState<string | null>(null);
+	/** AEM refused the publish: the person's role doesn't allow it. */
+	const [refused, setRefused] = useState(false);
+	const [asked, setAsked] = useState<{ number: number; url: string } | null>(null);
 	const [discarded, setDiscarded] = useState(false);
 	const [error, setError] = useState("");
 	const run = async (what: typeof step, fn: () => Promise<void>) => {
@@ -31,6 +35,7 @@ export function ContentChange(props: {
 			await fn();
 		} catch (e) {
 			setError((e as Error).message);
+			if ((e as { refused?: boolean }).refused) setRefused(true);
 		} finally {
 			setStep("");
 		}
@@ -40,10 +45,10 @@ export function ContentChange(props: {
 			setProposal(await api.proposeContent(project.id, path, props.change)),
 		);
 	// A yes in words shows the change once, as the check would.
-	const asked = useRef(false);
+	const shown = useRef(false);
 	useEffect(() => {
-		if (!props.confirmed || asked.current) return;
-		asked.current = true;
+		if (!props.confirmed || shown.current) return;
+		shown.current = true;
 		void propose();
 	});
 
@@ -127,6 +132,24 @@ export function ContentChange(props: {
 								<a href={live} target="_blank" rel="noreferrer" className="small push-right">
 									Live ↗
 								</a>
+							) : asked ? (
+								<a href={asked.url} target="_blank" rel="noreferrer" className="small push-right">
+									A developer was asked in #{asked.number} ↗
+								</a>
+							) : refused ? (
+								<button
+									type="button"
+									className="btn btn-accent btn-sm push-right"
+									disabled={step !== ""}
+									onClick={() =>
+										void run("asking", async () => {
+											setAsked(await api.requestPublish(project.id, path, preview, props.change));
+											setError("");
+										})
+									}
+								>
+									{step === "asking" ? "Asking…" : "Ask a developer to publish"}
+								</button>
 							) : (
 								<button
 									type="button"

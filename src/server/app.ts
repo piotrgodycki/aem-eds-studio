@@ -30,9 +30,11 @@ import {
 import { type EdsEvent, MIN_EDS_VERSION, resolveEds } from "./eds.js";
 import { clearFigmaToken, figmaToken, figmaTokenStatus, saveFigmaToken } from "./figma-token.js";
 import {
+	closeIssue,
 	collaborators,
 	defaultBranch,
 	githubStatus,
+	githubToken,
 	listPulls,
 	listRepos,
 	openIssue,
@@ -42,6 +44,7 @@ import {
 	repoRole,
 	saveGithubToken,
 	saveQaFile,
+	viewerLogin,
 } from "./github.js";
 import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
@@ -73,7 +76,7 @@ import {
 } from "./new-issue.js";
 import { addNote, asFeedback, listNotes, removeNotes } from "./notes.js";
 import { pageMetaArg, readPageMeta } from "./page-meta.js";
-import { daToken, rumKey } from "./project-secrets.js";
+import { aemToken, daToken, rumKey } from "./project-secrets.js";
 import {
 	addGithubProject,
 	addLocalProject,
@@ -86,6 +89,7 @@ import {
 	removeProject,
 	updateProject,
 } from "./projects.js";
+import { PUBLISH_LABEL, publishBody, publishTitle } from "./publish-request.js";
 import { pullBody, type Shot } from "./pull-text.js";
 import {
 	htmlBody,
@@ -766,30 +770,41 @@ export function createApp(
 		await clearTrackerToken(p.id);
 		return c.json(await trackerTokenStatus(p.id));
 	});
+	// The project's own secrets, each kept in the keychain and never sent back to the page.
+	const secretRoutes = (route: string, secret: typeof daToken, field: string) => {
+		app.get(`/api/projects/:id/${route}`, async (c) =>
+			c.json(await secret.status(c.req.param("id"))),
+		);
+		app.put(`/api/projects/:id/${route}`, async (c) => {
+			const p = await project(c.req.param("id"));
+			await secret.save(p.id, (await body(c))[field]);
+			return c.json(await secret.status(p.id));
+		});
+		app.delete(`/api/projects/:id/${route}`, async (c) => {
+			const p = await project(c.req.param("id"));
+			await secret.clear(p.id);
+			return c.json(await secret.status(p.id));
+		});
+	};
 	// The DA token, for a content author's page changes from the chat (eds content).
-	app.get("/api/projects/:id/da/token", async (c) =>
-		c.json(await daToken.status(c.req.param("id"))),
-	);
-	app.put("/api/projects/:id/da/token", async (c) => {
-		const p = await project(c.req.param("id"));
-		await daToken.save(p.id, (await body(c)).token);
-		return c.json(await daToken.status(p.id));
-	});
-	app.delete("/api/projects/:id/da/token", async (c) => {
-		const p = await project(c.req.param("id"));
-		await daToken.clear(p.id);
-		return c.json(await daToken.status(p.id));
-	});
+	secretRoutes("da/token", daToken, "token");
+	// The person's own AEM token: their role on the site decides whether they may publish.
+	secretRoutes("aem/token", aemToken, "token");
+	secretRoutes("rum/key", rumKey, "key");
 	// A page change in three steps, each after the person's yes: the agent makes it
 	// (nothing written), the accepted page goes to DA and is previewed, then it is published.
+	/** The DA and AEM tokens eds needs to write a page and preview or publish it. */
+	const contentEnv = async (p: Project) => {
+		const [da, aem] = await Promise.all([daToken.get(p.id), aemToken.get(p.id)]);
+		return { ...(da ? { DA_TOKEN: da } : {}), ...(aem ? { EDS_ADMIN_TOKEN: aem } : {}) };
+	};
 	const contentJob = async (p: Project, args: string[], event: string) => {
-		const token = await daToken.get(p.id);
 		const job = await startJob({
 			projectId: p.id,
 			cwd: p.path,
 			kind: "list",
 			args,
-			env: token ? { DA_TOKEN: token } : {},
+			env: await contentEnv(p),
 		});
 		const done = await waitForJob(job.id);
 		return { done, result: done.events.find((e) => e.type === event) };
@@ -815,9 +830,13 @@ export function createApp(
 		);
 		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
+	// Publish a page with the person's own AEM role. A 403 means their role doesn't
+	// allow it (refused: true), so the page offers to ask a developer instead.
+	// From the work board, `issue` is the publish request to close once it is live.
 	app.post("/api/projects/:id/content/publish", async (c) => {
 		const p = await project(c.req.param("id"));
-		const path = v.pagePath((await body(c)).path);
+		const b = await body(c);
+		const path = v.pagePath(b.path);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
 		const [owner, name] = repo.split("/");
@@ -826,24 +845,59 @@ export function createApp(
 			cwd: p.path,
 			kind: "list",
 			args: ["publish", path, "--org", owner, "--site", name],
+			env: await contentEnv(p),
 		});
 		const done = await waitForJob(job.id);
-		if (done.status !== "done") return c.json({ error: jobError(done) }, 500);
+		const result = done.events.find((e) => e.type === "admin");
+		if (done.status !== "done") {
+			const refused = result?.status === 401 || result?.status === 403;
+			return c.json({ error: jobError(done), refused }, refused ? 403 : 500);
+		}
 		const host = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-		return c.json({ live: `https://main--${host(name)}--${host(owner)}.aem.live${path}` });
+		const live =
+			typeof result?.url === "string"
+				? result.url
+				: `https://main--${host(name)}--${host(owner)}.aem.live${path}`;
+		if (b.issue !== undefined)
+			await closeIssue(repo, v.issueNumbers([b.issue])[0], `Published: ${live}`);
+		return c.json({ live });
+	});
+	// A content author without the publish role asks a developer: a labelled issue.
+	app.post("/api/projects/:id/content/publish-request", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const path = v.pagePath(b.path);
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "Asking needs the project's GitHub repository." }, 400);
+		const preview =
+			typeof b.preview === "string" && /^https:\/\//.test(b.preview) ? b.preview : null;
+		const change = typeof b.change === "string" ? b.change : undefined;
+		const by = await viewerLogin().catch(() => null);
+		const issue = await openIssue(
+			repo,
+			publishTitle(path),
+			publishBody({ path, preview, change, by }),
+			[PUBLISH_LABEL],
+		);
+		return c.json(issue);
+	});
+	// Who can merge into the default branch, as eds repo check reads it from GitHub.
+	app.get("/api/projects/:id/repo-check", async (c) => {
+		const p = await project(c.req.param("id"));
+		if (!(await repoOf(p))) return c.json({ error: "The project has no GitHub repository." }, 400);
+		const token = await githubToken();
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["repo", "check"],
+			env: token ? { GITHUB_TOKEN: token } : {},
+		});
+		const done = await waitForJob(job.id);
+		const result = done.events.find((e) => e.type === "repo-check");
+		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
 
-	app.get("/api/projects/:id/rum/key", async (c) => c.json(await rumKey.status(c.req.param("id"))));
-	app.put("/api/projects/:id/rum/key", async (c) => {
-		const p = await project(c.req.param("id"));
-		await rumKey.save(p.id, (await body(c)).key);
-		return c.json(await rumKey.status(p.id));
-	});
-	app.delete("/api/projects/:id/rum/key", async (c) => {
-		const p = await project(c.req.param("id"));
-		await rumKey.clear(p.id);
-		return c.json(await rumKey.status(p.id));
-	});
 	app.get("/api/projects/:id/rum", async (c) => {
 		const p = await project(c.req.param("id"));
 		if (!p.rumDomain) return c.json({ error: "Set the site's domain first." }, 400);

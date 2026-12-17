@@ -2,7 +2,7 @@ import type { TokenStore } from "./github-auth.js";
 import { InputError } from "./validate.js";
 
 /**
- * A project's own secrets (its RUM domain key, its DA token), kept like the
+ * A project's own secrets (its RUM domain key, its DA and AEM tokens), kept like the
  * GitHub token: in the system keychain (desktop app), one per project, never
  * sent to the page. eds gets them in an environment variable, so they aren't on
  * a command line. The same variable set where the studio runs still works, for
@@ -40,6 +40,17 @@ function projectSecret(opts: { prefix: string; env: string; pattern: RegExp; wha
 		},
 	};
 }
+
+/**
+ * The person's own AEM token (the Sidekick's x-auth-token) or an admin API key,
+ * so their role on the site decides whether they may publish (eds publish).
+ */
+export const aemToken = projectSecret({
+	prefix: "aem",
+	env: "EDS_ADMIN_TOKEN",
+	pattern: /^[\w.=-]{20,8000}$/,
+	what: "an AEM token",
+});
 
 /** Each site's RUM domain key (Adobe gives one per site), for eds rum. */
 export const rumKey = projectSecret({

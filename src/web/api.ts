@@ -278,6 +278,8 @@ export interface BoardCard {
 	preview?: string;
 	screenshot?: string | null;
 	closes?: number[];
+	/** An open publish request: the page a developer publishes from the board. */
+	publishPath?: string;
 }
 export interface BoardData {
 	repo: string;
@@ -550,6 +552,7 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 		error?: string;
 		connect?: boolean;
 		ticket?: boolean;
+		refused?: boolean;
 	};
 	if (res.status === 401) window.dispatchEvent(new Event(UNPAIRED));
 	if (!res.ok)
@@ -557,6 +560,8 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 			connect: data.connect,
 			// The draft would start without the ticket its branch is named after: ask for it.
 			ticket: data.ticket,
+			// AEM refused: the person's role doesn't allow it, so someone else has to.
+			refused: data.refused,
 		});
 	return data as T;
 }
@@ -718,12 +723,25 @@ export const api = {
 	/** Write the accepted page to DA and preview it. */
 	saveContent: (id: string, path: string, file: string) =>
 		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
-	publishContent: (id: string, path: string) =>
-		call<{ live: string }>("POST", `${p(id)}/content/publish`, { path }),
-	daToken: (id: string) => call<TokenStatus>("GET", `${p(id)}/da/token`),
-	saveDaToken: (id: string, token: string) =>
-		call<TokenStatus>("PUT", `${p(id)}/da/token`, { token }),
-	clearDaToken: (id: string) => call<TokenStatus>("DELETE", `${p(id)}/da/token`),
+	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
+	publishContent: (id: string, path: string, issue?: number) =>
+		call<{ live: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
+	/** Ask a developer to publish: a labelled GitHub issue. */
+	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
+		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {
+			path,
+			preview,
+			change,
+		}),
+	/** A project token kept in the keychain: `da` (DA) or `aem` (the person's AEM role). */
+	projectToken: (id: string, kind: ProjectTokenKind) =>
+		call<TokenStatus>("GET", `${p(id)}/${kind}/token`),
+	saveProjectToken: (id: string, kind: ProjectTokenKind, token: string) =>
+		call<TokenStatus>("PUT", `${p(id)}/${kind}/token`, { token }),
+	clearProjectToken: (id: string, kind: ProjectTokenKind) =>
+		call<TokenStatus>("DELETE", `${p(id)}/${kind}/token`),
+	/** Who can merge into the default branch (eds repo check). */
+	repoCheck: (id: string) => call<RepoCheck>("GET", `${p(id)}/repo-check`),
 	setTracker: (id: string, tracker: Tracker | null) => call<Project>("PATCH", p(id), { tracker }),
 	trackerToken: (id: string) => call<TokenStatus>("GET", `${p(id)}/tracker/token`),
 	saveTrackerToken: (id: string, token: string) =>
@@ -908,6 +926,15 @@ export function useRole(projectId: string): Role | null {
 		);
 	}, [projectId]);
 	return role;
+}
+
+export type ProjectTokenKind = "da" | "aem";
+
+/** One rule of the default branch, as eds repo check reports it. */
+export interface RepoCheck {
+	repo: string;
+	branch: string;
+	checks: Array<{ name: string; status: "pass" | "warn" | "fail"; message: string }>;
 }
 
 /** Whether a project's token is in the keychain, comes from the environment, or can be saved here. */

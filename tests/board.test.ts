@@ -113,3 +113,27 @@ describe("helpers", () => {
 		);
 	});
 });
+
+describe("a publish request on the board", () => {
+	const empty = { open: nodes([]), merged: nodes([]), closed: nodes([]) };
+	const board = (title: string, labels: string[]) =>
+		buildBoard(
+			"acme/site",
+			{
+				...empty,
+				issues: nodes([issue(7, { title, labels: nodes(labels.map(label)) })]),
+			} as unknown as RawRepo,
+			NOW,
+		).cards[0];
+
+	it("carries the page a developer publishes", () => {
+		expect(board("Publish /products/shoes", ["publish-request"]).publishPath).toBe(
+			"/products/shoes",
+		);
+	});
+
+	it("needs both the label and the title", () => {
+		expect(board("Publish /products", []).publishPath).toBeUndefined();
+		expect(board("Fix the hero", ["publish-request"]).publishPath).toBeUndefined();
+	});
+});

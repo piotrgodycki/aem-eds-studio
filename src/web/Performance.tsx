@@ -339,8 +339,9 @@ export function Hidden(props: {
 	);
 }
 
-const MARK = { pass: "✓", fail: "✗", warn: "!" } as const;
-const TONE = { pass: "good", fail: "poor", warn: "ni" } as const;
+/** A check's mark and colour, shared by the go-live check and Project settings' Who can merge. */
+export const MARK = { pass: "✓", fail: "✗", warn: "!" } as const;
+export const TONE = { pass: "good", fail: "poor", warn: "ni" } as const;
 
 /** The site's domain against Adobe's BYO CDN and go-live guides, run when asked. */
 function GoLiveCheck(props: { projectId: string; domain: string }) {

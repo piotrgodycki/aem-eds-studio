@@ -28,7 +28,12 @@ export async function githubToken(): Promise<string | null> {
 	return (await findToken())?.token ?? null;
 }
 
-async function api<T>(token: string, url: string, post?: unknown, method?: "PUT"): Promise<T> {
+async function api<T>(
+	token: string,
+	url: string,
+	post?: unknown,
+	method?: "PUT" | "PATCH",
+): Promise<T> {
 	const verb = method ?? (post === undefined ? "GET" : "POST");
 	const res = await fetch(`https://api.github.com${url}`, {
 		method: verb,
@@ -140,13 +145,20 @@ export async function defaultBranch(repo: string): Promise<string> {
 	return (await api<{ default_branch: string }>(token, `/repos/${repo}`)).default_branch;
 }
 
+/** Who the studio is signed in to GitHub as. */
+export async function viewerLogin(): Promise<string> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	return (await api<{ login: string }>(token, "/user")).login;
+}
+
 /** The people who can push to the repository, for a pull request's reviewers; and who you are. */
 export async function collaborators(
 	repo: string,
 ): Promise<{ me: string; people: Array<{ login: string; avatar: string }> }> {
 	const token = await githubToken();
 	if (!token) throw new Error("Connect GitHub to pick reviewers.");
-	const me = (await api<{ login: string }>(token, "/user")).login;
+	const me = await viewerLogin();
 	const all = await api<
 		Array<{ login: string; avatar_url: string; permissions?: { push?: boolean } }>
 	>(token, `/repos/${repo}/collaborators?per_page=100`);
@@ -224,14 +236,24 @@ export async function openIssue(
 	repo: string,
 	title: string,
 	body: string,
+	labels: string[] = [],
 ): Promise<{ number: number; url: string }> {
 	const token = await githubToken();
 	if (!token) throw new Error("Connect GitHub to report to it.");
 	const issue = await api<{ number: number; html_url: string }>(token, `/repos/${repo}/issues`, {
 		title,
 		body,
+		...(labels.length ? { labels } : {}),
 	});
 	return { number: issue.number, url: issue.html_url };
+}
+
+/** Close an issue with a last comment, e.g. a publish request once the page is live. */
+export async function closeIssue(repo: string, number: number, comment: string): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	await api(token, `/repos/${repo}/issues/${number}/comments`, { body: comment });
+	await api(token, `/repos/${repo}/issues/${number}`, { state: "closed" }, "PATCH");
 }
 
 export interface Repo {
