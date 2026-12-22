@@ -154,10 +154,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
+      # macOS only for now. Windows is still built and smoke-tested above, so it can come back.
       - uses: actions/download-artifact@v8
         with:
+          name: aem-eds-studio-mac
           path: out
-          merge-multiple: true
       - name: Release with the installers, the updater files and the CHANGELOG section
         env:
           GH_TOKEN: ${{ github.token }}
@@ -173,7 +174,7 @@ jobs:
             import { notes } from './scripts/changelog-release.mjs';
             process.stdout.write(notes(readFileSync('CHANGELOG.md', 'utf-8'), '$v'));
           " > notes.md
-          printf '\n\n**Download:** macOS `.dmg` (Apple Silicon or Intel) or Windows `.exe` below. Installed apps (0.3.0 and later) update themselves.\n' >> notes.md
+          printf '\n\n**Download:** macOS `.dmg` below (Apple Silicon or Intel).\n' >> notes.md
           flags=(); [ "$DRAFT" = true ] && flags+=(--draft)
           gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" "${flags[@]}" \
             --target "$SHA" --title "AEM EDS Studio $TAG" --notes-file notes.md

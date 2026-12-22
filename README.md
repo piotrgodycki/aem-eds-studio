@@ -6,13 +6,12 @@
 
 <p align="center">
   Turn designs and plain words into AEM Edge Delivery blocks with your AI agent.<br>
-  Anyone on the team takes a feature from idea to pull request. Developers review and merge. macOS and Windows.
+  Anyone on the team takes a feature from idea to pull request. Developers review and merge. For macOS.
 </p>
 
 <p align="center">
   <a href="https://piotrgodycki.github.io/aem-eds-kit/#studio"><img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/macOS-Apple%20Silicon-ff5a36?style=for-the-badge&logo=apple&logoColor=white"></a>
   <a href="https://piotrgodycki.github.io/aem-eds-kit/#studio"><img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/macOS-Intel-1d1d1a?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://piotrgodycki.github.io/aem-eds-kit/#studio"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-x64-1d1d1a?style=for-the-badge&logo=windows&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -65,7 +64,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 
 ## Install
 
-Download from the [site](https://piotrgodycki.github.io/aem-eds-kit/#studio) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The macOS app is signed and notarised. Windows builds are unsigned: *Run anyway* on first launch. You need an agent signed in with your account and `git`; no Node.
+Download from the [site](https://piotrgodycki.github.io/aem-eds-kit/#studio) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node.
 
 ## Development
 

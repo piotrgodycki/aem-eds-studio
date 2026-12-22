@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Releases carry the macOS app only for now. Windows is still built and tested, and its last installer is in 0.4.8 (STUDIO-387)
+
 ## [0.4.10] - 2026-12-22
 
 ### Added
