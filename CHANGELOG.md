@@ -7,7 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
-- Releases carry the macOS app only for now. Windows is still built and tested, and its last installer is in 0.4.8 (STUDIO-387)
+- Releases carry the macOS app only for now. Windows is still built and tested (STUDIO-387)
+- Only 0.4.10 and later can be downloaded: the older releases are deleted, their tags stay (STUDIO-389)
 
 ## [0.4.10] - 2026-12-22
 
@@ -350,8 +351,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Draft review fills the window** (STUDIO-7)
 
 [Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...main
-[0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.9...v0.4.10
-[0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...v0.4.9
+[0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/f924d7d...v0.4.10
+[0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...f924d7d
 [0.4.8]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.5...v0.4.6

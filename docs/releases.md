@@ -30,7 +30,7 @@ Publishing the release is what installed apps update to. With the installers, th
 - **Windows** can update in place, signed or not, but finds nothing while releases carry no `latest.yml`. An installed app stays on its version and shows no error.
 - **macOS** updates in place only when the build is signed with a Developer ID: Squirrel.Mac refuses to install anything else. The workflow marks a signed build (`studioSigned` in the packaged `package.json`); an unsigned one shows *Download x.y.z*, which opens the new `.dmg`.
 - The repository is public, so the updater needs no token.
-- Apps from before 0.3.0 have no updater: install 0.3.0 once by hand.
+- Apps from before 0.3.0 have no updater: install the latest version once by hand.
 
 ## Signing
 
