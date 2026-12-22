@@ -134,11 +134,21 @@ async function start() {
 			(await startJob({ projectId: "smoke", cwd: dir, kind: "list", args: ["draft", "list"] })).id,
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
-		const ok = eds.ok && list.ok && title === "aem-eds-studio";
-		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, status }));
+		const keychain = await savesTokens();
+		const ok = eds.ok && list.ok && keychain && title === "aem-eds-studio";
+		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, status }));
 		await studio.close();
 		app.exit(ok ? 0 : 1);
 	}
+}
+
+/** Smoke mode: a saved token can be read back. A keychain question would hang here. */
+async function savesTokens(): Promise<boolean> {
+	const saved = keychainTokenStore("smoke");
+	await saved.write("token");
+	const read = await keychainTokenStore("smoke").read();
+	await saved.clear();
+	return read === "token";
 }
 
 /** The studio's main window, at a route of its page (e.g. #/p/<id>/agents/<job>). */
