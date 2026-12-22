@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-22
+
 ### Added
 - A tour for each role (Developer, QA, Manager, Content author): it starts once the role is picked, and its notes point at the parts of Home and the side menu they are about (STUDIO-383)
 - Getting started on Home: the role's first steps, each ticked when you do it, with Show me around to take the tour again (STUDIO-383)
@@ -344,7 +346,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.9...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...main
+[0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.9...v0.4.10
 [0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.6...v0.4.7
