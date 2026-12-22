@@ -52,7 +52,6 @@ import { projectHistory } from "./history.js";
 import {
 	followJob,
 	getJob,
-	HOUSEKEEPING,
 	type Job,
 	listJobs,
 	startJob,
@@ -1618,7 +1617,6 @@ export function createApp(
 		return c.json(
 			listJobs()
 				.filter((j) => j.status === "running" || j.status === "queued" || endedLately(j))
-				.filter((j) => !HOUSEKEEPING.has(j.kind))
 				.map((j) => ({
 					...j,
 					project: names.get(j.projectId) ?? j.projectId,
