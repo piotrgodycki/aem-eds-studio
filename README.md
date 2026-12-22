@@ -20,7 +20,7 @@
   <a href="https://www.npmjs.com/package/aem-eds-kit"><img alt="Engine: aem-eds-kit" src="https://img.shields.io/npm/v/aem-eds-kit?label=engine%20aem-eds-kit&color=1d1d1a"></a>
 </p>
 
-![The chat: an agent's answer about the project, with a table and code, and the message box at the bottom](docs/assets/chat.png)
+![A project: the side menu with every screen and the role, and the agent's answer about the blocks in the chat](docs/assets/chat.png)
 
 Describe a block or paste a design link; your AI agent builds it, you review it, a developer accepts it. Engine: **[aem-eds-kit](https://github.com/piotrgodycki/aem-eds-kit)**.
 
@@ -58,7 +58,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Safe by default: agents stay in the project, tokens in the system keychain
 
 <p>
-  <img src="docs/assets/review.png" width="64%" alt="A draft under review: Undo, the device switch, Accept, and the box for changes under the preview">
+  <img src="docs/assets/review.png" width="64%" alt="A draft under review next to the side menu: the device switch, Select, Undo, Accept, and the box for changes under the preview">
   <img src="docs/assets/phone.png" width="31%" alt="A project on a phone: one slim bar over its chat">
 </p>
 
