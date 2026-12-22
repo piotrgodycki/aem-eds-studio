@@ -18,6 +18,7 @@ import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
 import { changeCount, changesLabel } from "./drafts.js";
+import { markStep } from "./firstSteps.js";
 import { RoleHome } from "./Homes.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
@@ -29,6 +30,8 @@ import { ProjectTokenSetting } from "./ProjectToken.js";
 import { useOpenMenu } from "./phone.js";
 import { RepoCheckSetting } from "./RepoCheck.js";
 import { RoleDialog } from "./RoleDialog.js";
+import { RoleTour } from "./RoleTour.js";
+import { startTour } from "./roleTours.js";
 import { href, type ProjectTab } from "./router.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
 import { HOME_LEAD, SECTIONS } from "./sections.js";
@@ -126,6 +129,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 	const pickRole = (r: WorkRole) => {
 		setWorkRole(r);
 		location.hash = href.home(props.id);
+		startTour(r, true);
 	};
 
 	const loadDrafts = useCallback(
@@ -136,6 +140,9 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 		api.project(props.id).then(setProject, (e: Error) => setError(e.message));
 		void loadDrafts();
 	}, [props.id, loadDrafts]);
+	useEffect(() => {
+		if (tab === "templates") markStep("templates-opened");
+	}, [tab]);
 
 	if (error && !project)
 		return (
@@ -205,6 +212,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 			</div>
 
 			{!workRole && <RoleDialog projectName={project.name} onPick={pickRole} />}
+			<RoleTour />
 			{tab === "home" && (
 				<RoleHome role={workRole ?? "developer"} project={project} drafts={drafts} jobs={jobs} />
 			)}
@@ -221,7 +229,13 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					<span className="eyebrow">
 						<Icon name="design" size={13} /> New block from a design
 					</span>
-					<NewDraft project={project} onStarted={setJob} />
+					<NewDraft
+						project={project}
+						onStarted={(started) => {
+							setJob(started);
+							markStep("draft-started");
+						}}
+					/>
 					{job && (
 						<JobLog
 							job={job}

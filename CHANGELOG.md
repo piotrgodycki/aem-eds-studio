@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- A tour for each role (Developer, QA, Manager, Content author): it starts once the role is picked, and its notes point at the parts of Home and the side menu they are about (STUDIO-383)
+- Getting started on Home: the role's first steps, each ticked when you do it, with Show me around to take the tour again (STUDIO-383)
+- Help lists every role's tour and the setup guide. The guide shown at the first launch keeps to setup: the agent and the first project (STUDIO-383)
+
 ### Changed
 - A project has one navigation: the side menu lists every screen in the same order for every role (Home, Chat, then Work, Site and Studio), with the drafts in review and the agents at work counted. The tab row and More are gone (STUDIO-381)
 - A project opens on Home, the role's own screen. Report, To check and Blocks to use are now Home for a Manager, QA and a Content author, and a Developer gets one too: the drafts to review and the agents working now (STUDIO-381)

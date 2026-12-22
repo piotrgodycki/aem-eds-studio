@@ -1,9 +1,11 @@
+import { startTour } from "./roleTours.js";
 import { href } from "./router.js";
 import { ROLES, useWorkRole, type WorkRole } from "./workRole.js";
 
 /**
  * "You work as" in the side menu: the role of the person at this device. Picking
- * one opens that role's Home of the project on screen, if any. Nothing is locked by it.
+ * one opens that role's Home of the project on screen, if any, with the role's tour
+ * the first time. Nothing is locked by it.
  */
 export function RolePicker(props: { projectId?: string }) {
 	const [role, setRole] = useWorkRole();
@@ -15,7 +17,9 @@ export function RolePicker(props: { projectId?: string }) {
 				onChange={(e) => {
 					const r = e.target.value as WorkRole;
 					setRole(r);
-					if (props.projectId) location.hash = href.home(props.projectId);
+					if (!props.projectId) return;
+					location.hash = href.home(props.projectId);
+					startTour(r, true);
 				}}
 			>
 				{!role && <option value="">Pick your role</option>}

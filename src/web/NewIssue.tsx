@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Project } from "./api.js";
+import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
 import { IssueEditor } from "./IssueEditor.js";
 import { toBase64 } from "./ProjectView.js";
@@ -111,6 +112,7 @@ export function NewIssue(props: { project: Project }) {
 				...(filesId ? { filesId } : {}),
 			});
 			setCreated([issue, ...created]);
+			markStep("issue-created");
 			setWritten(null);
 			setFiles([]);
 			setFilesId(undefined);
@@ -121,7 +123,7 @@ export function NewIssue(props: { project: Project }) {
 		});
 
 	return (
-		<section className="home-box new-issue">
+		<section className="home-box new-issue" data-tour="home-issue">
 			<div className="row">
 				<span className="label">Issues</span>
 				{!open && (
