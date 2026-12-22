@@ -212,8 +212,7 @@ export interface Project {
 
 /** The team's tracker when it isn't GitHub Issues. Jira's project key is the ticket key. */
 export type Tracker =
-	| { kind: "jira"; site: string; email: string }
-	| { kind: "ado"; org: string; project: string };
+	{ kind: "jira"; site: string; email: string } | { kind: "ado"; org: string; project: string };
 
 /** Where authors edit the site's pages: Document Authoring (da.live) or the Universal Editor. */
 export interface ContentLink {

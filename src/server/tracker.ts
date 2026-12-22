@@ -11,8 +11,7 @@ import { InputError } from "./validate.js";
 
 /** Jira's project key is the project's ticket key (STUDIO in STUDIO-12). */
 export type Tracker =
-	| { kind: "jira"; site: string; email: string }
-	| { kind: "ado"; org: string; project: string };
+	{ kind: "jira"; site: string; email: string } | { kind: "ado"; org: string; project: string };
 
 let storeFor: ((name: string) => TokenStore) | null = null;
 export function setTrackerTokenStores(make: ((name: string) => TokenStore) | null) {
