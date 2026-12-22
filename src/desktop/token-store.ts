@@ -11,8 +11,9 @@ import { studioHome } from "../server/paths.js";
  * DPAPI, libsecret) and kept in the studio's home.
  *
  * The keychain is touched only when there is a token to read or one to save:
- * on macOS any access asks the user ("wants to use your confidential
- * information"), so the app must not do it at every launch. Reads go one at a
+ * on macOS an unsigned build asks the user ("wants to use your confidential
+ * information") after every update, so it must not do it at every launch. The
+ * signed app has a key of its own (main.ts) and doesn't ask. Reads go one at a
  * time, so the first one unlocks the key for the rest instead of two prompts
  * at once, and a token read once stays in memory.
  */

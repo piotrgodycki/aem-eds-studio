@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Only 0.4.10 and later can be downloaded: the older releases are deleted, their tags stay (STUDIO-389)
 - The README's screenshots show the current app, with the side menu and roles (STUDIO-391)
 
+### Fixed
+- The macOS app no longer asks for the keychain password when it opens after an unsigned version. On a Mac, tokens saved in 0.4.10 or earlier are not carried over: sign in to GitHub again and enter the others (Figma, Jira or Azure DevOps, DA, AEM, the RUM key) once more. Later updates keep them (STUDIO-393)
+
 ## [0.4.10] - 2026-12-22
 
 ### Added

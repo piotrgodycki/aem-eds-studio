@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell } from "electron";
@@ -13,6 +13,7 @@ import { setTrackerTokenStores } from "../server/tracker.js";
 import { adoptShellEnv } from "./env.js";
 import { type Palette, startPalette } from "./palette.js";
 import { allowPermission } from "./permissions.js";
+import { isSignedBuild } from "./release.js";
 import { keychainTokenStore } from "./token-store.js";
 import { startUpdates } from "./updates.js";
 
@@ -25,6 +26,22 @@ adoptShellEnv();
 process.on("uncaughtExceptionMonitor", (err) =>
 	log.error(`Desktop app: ${err.stack ?? err.message}`),
 );
+
+const signed = isSignedBuild(readFileSync(path.join(app.getAppPath(), "package.json"), "utf-8"));
+if (process.platform === "darwin" && signed) makeOwnKeychainKey();
+
+/**
+ * Electron names its keychain entry after the app. The unsigned versions made
+ * "aem-eds-studio Safe Storage", which macOS lets only them read, so a signed app
+ * that opens it asks for the login password. Under this name it makes an entry of
+ * its own, which later signed versions may read too. It has to be set before the
+ * app is ready; the app's data folder stays where it was.
+ */
+function makeOwnKeychainKey() {
+	const userData = app.getPath("userData");
+	app.setName("AEM EDS Studio");
+	app.setPath("userData", userData);
+}
 
 /** STUDIO_SMOKE=<file>: start, write a status report, quit. Used by the release builds' smoke test. */
 const smoke = process.env.STUDIO_SMOKE;
@@ -102,7 +119,7 @@ async function start() {
 		return r.canceled ? null : (r.filePaths[0] ?? null);
 	});
 	if (!smoke) {
-		const updates = startUpdates(() => win);
+		const updates = startUpdates(() => win, signed);
 		ipcMain.handle("studio:update-state", (e) => (fromStudio(e) ? updates.state() : null));
 		ipcMain.handle("studio:update-check", (e) => (fromStudio(e) ? updates.check() : undefined));
 		ipcMain.handle("studio:update-install", (e) => fromStudio(e) && updates.install());
