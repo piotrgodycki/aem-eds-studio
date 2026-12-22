@@ -117,7 +117,11 @@ function Builder(props: { project: Project; start: TemplateSpec; onBack: () => v
 				await api.saveTemplate(project.id, spec);
 				setError("");
 				setSaved((n) => n + 1);
-				if (!preview) setPreview((await api.templatePreview(project.id, spec.name)).url);
+				if (!preview) {
+					setPreview((await api.templatePreview(project.id, spec.name)).url);
+					// A start this one replaced reports that it was stopped.
+					setError("");
+				}
 			} catch (e) {
 				setError((e as Error).message);
 			}

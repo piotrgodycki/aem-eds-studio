@@ -61,7 +61,7 @@ import {
 	waitForJob,
 } from "./jobs.js";
 import { log, recentLog } from "./log.js";
-import { projectMetrics } from "./metrics.js";
+import { type DraftLike, projectMetrics } from "./metrics.js";
 import {
 	acceptedIssue,
 	githubBody,
@@ -251,6 +251,23 @@ async function listAgents(): Promise<AgentInfo[]> {
 	return agents as AgentInfo[];
 }
 
+/** A draft as `eds draft list` reports it, as far as the server reads it. */
+type ListedDraft = DraftLike & { name: string; branch?: string };
+
+/** The project's drafts (`eds draft list`); throws the job's error when it fails. */
+async function listDrafts(p: Project): Promise<ListedDraft[]> {
+	const job = await startJob({
+		projectId: p.id,
+		cwd: p.path,
+		kind: "list",
+		args: ["draft", "list"],
+	});
+	const done = await waitForJob(job.id);
+	const drafts = done.events.find((e) => e.type === "drafts")?.drafts;
+	if (!drafts) throw new Error(jobError(done));
+	return drafts as ListedDraft[];
+}
+
 export function createApp(
 	opts: {
 		webDir?: string;
@@ -261,6 +278,36 @@ export function createApp(
 	const app = new Hono();
 	// One preview per project: starting another stops the previous one.
 	const previews = new Map<string, string>();
+	/** The latest start per project: the next waits for it, so it knows which preview to stop. */
+	const previewStarts = new Map<string, Promise<unknown>>();
+	const startPreview = async (p: Project, args: string[]) => {
+		const start = (previewStarts.get(p.id) ?? Promise.resolve()).then(async () => {
+			const prev = previews.get(p.id);
+			if (prev) stopJob(prev);
+			const port = await freePort((await readSettings()).previewPort);
+			try {
+				const job = await startJob({
+					projectId: p.id,
+					cwd: p.path,
+					kind: "preview",
+					args: [...args, "--port", String(port)],
+					timeoutMs: null,
+				});
+				previews.set(p.id, job.id);
+				void waitForJob(job.id).then(() => releasePort(port));
+				return job;
+			} catch (err) {
+				releasePort(port);
+				throw err;
+			}
+		});
+		previewStarts.set(
+			p.id,
+			start.catch(() => {}),
+		);
+		const job = await start;
+		return { job, ev: await waitForEvent(job.id, "preview") };
+	};
 
 	// Local-only guard. The server listens on 127.0.0.1, but a web page in the
 	// user's browser could still try to reach it (DNS rebinding, cross-site
@@ -734,16 +781,7 @@ export function createApp(
 	app.get("/api/projects/:id/metrics", async (c) => {
 		const p = await project(c.req.param("id"));
 		const days = Math.min(365, Math.max(1, Number(c.req.query("days")) || 30));
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "list",
-			args: ["draft", "list"],
-		});
-		const done = await waitForJob(job.id);
-		const drafts = (done.events.find((e) => e.type === "drafts")?.drafts ?? []) as Parameters<
-			typeof projectMetrics
-		>[0];
+		const drafts = await listDrafts(p).catch(() => []);
 		const usage = (await readUsage()).filter((u) => u.projectId === p.id);
 		return c.json(projectMetrics(drafts, listJobs(p.id), usage, days));
 	});
@@ -1032,17 +1070,7 @@ export function createApp(
 	});
 
 	app.get("/api/projects/:id/drafts", async (c) => {
-		const p = await project(c.req.param("id"));
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "list",
-			args: ["draft", "list"],
-		});
-		const done = await waitForJob(job.id);
-		const drafts = done.events.find((e) => e.type === "drafts")?.drafts;
-		if (!drafts) return c.json({ error: jobError(done) }, 500);
-		return c.json(drafts);
+		return c.json(await listDrafts(await project(c.req.param("id"))));
 	});
 
 	app.post("/api/projects/:id/drafts", async (c) => {
@@ -1168,20 +1196,8 @@ export function createApp(
 	app.post("/api/projects/:id/templates/:name/preview", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
-		const prev = previews.get(p.id);
-		if (prev) stopJob(prev);
-		const port = await freePort((await readSettings()).previewPort);
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "preview",
-			args: ["template", "preview", specFile(p.path, name), "--port", String(port)],
-			timeoutMs: null,
-		});
-		previews.set(p.id, job.id);
-		void waitForJob(job.id).then(() => releasePort(port));
-		const ev = await waitForEvent(job.id, "preview");
-		if (!ev) return c.json({ error: jobError(getJob(job.id) ?? job) }, 500);
+		const { job, ev } = await startPreview(p, ["template", "preview", specFile(p.path, name)]);
+		if (!ev) return c.json({ error: jobError(job) }, 500);
 		return c.json({ jobId: job.id, url: ev.url });
 	});
 
@@ -1189,28 +1205,14 @@ export function createApp(
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
 		const ver = v.version((await body(c)).version);
-		const prev = previews.get(p.id);
-		if (prev) stopJob(prev);
-		const port = await freePort((await readSettings()).previewPort);
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "preview",
-			args: [
-				"draft",
-				"preview",
-				name,
-				...(ver ? [String(ver)] : []),
-				"--no-open",
-				"--port",
-				String(port),
-			],
-			timeoutMs: null,
-		});
-		previews.set(p.id, job.id);
-		void waitForJob(job.id).then(() => releasePort(port));
-		const ev = await waitForEvent(job.id, "preview");
-		if (!ev) return c.json({ error: jobError(getJob(job.id) ?? job) }, 500);
+		const { job, ev } = await startPreview(p, [
+			"draft",
+			"preview",
+			name,
+			...(ver ? [String(ver)] : []),
+			"--no-open",
+		]);
+		if (!ev) return c.json({ error: jobError(job) }, 500);
 		return c.json({ jobId: job.id, url: ev.url, version: ev.version });
 	});
 
@@ -1467,24 +1469,12 @@ export function createApp(
 		const reviewers = v.logins((await body(c)).reviewers);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Pull requests need a project on GitHub." }, 400);
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "list",
-			args: ["draft", "list"],
-		});
-		const done = await waitForJob(job.id);
-		const drafts = done.events.find((e) => e.type === "drafts")?.drafts as
-			| Array<{
-					name: string;
-					branch?: string;
-					accepted?: { version: number };
-					versions: Array<{ version: number; feedback?: string }>;
-			  }>
-			| undefined;
-		const draft = drafts?.find((d) => d.name === name);
+		const draft = (await listDrafts(p)).find((d) => d.name === name);
 		if (!draft?.accepted || !draft.branch)
 			return c.json({ error: `Accept the draft "${name}" first.` }, 400);
+		// Before the agent describes it and the screenshots are taken again.
+		const open = await pullForBranch(repo, draft.branch).catch(() => null);
+		if (open) return c.json({ pull: open });
 		const version = draft.accepted.version;
 		const text = await describeDraft(p, name, version);
 		const shots = await screenshotsOnBranch(p, repo, name, version);
@@ -1535,9 +1525,11 @@ export function createApp(
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
 		const repo = await repoOf(p);
-		return c.json({
-			pull: repo ? await pullForBranch(repo, `draft/${name}`).catch(() => null) : null,
-		});
+		if (!repo) return c.json({ pull: null });
+		// The draft's own branch: a ticket's (feature/STUDIO-1) or draft/<name>.
+		const draft = (await listDrafts(p).catch(() => [])).find((d) => d.name === name);
+		const branch = draft?.branch ?? `draft/${name}`;
+		return c.json({ pull: await pullForBranch(repo, branch).catch(() => null) });
 	});
 
 	/** A quick `eds draft <verb> <name>` on one draft; its event or the job's error. */

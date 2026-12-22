@@ -88,7 +88,7 @@ A job is one `eds` invocation in a project's workspace (a clone of the project's
 | `GET /api/projects/:id/drafts/:name/content` | `eds draft content`: the draft as a table to paste into a document (`html`, `text`, `sample`), for the copy icon at the right end of the review's address bar |
 | `POST /api/projects/:id/drafts/:name/undo` | `eds draft undo`: the draft's last change taken back (409 when there's none) |
 | `GET/POST …/drafts/:name/notes`, `DELETE …/notes/:note` | Messages from the review waiting for the change at work (each sent at once when nothing runs), each optionally about an element picked on the preview (`element`: selector, text, device; `notes.ts`, `~/.aem-eds-studio/notes/<project>.json`); `POST …/refine` with `notes: true` applies all of them (one as it is, several as a list) and clears them once the job starts. The review starts the next round when a change ends with messages waiting |
-| `GET …/drafts/:name/pull` | The open pull request from `draft/<name>`, for the review to link |
+| `GET …/drafts/:name/pull` | The open pull request from the draft's branch (a ticket's, or `draft/<name>`), for the review to link |
 | `GET /api/projects/:id/collaborators` | Who you are on GitHub and the repository's other collaborators (login, avatar), for Open pull request's reviewer list |
 | `POST …/drafts/:name/discard` | `eds draft discard <name>` |
 

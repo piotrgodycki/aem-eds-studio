@@ -21,6 +21,10 @@ const drafts = [
 	{
 		name: "hero",
 		status: "open",
+		// FAKE_EDS_BRANCH: the branch the draft is accepted on.
+		...(process.env.FAKE_EDS_BRANCH
+			? { branch: process.env.FAKE_EDS_BRANCH, accepted: { version: 1 } }
+			: {}),
 		source: { provider: "web", designRef: "https://example.com/" },
 		versions: [
 			{
