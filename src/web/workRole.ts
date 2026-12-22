@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import type { ProjectTab } from "./router.js";
 
 /**
- * What the person at this device does on the team. It only arranges the
- * project: the first screen and the order of the tabs. Nothing is locked, and
- * it is kept in this browser, so each person (and each paired phone) has their own.
+ * What the person at this device does on the team. It only shapes the project's
+ * Home and the chat's welcome. Nothing is locked, and it is kept in this
+ * browser, so each person (and each paired phone) has their own.
  */
 export type WorkRole = "manager" | "qa" | "developer" | "content";
 
@@ -14,17 +13,6 @@ export const ROLES: Array<[role: WorkRole, label: string]> = [
 	["developer", "Developer"],
 	["content", "Content author"],
 ];
-
-/**
- * Each role's tabs in order; the others go under More. Every role starts on the
- * chat, shaped for it (chatRoles.ts), with its own screen right after.
- */
-export const ROLE_TABS: Record<WorkRole, ProjectTab[]> = {
-	manager: ["chat", "report", "drafts", "board"],
-	qa: ["chat", "check", "drafts", "performance", "overview"],
-	developer: ["chat", "drafts", "blocks", "templates", "performance", "agents", "overview"],
-	content: ["chat", "authoring", "templates", "drafts", "overview"],
-};
 
 const KEY = "studio.workRole";
 const EVENT = "studio-work-role";
@@ -62,6 +50,3 @@ export function useWorkRole(): [WorkRole | null, (r: WorkRole) => void] {
 	};
 	return [role, save];
 }
-
-/** Where a project opens for this role: its first tab, the chat. */
-export const homeTab = (role: WorkRole | null): ProjectTab => ROLE_TABS[role ?? "developer"][0];

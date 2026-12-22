@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
-import { homeTab, readWorkRole } from "./workRole.js";
 
-/**
- * A project opens on its chat; Overview says what it already has, Blocks holds the New block form, Drafts what
- * waits for review, Agents what each agent is doing.
- */
+/** A project's screens (sections.ts says what each is for). Home is the role's own screen. */
 export type ProjectTab =
+	| "home"
 	| "chat"
 	| "overview"
 	| "performance"
@@ -13,13 +10,10 @@ export type ProjectTab =
 	| "templates"
 	| "drafts"
 	| "board"
-	| "agents"
-	// The starting screens of the Manager, QA and Content author roles (workRole.ts).
-	| "report"
-	| "check"
-	| "authoring";
+	| "agents";
 
 const TABS: ProjectTab[] = [
+	"home",
 	"overview",
 	"performance",
 	"blocks",
@@ -27,9 +21,6 @@ const TABS: ProjectTab[] = [
 	"drafts",
 	"board",
 	"agents",
-	"report",
-	"check",
-	"authoring",
 ];
 
 export type Route =
@@ -69,16 +60,8 @@ export const href = {
 	agents: (id: string, job?: string) =>
 		`#/p/${encodeURIComponent(id)}/agents${job ? `/${encodeURIComponent(job)}` : ""}`,
 	board: (id: string) => `#/p/${encodeURIComponent(id)}/board`,
-	report: (id: string) => `#/p/${encodeURIComponent(id)}/report`,
-	check: (id: string) => `#/p/${encodeURIComponent(id)}/check`,
-	authoring: (id: string) => `#/p/${encodeURIComponent(id)}/authoring`,
-	/** A project's first screen for the role picked on this device (the chat for a developer). */
-	home: (id: string) => {
-		const tab = homeTab(readWorkRole());
-		return tab === "chat"
-			? `#/p/${encodeURIComponent(id)}`
-			: `#/p/${encodeURIComponent(id)}/${tab}`;
-	},
+	/** Where a project opens: the screen of the role picked on this device. */
+	home: (id: string) => `#/p/${encodeURIComponent(id)}/home`,
 	draft: (id: string, name: string) =>
 		`#/p/${encodeURIComponent(id)}/d/${encodeURIComponent(name)}`,
 };

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { isLive, jobTitle } from "./Agents.js";
 import {
 	api,
 	type Draft,
 	type Inventory,
+	type Job,
 	type PageMetaProperty,
 	type Project,
 	type ProjectMetrics,
@@ -12,12 +14,85 @@ import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
 import { PageCheck } from "./PageMeta.js";
 import { href } from "./router.js";
+import type { WorkRole } from "./workRole.js";
 
 /**
- * The starting screens of three roles (workRole.ts), each the same studio
- * arranged for one job: the Manager's report, QA's list to check, and the
- * Content author's blocks. A developer starts on the chat.
+ * Home, the screen a project opens on, is the same studio arranged for one job:
+ * the Developer's drafts and agents, the Manager's report, QA's list to check,
+ * and the Content author's blocks.
  */
+export function RoleHome(props: {
+	role: WorkRole;
+	project: Project;
+	drafts: Draft[] | null;
+	jobs: Job[] | null;
+}) {
+	const { role, ...rest } = props;
+	if (role === "manager") return <ManagerHome {...rest} />;
+	if (role === "qa") return <QaHome {...rest} />;
+	if (role === "content") return <AuthorHome {...rest} />;
+	return <DeveloperHome {...rest} />;
+}
+
+/** The Developer's screen: the drafts to review, what the agents do now, and ways to start. */
+function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: Job[] | null }) {
+	const { project } = props;
+	const open = (props.drafts ?? []).filter((d) => d.status === "open");
+	const live = (props.jobs ?? []).filter(isLive);
+	return (
+		<div className="home">
+			<div className="row">
+				<a className="btn btn-accent btn-sm" href={href.blocks(project.id)}>
+					<Icon name="design" size={14} /> New block from a design
+				</a>
+				<a className="btn btn-outline btn-sm" href={href.project(project.id)}>
+					<Icon name="chat" size={14} /> Ask the agent
+				</a>
+			</div>
+			<span className="label">Drafts to review</span>
+			<section className="home-box">
+				{!props.drafts && <p className="muted small">Loading…</p>}
+				{props.drafts && open.length === 0 && (
+					<p className="muted small">
+						Nothing to review. A block you build or change lands here as a draft.
+					</p>
+				)}
+				<ul className="home-rows">
+					{open.map((d) => (
+						<li key={d.name}>
+							<strong>{d.name}</strong>
+							{ticketOf(d) && <span className="tag">{ticketOf(d)}</span>}
+							<span className="muted small">
+								v{d.versions.at(-1)?.version ?? 1}, {since(d.versions.at(-1)?.createdAt)} ago
+							</span>
+							<a className="btn btn-accent btn-sm push-right" href={href.draft(project.id, d.name)}>
+								Review
+							</a>
+						</li>
+					))}
+				</ul>
+			</section>
+			<span className="label">Agents working now</span>
+			<section className="home-box">
+				{live.length === 0 && (
+					<p className="muted small">
+						No agent is working. Every run is kept in <a href={href.agents(project.id)}>Agents</a>.
+					</p>
+				)}
+				<ul className="home-rows">
+					{live.map((j) => (
+						<li key={j.id}>
+							<span className="dot dot-running" /> {jobTitle(j)}
+							<a className="push-right small" href={href.agents(project.id, j.id)}>
+								Open the log
+							</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		</div>
+	);
+}
 
 /** A draft's ticket, from its branch (feature/STUDIO-12), or null. */
 const ticketOf = (d: Draft) =>
@@ -78,7 +153,7 @@ function Health(props: { project: Project; rum: RumResult | null }) {
 }
 
 /** The Manager's report: what the studio saved, what waits on someone, and the site's health. */
-export function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
+function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 	const { project } = props;
 	const [m, setM] = useState<ProjectMetrics | null>(null);
 	const [copied, setCopied] = useState(false);
@@ -194,7 +269,7 @@ function usePageRules(projectId: string): boolean {
 }
 
 /** QA's list: drafts ready to check, and the pages with problems. */
-export function QaHome(props: { project: Project; drafts: Draft[] | null }) {
+function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 	const { project } = props;
 	const rum = useRum(project);
 	const rules = usePageRules(project.id);
@@ -237,7 +312,7 @@ export function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 					) : (
 						<p className="muted small">
 							No page rules yet: set required or allowed values in{" "}
-							<a href={href.overview(project.id)}>Overview, page_meta</a>.
+							<a href={href.overview(project.id)}>Analytics and setup, page_meta</a>.
 						</p>
 					)}
 				</section>
@@ -268,7 +343,7 @@ export function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 }
 
 /** The Content author's screen: the blocks with what to type in each, pages to fix, what's coming. */
-export function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
+function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 	const { project } = props;
 	const [inv, setInv] = useState<Inventory | null>(null);
 	const [copied, setCopied] = useState("");

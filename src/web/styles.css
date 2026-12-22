@@ -1148,16 +1148,6 @@ label.btn {
 }
 
 /* Work board (STUDIO-18). */
-.page-tabs {
-	border-bottom: 1px solid var(--line);
-	padding-bottom: 10px;
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-.page-tabs > a {
-	flex: none;
-	white-space: nowrap;
-}
 .board {
 	display: flex;
 	flex-direction: column;
@@ -1523,15 +1513,48 @@ label.btn {
 	font-size: 0;
 }
 
-/* Settings and project history: the icons in the sidebar's corner (STUDIO-99). */
-.side-corner {
-	display: flex;
-	gap: 4px;
-	padding: 2px 0 0;
+/* The side menu's foot: Settings, Usage, Project history and Help, each with its name (STUDIO-381). */
+.side-actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 2px;
 }
-.shell-collapsed .side-corner {
+.side-actions .side-link {
+	padding: 6px 8px;
+	gap: 8px;
+	font-size: 13px;
+}
+.shell-collapsed .side-actions {
+	grid-template-columns: 1fr;
+}
+/* A count that informs, not warns: drafts in review, agents at work. */
+.side-count.side-count-quiet {
+	background: var(--line);
+	color: var(--paper);
+}
+/* The open project's screens in groups: Work, Site, Studio. */
+.side-group {
+	display: flex;
 	flex-direction: column;
-	align-items: center;
+	gap: 2px;
+}
+.side-label.side-label-sub {
+	padding: 10px 10px 2px 30px;
+	font-size: 10px;
+}
+/* A screen's title and what it is for, under the project's line. */
+.screen-head h2 {
+	margin: 0;
+	font-size: 22px;
+	letter-spacing: -0.02em;
+}
+.screen-head p {
+	margin: 2px 0 0;
+	max-width: 70ch;
+}
+.screen-head {
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--line);
 }
 .settings,
 .history {
@@ -1810,12 +1833,20 @@ ul.tour-list {
 	padding: 6px;
 	min-width: 0;
 }
+/* The list scrolls on its own, so the foot (the role, Settings, Help) is always in reach. */
 .side-nav {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: thin;
 	padding-top: 6px;
+}
+.side-nav > *,
+.side-foot {
+	flex: none;
 }
 .side-label {
 	font: 11px var(--mono);
@@ -1908,7 +1939,7 @@ ul.tour-list {
 }
 .side-pills {
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 6px;
 	padding: 0 4px;
@@ -1944,8 +1975,7 @@ ul.tour-list {
 }
 .shell-collapsed .side-top .wordmark,
 .shell-collapsed .side-text,
-.shell-collapsed .side-label,
-.shell-collapsed .side-link.side-sub {
+.shell-collapsed .side-label {
 	display: none;
 }
 .shell-collapsed .side-link {
@@ -1953,6 +1983,7 @@ ul.tour-list {
 	padding: 9px 0;
 }
 .shell-collapsed .side-pills {
+	flex-direction: column;
 	align-items: center;
 	padding: 0;
 }
@@ -2006,13 +2037,15 @@ ul.tour-list {
 	}
 	.shell-collapsed .side-text,
 	.shell-collapsed .side-label,
-	.shell-collapsed .side-top .wordmark,
-	.shell-collapsed .side-link.side-sub {
+	.shell-collapsed .side-top .wordmark {
 		display: revert;
 	}
 	.shell-collapsed .side-link {
 		justify-content: flex-start;
 		padding: 8px 10px;
+	}
+	.shell-collapsed .side-link.side-sub {
+		padding-left: 30px;
 	}
 	.app.shell.app-review,
 	.app-review .main {
@@ -2353,15 +2386,6 @@ ul.tour-list {
 .btn-icon {
 	position: relative;
 }
-.corner-badge {
-	position: absolute;
-	top: 4px;
-	right: 4px;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--bad);
-}
 
 /* The project page (STUDIO-122): meta under the title, the form wider than the drafts. */
 .project-meta {
@@ -2470,8 +2494,7 @@ ul.tour-list {
 .draft-fields .model-picker {
 	flex-wrap: nowrap;
 }
-.eyebrow .count,
-.page-tabs .count {
+.eyebrow .count {
 	margin-left: 4px;
 	padding: 0 7px;
 	border-radius: 999px;
@@ -4390,7 +4413,6 @@ ul.tour-list {
 	/* The project and the review bring their own bar, so the studio's own steps aside. */
 	.own-bar .mobile-bar,
 	.project-head,
-	.tabs-row,
 	.chat-head,
 	.palette {
 		display: none;
@@ -4946,12 +4968,15 @@ ul.tour-list {
 /* Roles: the side menu's picker, the first-run question, More, and the starting screens (STUDIO-324). */
 .role-picker {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	padding: 0 4px 8px;
+	align-items: center;
+	gap: 8px;
+	padding: 0 4px;
+	white-space: nowrap;
 }
 .role-picker select {
-	width: 100%;
+	flex: 1;
+	min-width: 0;
+	padding-block: 6px;
 }
 .role-dialog.dialog {
 	width: min(860px, 100%);
@@ -5061,64 +5086,6 @@ ul.tour-list {
 	.role-foot .btn {
 		margin-left: 0;
 	}
-}
-.tabs-row {
-	display: flex;
-	align-items: flex-start;
-	gap: 8px;
-	border-bottom: 1px solid var(--line);
-}
-.tabs-row .page-tabs {
-	flex: 1;
-	min-width: 0;
-	border-bottom: 0;
-}
-.more-tabs {
-	position: relative;
-	flex: none;
-}
-/* A phone has the project's bar instead: its menu holds the tabs and the role switch. */
-@media (max-width: 760px) {
-	.tabs-row {
-		display: none;
-	}
-}
-.more-tabs > button {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	padding: 6px 10px;
-	border: 0;
-	border-radius: 8px;
-	background: none;
-	color: var(--muted);
-	font: inherit;
-	cursor: pointer;
-}
-.more-tabs > button.on,
-.more-tabs > button:hover {
-	color: var(--paper);
-	background: var(--surface);
-}
-.more-menu {
-	top: calc(100% + 4px);
-	bottom: auto;
-	right: 0;
-	left: auto;
-	min-width: 180px;
-	display: flex;
-	flex-direction: column;
-}
-.more-menu a {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 7px 10px;
-	border-radius: 6px;
-}
-.more-menu a:hover,
-.more-menu a.on {
-	background: var(--line);
 }
 .home {
 	display: flex;

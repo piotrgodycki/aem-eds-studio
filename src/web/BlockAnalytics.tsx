@@ -164,8 +164,8 @@ export function BlockAnalytics(props: { project: Project; block: string; onClose
 					</datalist>
 					<p className="muted small">
 						{Object.keys(events?.defs ?? {}).length
-							? `Your events (${Object.keys(events?.defs ?? {}).join(", ")}) push their own fields. Edit them in Overview, Your events.`
-							: "Define your own events, with their fields, in Overview, Your events."}
+							? `Your events (${Object.keys(events?.defs ?? {}).join(", ")}) push their own fields. Edit them in Analytics and setup, Your events.`
+							: "Define your own events, with their fields, in Analytics and setup, Your events."}
 					</p>
 				</section>
 				<section className="settings-section">
