@@ -11,6 +11,7 @@ import {
 } from "./api.js";
 import { ContentChange } from "./ContentChange.js";
 import { ROLE_CHAT, type Starter } from "./chatRoles.js";
+import { markStep } from "./firstSteps.js";
 import { AgentMark, Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
 import { madeVersionWithIssues } from "./jobState.js";
@@ -583,6 +584,7 @@ export function ChatView(props: { project: Project; threadId?: string }) {
 			setText("");
 			setAttachments([]);
 			setFiles([]);
+			markStep("chat-asked");
 			if (thread) setThread(await api.chat(project.id, r.thread.id));
 			else {
 				// A new thread gets its own address and shows up in the side menu.

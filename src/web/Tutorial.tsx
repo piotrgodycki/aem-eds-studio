@@ -15,8 +15,9 @@ interface Step {
 }
 
 /**
- * The first-run tutorial: shown once on the first launch (remembered in the
- * studio's settings, not the page), and again from the header's Guide.
+ * The setup guide: shown once on the first launch (remembered in the studio's
+ * settings, not the page), and again from Help. It gets the studio working: an
+ * agent and a first project. What to do in a project is each role's tour (roleTours.ts).
  */
 export function Tutorial(props: { onClose: () => void }) {
 	const [i, setI] = useState(0);
@@ -36,7 +37,10 @@ export function Tutorial(props: { onClose: () => void }) {
 						<li>You review it on desktop, tablet and mobile, and ask for changes.</li>
 						<li>Accept commits only the block, on a branch.</li>
 					</ol>
-					<p className="muted small">Nothing reaches the repository until someone accepts it.</p>
+					<p className="muted small">
+						Nothing reaches the repository until someone accepts it. Two things to set up first,
+						then the studio asks what you do on the project and shows you around.
+					</p>
 				</>
 			),
 		},
@@ -58,48 +62,8 @@ export function Tutorial(props: { onClose: () => void }) {
 					</p>
 					<p className="muted small">
 						For GitHub, connect your account in Settings. Several projects can work at the same
-						time.
+						time. You can open this guide again from Help.
 					</p>
-				</>
-			),
-		},
-		{
-			icon: "design",
-			eyebrow: "Step 3 · First block",
-			title: "Generate your first block",
-			body: (
-				<>
-					<p>
-						In the project, paste a design link and name the block, or press{" "}
-						<strong>Try the sample design</strong> to see it work without a design of your own.
-					</p>
-					<p className="muted small">
-						The log shows each step the agent takes and what the round cost.
-					</p>
-				</>
-			),
-		},
-		{
-			icon: "desktop",
-			eyebrow: "Step 4 · Review",
-			title: "Review, request changes, accept",
-			body: (
-				<>
-					<ul className="tour-list">
-						<li>
-							<Icon name="desktop" size={14} /> <Icon name="tablet" size={14} />{" "}
-							<Icon name="phone" size={14} /> Check the block on each device, or full screen.
-						</li>
-						<li>
-							<Icon name="send" size={14} /> <strong>Request changes</strong> in plain words, then
-							apply them; Undo takes the last one back.
-						</li>
-						<li>
-							<Icon name="check" size={14} /> <strong>Accept</strong> commits{" "}
-							<code>blocks/&lt;name&gt;/</code> on a branch, with the review rounds in the message.
-						</li>
-					</ul>
-					<p className="muted small">You can open this guide again from the header.</p>
 				</>
 			),
 		},

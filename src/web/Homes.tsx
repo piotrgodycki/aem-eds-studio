@@ -10,6 +10,8 @@ import {
 	type ProjectMetrics,
 	type RumResult,
 } from "./api.js";
+import { markStep } from "./firstSteps.js";
+import { GettingStarted } from "./GettingStarted.js";
 import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
 import { PageCheck } from "./PageMeta.js";
@@ -28,10 +30,15 @@ export function RoleHome(props: {
 	jobs: Job[] | null;
 }) {
 	const { role, ...rest } = props;
-	if (role === "manager") return <ManagerHome {...rest} />;
-	if (role === "qa") return <QaHome {...rest} />;
-	if (role === "content") return <AuthorHome {...rest} />;
-	return <DeveloperHome {...rest} />;
+	const Home = { manager: ManagerHome, qa: QaHome, content: AuthorHome, developer: DeveloperHome }[
+		role
+	];
+	return (
+		<div className="home">
+			<GettingStarted role={role} projectId={props.project.id} />
+			<Home {...rest} />
+		</div>
+	);
 }
 
 /** The Developer's screen: the drafts to review, what the agents do now, and ways to start. */
@@ -40,9 +47,13 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 	const open = (props.drafts ?? []).filter((d) => d.status === "open");
 	const live = (props.jobs ?? []).filter(isLive);
 	return (
-		<div className="home">
+		<>
 			<div className="row">
-				<a className="btn btn-accent btn-sm" href={href.blocks(project.id)}>
+				<a
+					className="btn btn-accent btn-sm"
+					href={href.blocks(project.id)}
+					data-tour="home-new-block"
+				>
 					<Icon name="design" size={14} /> New block from a design
 				</a>
 				<a className="btn btn-outline btn-sm" href={href.project(project.id)}>
@@ -50,7 +61,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 				</a>
 			</div>
 			<span className="label">Drafts to review</span>
-			<section className="home-box">
+			<section className="home-box" data-tour="home-drafts">
 				{!props.drafts && <p className="muted small">Loading…</p>}
 				{props.drafts && open.length === 0 && (
 					<p className="muted small">
@@ -90,7 +101,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 					))}
 				</ul>
 			</section>
-		</div>
+		</>
 	);
 }
 
@@ -192,9 +203,9 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 		.filter(Boolean)
 		.join("\n");
 	return (
-		<div className="home">
+		<>
 			<span className="label">Last 30 days</span>
-			<div className="home-cards">
+			<div className="home-cards" data-tour="home-numbers">
 				{cards.map(([v, l]) => (
 					<div className="home-card" key={l}>
 						<span className="home-big">{v}</span>
@@ -204,7 +215,7 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 				{!m && <p className="muted small">Counting…</p>}
 			</div>
 			<div className="home-two">
-				<section className="home-box">
+				<section className="home-box" data-tour="home-drafts">
 					<span className="label">Waiting on someone</span>
 					{open.length === 0 && <p className="muted small">Nothing is waiting.</p>}
 					<ul className="home-rows">
@@ -237,6 +248,7 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 						try {
 							await navigator.clipboard.writeText(report);
 							setCopied(true);
+							markStep("report-copied");
 						} catch {
 							setCopied(false);
 						}
@@ -247,7 +259,7 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 				</button>
 				<span className="muted small">for the status meeting, as text</span>
 			</div>
-		</div>
+		</>
 	);
 }
 
@@ -281,9 +293,9 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 			rating("cls", p.cls) === "poor",
 	);
 	return (
-		<div className="home">
+		<>
 			<span className="label">Ready for QA</span>
-			<section className="home-box">
+			<section className="home-box" data-tour="home-drafts">
 				{!props.drafts && <p className="muted small">Loading…</p>}
 				{props.drafts && open.length === 0 && (
 					<p className="muted small">Nothing to check right now.</p>
@@ -304,7 +316,7 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 			<p className="muted small">
 				Check opens the review: pick an element with Select, say what's wrong, and Report it.
 			</p>
-			<div className="home-two">
+			<div className="home-two" data-tour="home-pages">
 				<section className="home-box">
 					<span className="label">Pages with problems</span>
 					{rules ? (
@@ -338,7 +350,7 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 					</ul>
 				</section>
 			</div>
-		</div>
+		</>
 	);
 }
 
@@ -365,14 +377,15 @@ function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 				}),
 			]);
 			setCopied(name);
+			markStep("table-copied");
 		} catch (e) {
 			setError((e as Error).message);
 		}
 	};
 	return (
-		<div className="home">
+		<>
 			<span className="label">The site's blocks</span>
-			<section className="home-box">
+			<section className="home-box" data-tour="home-blocks">
 				{!inv && !error && <p className="muted small">Reading the project…</p>}
 				<ul className="home-rows">
 					{inv?.blocks.map((b) => {
@@ -400,7 +413,7 @@ function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 				{error && <p className="error small">{error}</p>}
 			</section>
 			<div className="home-two">
-				<section className="home-box">
+				<section className="home-box" data-tour="home-pages">
 					<span className="label">Pages to fix</span>
 					{rules ? (
 						<PageCheck project={project} hasRules />
@@ -432,6 +445,6 @@ function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 					</ul>
 				</section>
 			</div>
-		</div>
+		</>
 	);
 }

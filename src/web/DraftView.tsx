@@ -15,6 +15,7 @@ import {
 import { confirmAction } from "./Confirm.js";
 import { EditContent, useContent } from "./ContentLink.js";
 import { DEFAULT_DEVICE, DEVICES, type DeviceKind, KINDS } from "./devices.js";
+import { markStep } from "./firstSteps.js";
 import { AgentMark, Icon } from "./Icon.js";
 import { useJobLines } from "./JobLog.js";
 import { useOnComputer } from "./Pairing.js";
@@ -312,6 +313,7 @@ function ReportButton(props: {
 								preview: props.preview,
 							}),
 						);
+						markStep("problem-reported");
 					} catch (e) {
 						setError((e as Error).message);
 					} finally {
@@ -534,6 +536,7 @@ export function DraftView(props: { id: string; name: string }) {
 		document.body.classList.toggle("review-all", view === "all" && !phone);
 		return () => document.body.classList.remove("review-all");
 	}, [view, phone]);
+	useEffect(() => markStep("draft-opened"), []);
 	const [error, setError] = useState("");
 	const [notes, setNotes] = useState<DraftNote[]>([]);
 	// Select mode: a click on the preview picks an element; what to change in it is asked next.
@@ -718,6 +721,7 @@ export function DraftView(props: { id: string; name: string }) {
 									onClick={() => {
 										setPicking(!picking);
 										setPicked(null);
+										markStep("element-selected");
 									}}
 								>
 									<Icon name="pointer" size={14} /> <span className="bar-label">Select</span>
@@ -1019,6 +1023,7 @@ function ReviewSteps(props: {
 			});
 			if (!r.ok && r.error) throw new Error(r.error);
 			setBranch(null);
+			markStep("draft-accepted");
 			props.onAccepted();
 		});
 	const discard = async () => {

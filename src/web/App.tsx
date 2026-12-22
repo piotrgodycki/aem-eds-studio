@@ -12,6 +12,7 @@ import {
 } from "./api.js";
 import { DraftView } from "./DraftView.js";
 import { GitHubPill } from "./GitHubConnect.js";
+import { HelpDialog } from "./HelpDialog.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
 import { PairedDevice, PairScreen, Unpaired } from "./Pairing.js";
@@ -41,6 +42,7 @@ export function App() {
 	const [settingsOpen, setSettingsOpen] = useState<SettingsTab | null>(null);
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const [usageOpen, setUsageOpen] = useState(false);
+	const [helpOpen, setHelpOpen] = useState(false);
 	// Set on a phone or another computer paired over the network; null on the computer itself.
 	const [device, setDevice] = useState<Device | null>(null);
 	const [unpaired, setUnpaired] = useState(false);
@@ -200,8 +202,8 @@ export function App() {
 								<SideButton
 									icon="help"
 									label="Help"
-									title="Help: a short tour of the studio"
-									onClick={() => setTour(true)}
+									title="Help: a tour for each role, and the setup guide"
+									onClick={() => setHelpOpen(true)}
 								/>
 							</div>
 						</div>
@@ -226,6 +228,16 @@ export function App() {
 							/>
 						)}
 						{usageOpen && <UsageDialog onClose={() => setUsageOpen(false)} />}
+						{helpOpen && (
+							<HelpDialog
+								projectId={"id" in route ? route.id : projects[0]?.id}
+								onSetup={() => {
+									setHelpOpen(false);
+									setTour(true);
+								}}
+								onClose={() => setHelpOpen(false)}
+							/>
+						)}
 						{historyOpen && (
 							<HistoryDialog
 								project={projects.find((p) => "id" in route && p.id === route.id)}
@@ -280,6 +292,8 @@ function SideLink(props: {
 	sub?: boolean;
 	/** A number at the right, e.g. the drafts in review. */
 	count?: number;
+	/** The name a role's tour points at this link by (roleTours.ts). */
+	tour?: string;
 	/** Shown instead of the icon when the menu is folded (a project's initial). */
 	initial?: string;
 }) {
@@ -289,6 +303,7 @@ function SideLink(props: {
 			className={`side-link${props.on ? " on" : ""}${props.sub ? " side-sub" : ""}`}
 			aria-current={props.on ? "page" : undefined}
 			title={props.label}
+			data-tour={props.tour}
 		>
 			<Icon name={props.icon} className={props.initial ? "side-icon" : undefined} />
 			{props.initial && (
@@ -380,6 +395,7 @@ function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) 
 					icon="chat"
 					label="Chat"
 					on={!!props.on}
+					tour="nav-chat"
 					sub
 				/>
 				<FoldButton open={open} onClick={toggle} label="the threads" />
@@ -425,6 +441,7 @@ function ProjectNav(props: { project: Project; route: Route }) {
 								label={s.label}
 								on={tab === s.tab && route.page === "project"}
 								count={count(s)}
+								tour={`nav-${s.tab}`}
 								sub
 							/>
 						),

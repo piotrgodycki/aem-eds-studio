@@ -5471,3 +5471,139 @@ ul.tour-list {
 	gap: 4px;
 	margin-top: 8px;
 }
+
+/* A role's tour: a note beside the part of the screen it is about, and a ring around that part (STUDIO-383). */
+.coach-ring {
+	position: fixed;
+	z-index: 70;
+	border: 2px solid var(--accent);
+	border-radius: 12px;
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+	transition:
+		top 0.2s ease,
+		left 0.2s ease,
+		width 0.2s ease,
+		height 0.2s ease;
+}
+.coach {
+	position: fixed;
+	z-index: 71;
+	width: 320px;
+	max-width: calc(100vw - 24px);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px;
+	border-color: var(--accent);
+	background: var(--surface-2);
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+/* The part isn't on screen (a phone hides the side menu): the note sits at the bottom. */
+.coach.coach-loose {
+	left: 50%;
+	bottom: 16px;
+	transform: translateX(-50%);
+}
+.coach h3 {
+	margin: 0;
+	font-size: 16px;
+}
+.coach p {
+	margin: 0;
+	color: var(--text-2);
+	font-size: 14px;
+}
+.coach-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 6px;
+}
+.coach-foot .btn-ghost {
+	margin-left: -8px;
+}
+
+/* Getting started on Home: the role's first steps, ticked as they are done. */
+.started-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.started-steps {
+	list-style: none;
+	margin: 4px 0 2px;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 8px;
+}
+.started-steps li {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface-2);
+}
+.started-steps li.next {
+	border-color: var(--accent);
+}
+.started-mark {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	margin-bottom: 6px;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	font: 11px var(--mono);
+	color: var(--muted);
+}
+.started-steps li.next .started-mark {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.started-steps li.done .started-mark {
+	border-color: var(--ok);
+	background: var(--ok);
+	color: var(--ink);
+}
+.started-steps a {
+	font-weight: 600;
+}
+
+/* Help: the tours and the setup guide as a list to pick from. */
+.help-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.help-list button {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface-2);
+	color: var(--paper);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.help-list button:hover:not(:disabled) {
+	border-color: var(--accent);
+}
+.help-list button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
