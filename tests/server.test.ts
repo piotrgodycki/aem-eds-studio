@@ -3,13 +3,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, freePort, releasePort } from "../src/server/app.js";
 import type { Thread } from "../src/server/chat.js";
 import { resetEds } from "../src/server/eds.js";
 import { setFigmaTokenStore } from "../src/server/figma-token.js";
 import { parseLog, projectHistory } from "../src/server/history.js";
-import { jobEnv, stopAll, waitForJob } from "../src/server/jobs.js";
+import { jobEnv, listJobs, stopAll, waitForJob } from "../src/server/jobs.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let tmp: string;
@@ -864,6 +864,100 @@ describe("studio API", () => {
 		expect(
 			(await req("POST", `/api/projects/${id}/chats/${thread}/run`, { at: "nope" })).status,
 		).toBe(400);
+	});
+
+	it("chats: two quick checks on a proposal start one job", async () => {
+		const first = await req("POST", `/api/projects/${id}/chats`, { text: "change the hero" });
+		const thread = (first.json.thread as { id: string }).id;
+		const at = String((await settled(id, thread)).messages.at(-1)?.at);
+		await writeFile(log, "");
+		const run = () => req("POST", `/api/projects/${id}/chats/${thread}/run`, { at });
+		const [a, b] = await Promise.all([run(), run()]);
+		expect(a.json.jobId).toBe(b.json.jobId);
+		await waitForJob(String(a.json.jobId));
+		expect((await edsCalls()).filter((c) => c.includes("refine"))).toHaveLength(1);
+	});
+
+	it("chats: a turn that can't start says so, and the next message is answered", async () => {
+		const bin = process.env.EDS_BIN;
+		process.env.EDS_BIN = path.join(tmp, "missing-eds");
+		resetEds();
+		const first = await req("POST", `/api/projects/${id}/chats`, { text: "one" });
+		process.env.EDS_BIN = bin;
+		resetEds();
+		const thread = (first.json.thread as { id: string }).id;
+		expect((await settled(id, thread)).messages.at(-1)?.error).toMatch(/couldn't start/);
+
+		await req("POST", `/api/projects/${id}/chats`, { thread, text: "two" });
+		expect((await settled(id, thread)).messages.at(-1)?.text).toBe("You said: two");
+	});
+
+	it("chats: a turn the studio was starting when it closed doesn't hold the thread", async () => {
+		const first = await req("POST", `/api/projects/${id}/chats`, { text: "one" });
+		const thread = (first.json.thread as { id: string }).id;
+		await settled(id, thread);
+		const file = path.join(process.env.AEM_EDS_STUDIO_HOME as string, "chats", `${id}.json`);
+		const saved = JSON.parse(await readFile(file, "utf-8")) as Thread[];
+		saved
+			.find((t) => t.id === thread)
+			?.messages.push({
+				role: "agent",
+				text: "",
+				at: "2026-12-01T10:00:00.000Z",
+				jobId: "starting",
+			});
+		await writeFile(file, JSON.stringify(saved));
+
+		expect((await settled(id, thread)).messages.at(-1)?.error).toMatch(/studio was closed/);
+	});
+
+	it("finds the open pull request of a ticket's branch, and doesn't open it again", async () => {
+		const { execFileSync } = await import("node:child_process");
+		execFileSync("git", ["-C", site, "init", "-q"]);
+		execFileSync("git", [
+			"-C",
+			site,
+			"remote",
+			"add",
+			"origin",
+			"https://github.com/acme/site.git",
+		]);
+		process.env.FAKE_EDS_BRANCH = "feature/STUDIO-1";
+		process.env.GITHUB_TOKEN = "test";
+		vi.stubGlobal("fetch", async (url: string | URL) => {
+			const mine = decodeURIComponent(String(url)).includes("head=acme:feature/STUDIO-1");
+			return Response.json(
+				mine
+					? [
+							{
+								number: 7,
+								html_url: "https://github.com/acme/site/pull/7",
+								head: { ref: "feature/STUDIO-1" },
+							},
+						]
+					: [],
+			);
+		});
+		try {
+			const found = await req("GET", `/api/projects/${id}/drafts/hero/pull`);
+			expect(found.json.pull).toMatchObject({ number: 7 });
+			await writeFile(log, "");
+			const again = await req("POST", `/api/projects/${id}/drafts/hero/pull`, {});
+			expect(again.json.pull).toMatchObject({ number: 7 });
+			expect((await edsCalls()).map((c) => c.slice(2, 4))).toEqual([["draft", "list"]]);
+		} finally {
+			vi.unstubAllGlobals();
+			process.env.GITHUB_TOKEN = "";
+			delete process.env.FAKE_EDS_BRANCH;
+			await rm(path.join(site, ".git"), { recursive: true, force: true });
+		}
+	});
+
+	it("two previews started at once leave one running", async () => {
+		const start = () => req("POST", `/api/projects/${id}/drafts/hero/preview`, { version: 1 });
+		await Promise.all([start(), start()]);
+		const running = listJobs(id).filter((j) => j.kind === "preview" && j.status === "running");
+		expect(running).toHaveLength(1);
 	});
 
 	it("chats: pasted images and files go into the project, where the agent can read them", async () => {

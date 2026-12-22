@@ -66,7 +66,9 @@ const file = (projectId: string) => path.join(studioHome(), "chats", `${projectI
 async function readThreads(projectId: string): Promise<Thread[]> {
 	if (!existsSync(file(projectId))) return [];
 	try {
-		return JSON.parse(await readFile(file(projectId), "utf-8")) as Thread[];
+		const threads = JSON.parse(await readFile(file(projectId), "utf-8")) as Thread[];
+		for (const t of threads) dropLostTurns(t);
+		return threads;
 	} catch {
 		return [];
 	}
@@ -117,25 +119,48 @@ export async function getThread(projectId: string, id: string): Promise<Thread |
 	return t && { ...t, messages: t.messages.map(({ pending, ...m }) => m) };
 }
 
+/** Stands in for a turn's job id until the job has one. */
+const STARTING = "starting";
+/** The threads whose turn this studio is starting right now. */
+const starting = new Set<string>();
+
 /**
  * A turn whose job this studio no longer knows (it was closed meanwhile) won't
  * answer: say so, so the thread doesn't wait for it forever.
  */
 function dropLostTurns(t: Thread) {
 	for (const m of t.messages)
-		if (m.jobId && m.jobId !== "starting" && !getJob(m.jobId)) {
+		if (m.jobId && !(m.jobId === STARTING ? starting.has(t.id) : getJob(m.jobId))) {
 			m.jobId = undefined;
 			m.error = "The studio was closed before the agent answered. Send the message again.";
 		}
 }
 
-/** Forget a thread, and the files attached in it (they live in the project's tmp/). */
+/** The proposals being started, so a second click gets the first one's job. */
+const runs = new Map<string, Promise<{ jobId?: string }>>();
+
 /**
  * Run the proposal under one answer (the check on its card) once: `start` runs
  * it, and the message keeps what it started, so the card shows it as run
  * whenever the thread is opened again.
  */
-export async function runProposal(
+export function runProposal(
+	projectId: string,
+	threadId: string,
+	at: string,
+	start: (action: ChatAction) => Promise<string | undefined>,
+): Promise<{ jobId?: string }> {
+	const key = `${projectId}/${threadId}/${at}`;
+	const run =
+		runs.get(key) ??
+		startProposal(projectId, threadId, at, start).finally(() => {
+			runs.delete(key);
+		});
+	runs.set(key, run);
+	return run;
+}
+
+async function startProposal(
 	projectId: string,
 	threadId: string,
 	at: string,
@@ -155,6 +180,7 @@ export async function runProposal(
 	return { jobId };
 }
 
+/** Forget a thread, and the files attached in it (they live in the project's tmp/). */
 export async function deleteThread(projectId: string, cwd: string, id: string) {
 	await update(projectId, (threads) => {
 		const i = threads.findIndex((t) => t.id === id);
@@ -403,7 +429,6 @@ async function startTurn(
 	const turn = await update(projectId, (threads) => {
 		const t = threads.find((x) => x.id === threadId);
 		if (!t) return null;
-		dropLostTurns(t);
 		if (t.messages.some((m) => m.jobId)) return null;
 		const waiting = t.messages.filter((m) => m.queued);
 		if (!waiting.length) return null;
@@ -424,7 +449,8 @@ async function startTurn(
 			m.pending = undefined;
 		}
 		// Taken now, so a second message arriving meanwhile waits for this turn.
-		t.messages.push({ role: "agent", text: "", at: new Date().toISOString(), jobId: "starting" });
+		starting.add(threadId);
+		t.messages.push({ role: "agent", text: "", at: new Date().toISOString(), jobId: STARTING });
 		return {
 			message: waiting.map((m) => m.text).join("\n\n"),
 			history,
@@ -439,32 +465,48 @@ async function startTurn(
 
 	// The conversation so far goes in a file eds reads (--input): it can be long.
 	const input = path.join(studioHome(), "tmp", `ask-${randomUUID()}.json`);
-	await mkdir(path.dirname(input), { recursive: true });
-	await writeFile(
-		input,
-		JSON.stringify({
-			message: turn.message,
-			history: turn.history,
-			attachments: turn.attachments,
-			...(turn.pending ? { pending: turn.pending } : {}),
-		}),
-	);
-	const job = await startJob({
-		projectId,
-		cwd,
-		kind: "chat",
-		subject: turn.title,
-		args: [
-			"ask",
-			"--input",
+	const settle = (change: (m: ChatMessage) => void) =>
+		update(projectId, (threads) => {
+			const t = threads.find((x) => x.id === threadId);
+			const m = t?.messages.find((x) => x.jobId === STARTING);
+			if (m) change(m);
+		}).finally(() => starting.delete(threadId));
+	let job: Job;
+	try {
+		await mkdir(path.dirname(input), { recursive: true });
+		await writeFile(
 			input,
-			...(turn.agent ? ["--agent", turn.agent] : []),
-			...(turn.model ? ["--model", turn.model] : []),
-		],
-	});
-	await update(projectId, (threads) => {
-		const m = threads.find((x) => x.id === threadId)?.messages.find((x) => x.jobId === "starting");
-		if (m) m.jobId = job.id;
+			JSON.stringify({
+				message: turn.message,
+				history: turn.history,
+				attachments: turn.attachments,
+				...(turn.pending ? { pending: turn.pending } : {}),
+			}),
+		);
+		job = await startJob({
+			projectId,
+			cwd,
+			kind: "chat",
+			subject: turn.title,
+			args: [
+				"ask",
+				"--input",
+				input,
+				...(turn.agent ? ["--agent", turn.agent] : []),
+				...(turn.model ? ["--model", turn.model] : []),
+			],
+		});
+	} catch (err) {
+		await rm(input, { force: true });
+		await settle((m) => {
+			m.jobId = undefined;
+			m.error = `The agent couldn't start: ${(err as Error).message}`;
+		});
+		// Messages sent meanwhile are next, and get their own answer or error.
+		return startTurn(projectId, cwd, threadId, runAccepted);
+	}
+	await settle((m) => {
+		m.jobId = job.id;
 	});
 
 	void waitForJob(job.id).then(async (done) => {

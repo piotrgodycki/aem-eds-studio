@@ -7,7 +7,7 @@
 
 import type { UsageRun } from "./usage.js";
 
-interface DraftLike {
+export interface DraftLike {
 	status: string;
 	versions: Array<{ version: number; createdAt: string }>;
 	accepted?: { version: number; at: string };
