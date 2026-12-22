@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - Releases carry the macOS app only for now. Windows is still built and tested (STUDIO-387)
 - Only 0.4.10 and later can be downloaded: the older releases are deleted, their tags stay (STUDIO-389)
+- The README's screenshots show the current app, with the side menu and roles (STUDIO-391)
 
 ## [0.4.10] - 2026-12-22
 
