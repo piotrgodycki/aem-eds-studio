@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { isLive, useProjectJobs } from "./Agents.js";
 import { AgentsPalette } from "./AgentsPalette.js";
 import {
 	api,
@@ -12,7 +13,7 @@ import {
 import { DraftView } from "./DraftView.js";
 import { GitHubPill } from "./GitHubConnect.js";
 import { HistoryDialog } from "./HistoryDialog.js";
-import { Icon, Lockup } from "./Icon.js";
+import { Icon, type IconName, Lockup } from "./Icon.js";
 import { PairedDevice, PairScreen, Unpaired } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
@@ -22,6 +23,7 @@ import { RolePicker } from "./RolePicker.js";
 import { href, type Route, useRoute } from "./router.js";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.js";
 import { openIssues } from "./SetupPanel.js";
+import { SECTION_GROUPS, type Section } from "./sections.js";
 import { ThreadLinks } from "./ThreadLinks.js";
 import { Tutorial } from "./Tutorial.js";
 import { UpdatePill } from "./UpdatePill.js";
@@ -62,11 +64,12 @@ export function App() {
 			([s, checks, paired]) => {
 				setDevice(paired);
 				// The first launch opens the tutorial; finishing or skipping it is remembered.
-				// Otherwise a missing requirement opens Settings on its Setup tab (on the computer).
-				const issues = openIssues(checks).length;
-				setSetupIssues(issues);
+				// Otherwise something the studio can't work without opens Settings on its Setup tab
+				// (on the computer). A recommended item only shows as a count on Settings.
+				const issues = openIssues(checks);
+				setSetupIssues(issues.length);
 				if (!s.tutorialDone) setTour(true);
-				else if (issues && !paired) setSettingsOpen("setup");
+				else if (issues.some((c) => c.need === "required") && !paired) setSettingsOpen("setup");
 				setCollapsed(!!s.sidebarCollapsed);
 			},
 			() => {},
@@ -174,44 +177,32 @@ export function App() {
 								)}
 								{status && <GitHubPill github={status.github} onChange={setGithub} />}
 							</div>
-							<div className="side-corner">
-								<button
-									type="button"
-									className="btn btn-ghost btn-icon"
-									aria-label="Settings"
+							<div className="side-actions">
+								<SideButton
+									icon="settings"
+									label="Settings"
 									title={setupIssues ? `Settings: ${setupIssues} thing(s) to set up` : "Settings"}
+									count={setupIssues}
 									onClick={() => setSettingsOpen(setupIssues ? "setup" : "settings")}
-								>
-									<Icon name="settings" size={18} />
-									{setupIssues > 0 && <span className="corner-badge" aria-hidden="true" />}
-								</button>
-								<button
-									type="button"
-									className="btn btn-ghost btn-icon"
-									aria-label="Project history"
-									title="Project history (git)"
-									onClick={() => setHistoryOpen(true)}
-								>
-									<Icon name="branch" size={18} />
-								</button>
-								<button
-									type="button"
-									className="btn btn-ghost btn-icon"
-									aria-label="Usage"
+								/>
+								<SideButton
+									icon="usage"
+									label="Usage"
 									title="Usage: plan limits and tokens"
 									onClick={() => setUsageOpen(true)}
-								>
-									<Icon name="usage" size={18} />
-								</button>
-								<button
-									type="button"
-									className="btn btn-ghost btn-icon"
-									aria-label="Guide"
-									title="Guide: a short tour of the studio"
+								/>
+								<SideButton
+									icon="branch"
+									label="Project history"
+									title="Project history (git)"
+									onClick={() => setHistoryOpen(true)}
+								/>
+								<SideButton
+									icon="help"
+									label="Help"
+									title="Help: a short tour of the studio"
 									onClick={() => setTour(true)}
-								>
-									<Icon name="help" size={18} />
-								</button>
+								/>
 							</div>
 						</div>
 					</aside>
@@ -264,12 +255,31 @@ export function App() {
 	);
 }
 
+/** An action in the side menu's foot: an icon with its name, the icon alone when the menu is folded. */
+function SideButton(props: {
+	icon: IconName;
+	label: string;
+	title: string;
+	count?: number;
+	onClick: () => void;
+}) {
+	return (
+		<button type="button" className="side-link" title={props.title} onClick={props.onClick}>
+			<Icon name={props.icon} />
+			<span className="side-text">{props.label}</span>
+			{!!props.count && <span className="side-count">{props.count}</span>}
+		</button>
+	);
+}
+
 function SideLink(props: {
 	href: string;
-	icon: Parameters<typeof Icon>[0]["name"];
+	icon: IconName;
 	label: string;
 	on: boolean;
 	sub?: boolean;
+	/** A number at the right, e.g. the drafts in review. */
+	count?: number;
 	/** Shown instead of the icon when the menu is folded (a project's initial). */
 	initial?: string;
 }) {
@@ -287,6 +297,7 @@ function SideLink(props: {
 				</span>
 			)}
 			<span className="side-text">{props.label}</span>
+			{!!props.count && <span className="side-count side-count-quiet">{props.count}</span>}
 		</a>
 	);
 }
@@ -332,15 +343,14 @@ function FoldButton(props: { open: boolean; onClick: () => void; label: string }
 }
 
 /**
- * A project in the side menu, folding like an accordion: its chat and threads,
- * and the draft under review. The open project starts unfolded. Blocks, Drafts,
- * the work board and Agents are tabs on the project page.
+ * A project in the side menu, folding like an accordion. The open project shows
+ * every screen it has, in the same order for every role (sections.ts). Another
+ * project unfolds to its chat and threads.
  */
 function ProjectLinks(props: { project: Project; route: Route }) {
 	const { project: p, route } = props;
 	const here = "id" in route && route.id === p.id;
 	const [open, toggle] = useFold(`project.${p.id}`, here);
-	const [chatOpen, toggleChat] = useFold(`chat.${p.id}`, true);
 	return (
 		<div className={`side-project${here ? " here" : ""}`}>
 			<div className="side-row">
@@ -353,35 +363,83 @@ function ProjectLinks(props: { project: Project; route: Route }) {
 				/>
 				<FoldButton open={open} onClick={toggle} label={p.name} />
 			</div>
-			{open && (
-				<>
-					<div className="side-row">
-						<SideLink
-							href={href.project(p.id)}
-							icon="chat"
-							label="Chat"
-							on={here && route.page === "project" && route.tab === "chat" && !route.thread}
-							sub
-						/>
-						<FoldButton open={chatOpen} onClick={toggleChat} label="the threads" />
-					</div>
-					{chatOpen && (
-						<ThreadLinks
-							projectId={p.id}
-							current={here && route.page === "project" ? route.thread : undefined}
-						/>
+			{open && here && <ProjectNav project={p} route={route} />}
+			{open && !here && <ChatLinks projectId={p.id} />}
+		</div>
+	);
+}
+
+/** The chat's link with its threads under a fold. */
+function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) {
+	const [open, toggle] = useFold(`chat.${props.projectId}`, true);
+	return (
+		<>
+			<div className="side-row">
+				<SideLink
+					href={href.project(props.projectId)}
+					icon="chat"
+					label="Chat"
+					on={!!props.on}
+					sub
+				/>
+				<FoldButton open={open} onClick={toggle} label="the threads" />
+			</div>
+			{open && <ThreadLinks projectId={props.projectId} current={props.thread} />}
+		</>
+	);
+}
+
+/** The open project's screens, with what waits in two of them: drafts in review and agents at work. */
+function ProjectNav(props: { project: Project; route: Route }) {
+	const { project: p, route } = props;
+	const [drafts, setDrafts] = useState(0);
+	const working = useProjectJobs(p.id)?.filter(isLive).length ?? 0;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: count again on every navigation
+	useEffect(() => {
+		api.drafts(p.id).then(
+			(list) => setDrafts(list.filter((d) => d.status !== "accepted").length),
+			() => {},
+		);
+	}, [p.id, route]);
+	const tab = route.page === "project" ? route.tab : route.page === "draft" ? "drafts" : null;
+	const thread = route.page === "project" ? route.thread : undefined;
+	const count = (s: Section) => (s.tab === "drafts" ? drafts : s.tab === "agents" ? working : 0);
+	return (
+		<>
+			{SECTION_GROUPS.map((group) => (
+				<div key={group.label ?? "top"} className="side-group">
+					{group.label && <div className="side-label side-label-sub">{group.label}</div>}
+					{group.sections.map((s) =>
+						s.tab === "chat" ? (
+							<ChatLinks
+								key={s.tab}
+								projectId={p.id}
+								on={tab === "chat" && !thread}
+								thread={thread}
+							/>
+						) : (
+							<SideLink
+								key={s.tab}
+								href={s.link(p.id)}
+								icon={s.icon}
+								label={s.label}
+								on={tab === s.tab && route.page === "project"}
+								count={count(s)}
+								sub
+							/>
+						),
 					)}
-					{here && route.page === "draft" && (
+					{group.label === "Work" && route.page === "draft" && (
 						<SideLink
 							href={href.draft(p.id, route.name)}
-							icon="desktop"
+							icon="pointer"
 							label={`Review: ${route.name}`}
 							on
 							sub
 						/>
 					)}
-				</>
-			)}
-		</div>
+				</div>
+			))}
+		</>
 	);
 }

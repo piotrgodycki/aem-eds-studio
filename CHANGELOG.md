@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- A project has one navigation: the side menu lists every screen in the same order for every role (Home, Chat, then Work, Site and Studio), with the drafts in review and the agents at work counted. The tab row and More are gone (STUDIO-381)
+- A project opens on Home, the role's own screen. Report, To check and Blocks to use are now Home for a Manager, QA and a Content author, and a Developer gets one too: the drafts to review and the agents working now (STUDIO-381)
+- Every screen has a title and a line on what it is for. Overview is named Analytics and setup, Drafts is Drafts in review (STUDIO-381)
+- Settings, Usage, Project history and Help carry their names in the side menu, which keeps them in view while the list of screens scrolls (STUDIO-381)
+- Settings opens by itself at launch only when something required is missing. A recommended item, such as GitHub, shows as a count on Settings (STUDIO-381)
+
 ## [0.4.9] - 2026-12-22
 
 ### Changed

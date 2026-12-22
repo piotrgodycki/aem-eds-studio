@@ -1,0 +1,101 @@
+import type { IconName } from "./Icon.js";
+import { href, type ProjectTab } from "./router.js";
+import type { WorkRole } from "./workRole.js";
+
+/** A screen of a project: its place in the side menu, and the line under its title. */
+export interface Section {
+	tab: ProjectTab;
+	label: string;
+	icon: IconName;
+	link: (id: string) => string;
+	/** What the screen is for, in one sentence. The chat has its own welcome instead. */
+	lead: string;
+}
+
+/**
+ * The project's screens in the side menu's order, the same for every role, so a
+ * screen is always in the same place. The role only changes what Home shows.
+ */
+export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
+	{
+		sections: [
+			{ tab: "home", label: "Home", icon: "home", link: href.home, lead: "" },
+			{ tab: "chat", label: "Chat", icon: "chat", link: href.project, lead: "" },
+		],
+	},
+	{
+		label: "Work",
+		sections: [
+			{
+				tab: "drafts",
+				label: "Drafts in review",
+				icon: "desktop",
+				link: href.drafts,
+				lead: "Blocks that were built or changed and wait for a review. The repository changes only when someone accepts one.",
+			},
+			{
+				tab: "board",
+				label: "Work board",
+				icon: "github",
+				link: href.board,
+				lead: "The project's pull requests and issues next to the studio's own work, by status.",
+			},
+		],
+	},
+	{
+		label: "Site",
+		sections: [
+			{
+				tab: "blocks",
+				label: "Blocks",
+				icon: "design",
+				link: href.blocks,
+				lead: "The blocks the site has. Build a new one from a design, or open a block's analytics.",
+			},
+			{
+				tab: "templates",
+				label: "Templates",
+				icon: "copy",
+				link: href.templates,
+				lead: "Page layouts made of the site's blocks, with their starting content and a live preview.",
+			},
+			{
+				tab: "performance",
+				label: "Performance",
+				icon: "trend",
+				link: href.performance,
+				lead: "How fast the site is for real visitors, the pages to look at, and the go-live check.",
+			},
+			{
+				tab: "overview",
+				label: "Analytics and setup",
+				icon: "usage",
+				link: href.overview,
+				lead: "What the site is built from and what it sends: block usage, third parties, tags, the page event and your own events.",
+			},
+		],
+	},
+	{
+		label: "Studio",
+		sections: [
+			{
+				tab: "agents",
+				label: "Agents",
+				icon: "agent",
+				link: href.agents,
+				lead: "Every run of an AI agent in this project: what it is doing now, what it did and what it cost.",
+			},
+		],
+	},
+];
+
+export const SECTIONS: Section[] = SECTION_GROUPS.flatMap((g) => g.sections);
+
+/** Home's line under the title: what the screen holds for the role. */
+export const HOME_LEAD: Record<WorkRole, string> = {
+	developer: "Your work as a developer: the drafts to review and what the agents are doing.",
+	manager: "Your view as a manager: the last 30 days, what waits on someone and the site's health.",
+	qa: "Your list as QA: the drafts ready to check and the pages with problems.",
+	content:
+		"Your screen as a content author: the blocks to use, the pages to fix and what is coming.",
+};

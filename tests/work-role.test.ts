@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ROLE_CHAT } from "../src/web/chatRoles.js";
-import { parseRoute } from "../src/web/router.js";
-import { homeTab, ROLE_TABS, ROLES } from "../src/web/workRole.js";
+import { href, parseRoute } from "../src/web/router.js";
+import { HOME_LEAD, SECTION_GROUPS, SECTIONS } from "../src/web/sections.js";
+import { ROLES } from "../src/web/workRole.js";
 
 describe("roles", () => {
-	it("starts every role on the chat, with its own screen right after", () => {
-		for (const [role] of ROLES) expect(homeTab(role)).toBe("chat");
-		expect(homeTab(null)).toBe("chat");
-		expect(ROLE_TABS.manager[1]).toBe("report");
-		expect(ROLE_TABS.qa[1]).toBe("check");
-		expect(ROLE_TABS.content[1]).toBe("authoring");
+	it("opens a project on Home, whatever the role", () => {
+		expect(parseRoute(href.home("abc"))).toEqual({ page: "project", id: "abc", tab: "home" });
+	});
+
+	it("says what Home holds for every role", () => {
+		for (const [role] of ROLES) expect(HOME_LEAD[role]).toMatch(/^Your /);
 	});
 
 	it("shapes the chat's welcome for each role, every starter leading somewhere", () => {
@@ -19,20 +20,26 @@ describe("roles", () => {
 			expect(chat.starters).toHaveLength(4);
 			for (const s of chat.starters)
 				expect(
-					"text" in s || "blocks" in s || ("tab" in s && ROLE_TABS[role].includes(s.tab)),
+					"text" in s || "blocks" in s || ("tab" in s && SECTIONS.some((x) => x.tab === s.tab)),
 				).toBe(true);
 		}
 	});
+});
 
-	it("gives Performance to developers and QA, and leaves it under More for a manager", () => {
-		expect(ROLE_TABS.developer).toContain("performance");
-		expect(ROLE_TABS.qa).toContain("performance");
-		expect(ROLE_TABS.manager).not.toContain("performance");
+describe("the project's screens", () => {
+	it("starts with Home and the chat, then Work, Site and Studio", () => {
+		expect(SECTION_GROUPS.map((g) => g.label)).toEqual([undefined, "Work", "Site", "Studio"]);
+		expect(SECTIONS.slice(0, 2).map((s) => s.tab)).toEqual(["home", "chat"]);
 	});
 
-	it("routes to every tab a role leads with", () => {
-		for (const [role] of ROLES)
-			for (const tab of ROLE_TABS[role].filter((t) => t !== "chat"))
-				expect(parseRoute(`#/p/abc/${tab}`)).toEqual({ page: "project", id: "abc", tab });
+	it("routes to every screen, each listed once", () => {
+		expect(new Set(SECTIONS.map((s) => s.tab)).size).toBe(SECTIONS.length);
+		for (const s of SECTIONS)
+			expect(parseRoute(s.link("abc"))).toEqual({ page: "project", id: "abc", tab: s.tab });
+	});
+
+	it("says what every screen is for, the chat and Home apart", () => {
+		for (const s of SECTIONS.filter((x) => x.tab !== "chat" && x.tab !== "home"))
+			expect(s.lead.length).toBeGreaterThan(20);
 	});
 });

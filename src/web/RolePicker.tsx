@@ -1,10 +1,9 @@
 import { href } from "./router.js";
-import { ROLE_TABS, ROLES, useWorkRole, type WorkRole } from "./workRole.js";
+import { ROLES, useWorkRole, type WorkRole } from "./workRole.js";
 
 /**
- * "You work as" in the side menu: the role that arranges each project for the
- * person at this device. Picking one opens that role's first screen of the
- * project on screen, if any. Nothing is locked by it.
+ * "You work as" in the side menu: the role of the person at this device. Picking
+ * one opens that role's Home of the project on screen, if any. Nothing is locked by it.
  */
 export function RolePicker(props: { projectId?: string }) {
 	const [role, setRole] = useWorkRole();
@@ -16,12 +15,7 @@ export function RolePicker(props: { projectId?: string }) {
 				onChange={(e) => {
 					const r = e.target.value as WorkRole;
 					setRole(r);
-					if (!props.projectId) return;
-					const first = ROLE_TABS[r][0];
-					location.hash =
-						first === "chat"
-							? href.project(props.projectId)
-							: `${href.project(props.projectId)}/${first}`;
+					if (props.projectId) location.hash = href.home(props.projectId);
 				}}
 			>
 				{!role && <option value="">Pick your role</option>}

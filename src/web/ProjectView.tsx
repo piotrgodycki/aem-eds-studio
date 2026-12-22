@@ -18,8 +18,8 @@ import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
 import { changeCount, changesLabel } from "./drafts.js";
-import { AuthorHome, ManagerHome, QaHome } from "./Homes.js";
-import { Icon, type IconName } from "./Icon.js";
+import { RoleHome } from "./Homes.js";
+import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
 import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
 import { Overview } from "./Overview.js";
@@ -31,26 +31,12 @@ import { RepoCheckSetting } from "./RepoCheck.js";
 import { RoleDialog } from "./RoleDialog.js";
 import { href, type ProjectTab } from "./router.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
+import { HOME_LEAD, SECTIONS } from "./sections.js";
 import { Templates } from "./Templates.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 import { TrackerSetting } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
-import { ROLE_TABS, useWorkRole, type WorkRole } from "./workRole.js";
-
-const SECTIONS: { tab: ProjectTab; label: string; icon: IconName; link: (id: string) => string }[] =
-	[
-		{ tab: "report", label: "Report", icon: "usage", link: href.report },
-		{ tab: "check", label: "To check", icon: "check", link: href.check },
-		{ tab: "authoring", label: "Blocks to use", icon: "pencil", link: href.authoring },
-		{ tab: "chat", label: "Chat", icon: "chat", link: href.project },
-		{ tab: "overview", label: "Overview", icon: "folder", link: href.overview },
-		{ tab: "performance", label: "Performance", icon: "trend", link: href.performance },
-		{ tab: "blocks", label: "Blocks", icon: "design", link: href.blocks },
-		{ tab: "templates", label: "Templates", icon: "copy", link: href.templates },
-		{ tab: "drafts", label: "Drafts", icon: "desktop", link: href.drafts },
-		{ tab: "board", label: "Work board", icon: "github", link: href.board },
-		{ tab: "agents", label: "Agents", icon: "agent", link: href.agents },
-	];
+import { useWorkRole, type WorkRole } from "./workRole.js";
 
 /** On a phone, the project's one slim bar: the menu, its name with its sections, a new thread. */
 function PhoneBar(props: {
@@ -60,8 +46,6 @@ function PhoneBar(props: {
 	drafts: number;
 	working: number;
 	onSettings?: () => void;
-	/** The role's tabs, first in the menu. */
-	order: ProjectTab[];
 }) {
 	const openMenu = useOpenMenu();
 	const [open, setOpen] = useState(false);
@@ -88,10 +72,7 @@ function PhoneBar(props: {
 				</button>
 				{open && (
 					<nav className="phone-menu" aria-label="Project">
-						{[
-							...props.order.flatMap((t) => SECTIONS.filter((s) => s.tab === t)),
-							...SECTIONS.filter((s) => !props.order.includes(s.tab)),
-						].map((s) => (
+						{SECTIONS.map((s) => (
 							<a
 								key={s.tab}
 								href={s.link(props.project.id)}
@@ -142,15 +123,9 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 	const tab = props.tab;
 	const content = useContent({ id: props.id, content: project?.content });
 	const [workRole, setWorkRole] = useWorkRole();
-	const order = ROLE_TABS[workRole ?? "developer"];
-	// The role's tabs in its order; every other tab stays one click away under More.
-	const mainTabs = order.flatMap((t) => SECTIONS.filter((s) => s.tab === t));
-	const moreTabs = SECTIONS.filter((s) => !order.includes(s.tab));
 	const pickRole = (r: WorkRole) => {
 		setWorkRole(r);
-		const first = ROLE_TABS[r][0];
-		location.hash =
-			first === "chat" ? href.project(props.id) : `${href.project(props.id)}/${first}`;
+		location.hash = href.home(props.id);
 	};
 
 	const loadDrafts = useCallback(
@@ -176,11 +151,12 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 		);
 
 	const open = drafts?.filter((d) => d.status !== "accepted") ?? [];
+	const section = SECTIONS.find((s) => s.tab === tab);
 	const accepted = drafts?.filter((d) => d.status === "accepted") ?? [];
 
 	return (
 		<main className="page">
-			{/* The header and tabs stay at the top while the page scrolls. */}
+			{/* The project's line and the screen's title stay at the top while the page scrolls. */}
 			<div className="project-top">
 				<PhoneBar
 					project={project}
@@ -189,7 +165,6 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					drafts={open.length}
 					working={working}
 					onSettings={onComputer ? () => setSettingsOpen(true) : undefined}
-					order={order}
 				/>
 				{/* One compact line: the name and what matters about it, settings at the right. */}
 				<div className="page-head project-head">
@@ -219,36 +194,20 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					/>
 				)}
 
-				{/* More sits beside the tab bar, which scrolls on a phone and would clip its menu. */}
-				<div className="tabs-row">
-					<nav className="tabs page-tabs" aria-label="Project">
-						{mainTabs.map((sec) => (
-							<a
-								key={sec.tab}
-								href={sec.link(project.id)}
-								className={tab === sec.tab ? "on" : ""}
-								aria-current={tab === sec.tab ? "page" : undefined}
-							>
-								<Icon name={sec.icon} /> {sec.label}
-								{sec.tab === "drafts" && open.length > 0 && (
-									<span className="count">{open.length}</span>
-								)}
-								{sec.tab === "agents" && working > 0 && (
-									<span className="count count-live">
-										<span className="dot dot-running" /> {working}
-									</span>
-								)}
-							</a>
-						))}
-					</nav>
-					<MoreTabs tabs={moreTabs} current={tab} projectId={project.id} />
-				</div>
+				{section && tab !== "chat" && (
+					<div className="screen-head">
+						<h2>{section.label}</h2>
+						<p className="muted">
+							{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
+						</p>
+					</div>
+				)}
 			</div>
 
 			{!workRole && <RoleDialog projectName={project.name} onPick={pickRole} />}
-			{tab === "report" && <ManagerHome project={project} drafts={drafts} />}
-			{tab === "check" && <QaHome project={project} drafts={drafts} />}
-			{tab === "authoring" && <AuthorHome project={project} drafts={drafts} />}
+			{tab === "home" && (
+				<RoleHome role={workRole ?? "developer"} project={project} drafts={drafts} jobs={jobs} />
+			)}
 			{tab === "chat" && (
 				<ChatView key={props.thread ?? "new"} project={project} threadId={props.thread} />
 			)}
@@ -828,40 +787,5 @@ function ProjectSettings(props: {
 			</dialog>
 		</div>,
 		document.body,
-	);
-}
-
-/** The tabs a role doesn't lead with, in a menu at the end of the tab bar. */
-function MoreTabs(props: { tabs: typeof SECTIONS; current: ProjectTab; projectId: string }) {
-	const [open, setOpen] = useState(false);
-	const box = useRef<HTMLDivElement>(null);
-	useOutside(box, open, () => setOpen(false));
-	if (!props.tabs.length) return null;
-	const here = props.tabs.find((t) => t.tab === props.current);
-	return (
-		<div className="more-tabs" ref={box}>
-			<button
-				type="button"
-				className={here ? "on" : ""}
-				aria-expanded={open}
-				onClick={() => setOpen(!open)}
-			>
-				{here ? here.label : "More"} <Icon name="chevron" size={12} />
-			</button>
-			{open && (
-				<div className="composer-menu more-menu">
-					{props.tabs.map((sec) => (
-						<a
-							key={sec.tab}
-							href={sec.link(props.projectId)}
-							className={props.current === sec.tab ? "on" : ""}
-							onClick={() => setOpen(false)}
-						>
-							<Icon name={sec.icon} size={14} /> {sec.label}
-						</a>
-					))}
-				</div>
-			)}
-		</div>
 	);
 }
