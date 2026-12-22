@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - Contributing: a `pre-push` hook runs lint, typecheck and the tests before every push, and the desktop build runs on a pull request only when packaging can change (STUDIO-370)
+- Needs `aem-eds-kit` 0.4.138 or newer. A block is put back after its agent was stopped, agents write only in the block's folder, and commands run from their full path (STUDIO-378)
+- Dependencies are up to date, with fixes for the known advisories in `cross-spawn` and `fast-xml-parser` (STUDIO-378)
 
 ### Fixed
 - Stop, the time limit and closing the studio end the agent too on Windows, not only `eds`. A process that ignores the stop is ended after 10 seconds, so its block doesn't stay locked (STUDIO-376)
