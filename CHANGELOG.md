@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-22
+
 ### Changed
 - Contributing: a `pre-push` hook runs lint, typecheck and the tests before every push, and the desktop build runs on a pull request only when packaging can change (STUDIO-370)
 - Needs `aem-eds-kit` 0.4.138 or newer. A block is put back after its agent was stopped, agents write only in the block's folder, and commands run from their full path (STUDIO-378)
@@ -329,7 +331,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.9...main
+[0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.5...v0.4.6
