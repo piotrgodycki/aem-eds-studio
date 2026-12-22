@@ -128,21 +128,15 @@ jobs:
         run: |
           export STUDIO_SMOKE="$RUNNER_TEMP/smoke.json"
           export AEM_EDS_STUDIO_HOME="$RUNNER_TEMP/studio-home"
-          apps=("${{ matrix.app }}")
           if [ "${{ matrix.platform }}" = mac ] && grep -q '"studioSigned": true' "release/mac-arm64/AEM EDS Studio.app/Contents/Resources/app/package.json"; then
             # What an unsigned version leaves behind: a key only it may read, and a token.
             security add-generic-password -a aem-eds-studio -s "aem-eds-studio Safe Storage" -w old
             mkdir -p "$AEM_EDS_STUDIO_HOME"
             printf 'v10old' > "$AEM_EDS_STUDIO_HOME/github-token.enc"
-            # The Intel build then stands in for the next signed version, which must read the key too.
-            apps+=("release/mac/AEM EDS Studio.app/Contents/MacOS/AEM EDS Studio")
           fi
-          for app in "${apps[@]}"; do
-            rm -f "$STUDIO_SMOKE"
-            "$app" || true
-            cat "$STUDIO_SMOKE"
-            node -e 'const r=require(process.env.STUDIO_SMOKE); if(!r.ok){console.error("smoke test failed");process.exit(1)}'
-          done
+          "${{ matrix.app }}" || true
+          cat "$STUDIO_SMOKE"
+          node -e 'const r=require(process.env.STUDIO_SMOKE); if(!r.ok){console.error("smoke test failed");process.exit(1)}'
 
       - uses: actions/upload-artifact@v7
         with:

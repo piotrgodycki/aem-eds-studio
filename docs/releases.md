@@ -7,7 +7,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 `.github/workflows/desktop.yml` runs on every release, on `v*` tags and on a pull request that can change packaging (`build/`, `package.json`, `pnpm-lock.yaml` or the workflow). A change to `src/` alone is covered by CI's tests:
 
 1. It builds the app on `macos-latest` (`.dmg`, Apple Silicon and Intel) and `windows-latest` (`.exe` installer) with electron-builder.
-2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers, the bundled `eds` runs `draft list` and a saved token can be read back. On a signed macOS build it runs next to a keychain entry left by an unsigned version, then again with the Intel build, so a keychain question fails the build.
+2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers, the bundled `eds` runs `draft list` and a saved token can be read back. On a signed macOS build it runs next to a keychain entry left by an unsigned version, so a keychain question fails the build.
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
