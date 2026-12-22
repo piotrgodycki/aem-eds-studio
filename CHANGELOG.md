@@ -10,6 +10,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Contributing: a `pre-push` hook runs lint, typecheck and the tests before every push, and the desktop build runs on a pull request only when packaging can change (STUDIO-370)
 
 ### Fixed
+- Stop, the time limit and closing the studio end the agent too on Windows, not only `eds`. A process that ignores the stop is ended after 10 seconds, so its block doesn't stay locked (STUDIO-376)
+- Finished listings and previews are forgotten after a minute, and agent runs past the latest 200, so the studio's memory and what the board reads every few seconds stop growing (STUDIO-376)
 - A chat thread no longer locks up when the agent can't start, or when the studio closes at that moment: the answer says what happened, and the next message is answered (STUDIO-374)
 - Approving a proposal twice in a row starts one job, and two previews opened at once leave one running (STUDIO-374)
 - The review finds the open pull request of a ticket's branch, e.g. `feature/STUDIO-1`, after a reload. Opening it again returns the one that is open without running the agent a second time (STUDIO-374)

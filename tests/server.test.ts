@@ -9,7 +9,7 @@ import type { Thread } from "../src/server/chat.js";
 import { resetEds } from "../src/server/eds.js";
 import { setFigmaTokenStore } from "../src/server/figma-token.js";
 import { parseLog, projectHistory } from "../src/server/history.js";
-import { jobEnv, listJobs, stopAll, waitForJob } from "../src/server/jobs.js";
+import { jobEnv, stopAll, waitForJob } from "../src/server/jobs.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let tmp: string;
@@ -955,9 +955,14 @@ describe("studio API", () => {
 
 	it("two previews started at once leave one running", async () => {
 		const start = () => req("POST", `/api/projects/${id}/drafts/hero/preview`, { version: 1 });
-		await Promise.all([start(), start()]);
-		const running = listJobs(id).filter((j) => j.kind === "preview" && j.status === "running");
-		expect(running).toHaveLength(1);
+		const started = (await Promise.all([start(), start()])).filter((r) => r.status === 200);
+		const up = started.map((r) =>
+			fetch(String(r.json.url)).then(
+				() => true,
+				() => false,
+			),
+		);
+		expect((await Promise.all(up)).filter(Boolean)).toHaveLength(1);
 	});
 
 	it("chats: pasted images and files go into the project, where the agent can read them", async () => {

@@ -13,9 +13,6 @@ import { href } from "./router.js";
  * opens its log right under it.
  */
 
-/** Housekeeping jobs (the preview server, listings) aren't agent work. */
-const HIDDEN = new Set(["preview", "list", "agents"]);
-
 const NAMES: Record<string, string> = {
 	"new draft": "New draft",
 	change: "Change",
@@ -81,13 +78,7 @@ export function useProjectJobs(projectId: string): Job[] | null {
 		let on = true;
 		const read = () =>
 			api.jobs(projectId).then(
-				(list) =>
-					on &&
-					setJobs(
-						list
-							.filter((j) => !HIDDEN.has(j.kind))
-							.sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
-					),
+				(list) => on && setJobs(list.sort((a, b) => b.startedAt.localeCompare(a.startedAt))),
 				() => {},
 			);
 		void read();

@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEds } from "../src/server/eds.js";
-import { conflict, getJob, startJob, stopAll, waitForJob } from "../src/server/jobs.js";
+import { conflict, getJob, listJobs, startJob, stopAll, waitForJob } from "../src/server/jobs.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let tmp: string;
@@ -44,6 +44,27 @@ describe("locks", () => {
 			conflict("project:a:block:hero", ["project:a:block:cards", "project:b"]),
 		).toBeUndefined();
 		expect(conflict("project:a", ["project:ab"])).toBeUndefined();
+	});
+});
+
+describe("what the studio remembers", () => {
+	const list = () =>
+		startJob({
+			projectId: "a",
+			cwd: path.join(tmp, "a"),
+			kind: "list",
+			args: ["draft", "list"],
+		});
+
+	it("doesn't list housekeeping, and forgets it a minute after it ends", async () => {
+		const job = await list();
+		expect(listJobs("a").map((j) => j.id)).not.toContain(job.id);
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		await waitForJob(job.id);
+		expect(getJob(job.id)?.status).toBe("done");
+		vi.advanceTimersByTime(60_000);
+		vi.useRealTimers();
+		expect(getJob(job.id)).toBeUndefined();
 	});
 });
 

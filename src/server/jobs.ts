@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { type EdsEvent, resolveEds } from "./eds.js";
+import { endProcess } from "./end-process.js";
 import { log } from "./log.js";
 import { studioHome } from "./paths.js";
 import { recordUsage } from "./usage.js";
@@ -174,7 +175,7 @@ function launch(r: Running, file: string, prefix: string[], edsEnv: Record<strin
 	if (timeout) {
 		r.timer = setTimeout(() => {
 			job.stderr.push(`Stopped after ${Math.round(timeout / 60000)} minutes.`);
-			child.kill("SIGTERM");
+			endProcess(child);
 		}, timeout);
 	}
 
@@ -194,11 +195,15 @@ function launch(r: Running, file: string, prefix: string[], edsEnv: Record<strin
 		drain(); // before "end", so whoever waited on this job sees the next one running
 		bus.emit("end", job);
 		if (job.number) void saveHistory();
+		else setTimeout(() => jobs.delete(job.id), FORGET_AFTER_MS).unref();
 	});
 }
 
 /** Housekeeping (the preview server, listings) isn't agent work: no number, not kept. */
-export const HOUSEKEEPING = new Set(["preview", "list", "agents"]);
+const HOUSEKEEPING = new Set(["preview", "list", "agents"]);
+
+/** Whoever started a housekeeping job may still read it for a moment after it ends. */
+const FORGET_AFTER_MS = 60_000;
 
 /** How many finished runs the history keeps, and how many events of each. */
 const HISTORY_SIZE = 200;
@@ -228,20 +233,20 @@ export async function loadHistory(): Promise<void> {
 	}
 }
 
-/** Keep the next number and the latest finished runs; one write at a time. */
+/** Keep the next number and the latest finished runs, here and on disk; one write at a time. */
 function saveHistory(): Promise<void> {
 	saving = saving.then(async () => {
 		const ended = [...jobs.values()]
 			.map((r) => r.job)
 			.filter((j) => j.number && j.status !== "running" && j.status !== "queued")
-			.sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-			.slice(0, HISTORY_SIZE)
-			.map((j) => ({ ...j, events: j.events.slice(-HISTORY_EVENTS) }));
+			.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+		for (const old of ended.splice(HISTORY_SIZE)) jobs.delete(old.id);
+		const kept = ended.map((j) => ({ ...j, events: j.events.slice(-HISTORY_EVENTS) }));
 		const file = historyFile();
 		const tmp = `${file}.tmp`;
 		try {
 			await mkdir(path.dirname(file), { recursive: true });
-			await writeFile(tmp, JSON.stringify({ next: nextNumber, jobs: ended }), { mode: 0o600 });
+			await writeFile(tmp, JSON.stringify({ next: nextNumber, jobs: kept }), { mode: 0o600 });
 			await rename(tmp, file);
 		} catch (e) {
 			log.warn(`Couldn't keep the agents' history: ${(e as Error).message}`);
@@ -282,10 +287,11 @@ export function getJob(id: string): Job | undefined {
 	return jobs.get(id)?.job;
 }
 
+/** Agent work, of one project or all: housekeeping isn't listed. */
 export function listJobs(projectId?: string): Job[] {
 	return [...jobs.values()]
 		.map((r) => r.job)
-		.filter((j) => !projectId || j.projectId === projectId);
+		.filter((j) => !HOUSEKEEPING.has(j.kind) && (!projectId || j.projectId === projectId));
 }
 
 /** Follow a job: replays what already happened, then streams. Returns the unsubscribe. */
@@ -353,12 +359,12 @@ export function stopJob(id: string): boolean {
 	}
 	if (r.job.status !== "running") return false;
 	r.job.status = "stopped";
-	r.child?.kill("SIGTERM");
+	if (r.child) endProcess(r.child);
 	return true;
 }
 
 /** Stop every running and queued job (the studio is shutting down). */
 export function stopAll(): void {
 	queue.length = 0;
-	for (const r of jobs.values()) if (r.job.status === "running") r.child?.kill("SIGTERM");
+	for (const r of jobs.values()) if (r.job.status === "running" && r.child) endProcess(r.child);
 }

@@ -60,7 +60,7 @@ async function candidates(projectId: string): Promise<Item[]> {
 				icon: c.kind === "pr" ? "branch" : "github",
 			});
 	if (jobs.status === "fulfilled")
-		for (const j of jobs.value.filter((x) => !["preview", "list", "agents"].includes(x.kind)))
+		for (const j of jobs.value)
 			items.push({
 				mention: { kind: "job", id: j.id, title: jobTitle(j) },
 				label: jobTitle(j),
