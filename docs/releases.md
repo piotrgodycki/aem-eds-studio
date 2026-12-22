@@ -11,13 +11,13 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
-The installer names carry no version (`AEM-EDS-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`, `…-win-x64.exe`), so a download link to `https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The aem-eds-kit site's download section uses these links.
+The installer names carry no version (`AEM-EDS-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The aem-eds-kit site's download section uses these links.
 
 To release, use **Actions → Release → Run workflow**, choose `patch`, `minor` or `major`, and run it. One run does everything:
 
 1. It raises the version in `package.json`, moves the CHANGELOG's *Unreleased* section under `[x.y.z] - <date>` with its compare links (`scripts/changelog-release.mjs`), and lands that on `main`. `main` takes changes only through pull requests, so the workflow opens the PR *Release vx.y.z* and merges it itself; none needs an approval.
 2. It calls the Desktop workflow on that commit: the installers are built and smoke-tested on macOS and Windows.
-3. It publishes the release `vx.y.z`, which creates the tag. The notes are the CHANGELOG section, and the installers and updater files are attached. Installed apps update to it. To check a release before it goes out, tick *Keep the release as a draft* and publish it by hand.
+3. It publishes the release `vx.y.z`, which creates the tag. The notes are the CHANGELOG section, and the macOS installers and updater files are attached. Windows is built and smoke-tested but not released for now (STUDIO-387). Installed apps update to it. To check a release before it goes out, tick *Keep the release as a draft* and publish it by hand.
 
 One repository setting is needed once: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Without it the run stops at step 1 and says so.
 
@@ -25,16 +25,16 @@ One repository setting is needed once: **Settings → Actions → General → Wo
 
 ## In-app updates
 
-Publishing the release is what installed apps update to. With the installers, the workflow attaches what `electron-updater` reads: `latest.yml` (Windows), `latest-mac.yml` and the `.zip` builds (macOS), and the blockmaps for partial downloads. The app (`src/desktop/updates.ts`) checks the latest published release (drafts and pre-releases don't count) 10 seconds after start and every 4 hours. It downloads in the background and shows *Restart to update*; an update it has downloaded also installs when the app quits.
+Publishing the release is what installed apps update to. With the installers, the workflow attaches what `electron-updater` reads: `latest-mac.yml`, the `.zip` builds and the blockmaps for partial downloads. The app (`src/desktop/updates.ts`) checks the latest published release (drafts and pre-releases don't count) 10 seconds after start and every 4 hours. It downloads in the background and shows *Restart to update*; an update it has downloaded also installs when the app quits.
 
-- **Windows** updates in place, signed or not.
+- **Windows** can update in place, signed or not, but finds nothing while releases carry no `latest.yml`. An installed app stays on its version and shows no error.
 - **macOS** updates in place only when the build is signed with a Developer ID: Squirrel.Mac refuses to install anything else. The workflow marks a signed build (`studioSigned` in the packaged `package.json`); an unsigned one shows *Download x.y.z*, which opens the new `.dmg`.
 - The repository is public, so the updater needs no token.
 - Apps from before 0.3.0 have no updater: install 0.3.0 once by hand.
 
 ## Signing
 
-macOS builds are signed with a Developer ID and notarised by Apple. Windows builds are unsigned, and the README tells users how to open them the first time.
+macOS builds are signed with a Developer ID and notarised by Apple. Windows builds are unsigned.
 
 Signing depends on these repository secrets (*Settings → Secrets and variables → Actions*). Without the macOS ones the build still works, ad-hoc signed:
 
