@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { app, type BrowserWindow, shell } from "electron";
 import electronUpdater from "electron-updater";
 import { log } from "../server/log.js";
 import { isOn } from "../server/settings.js";
-import { downloadUrl, isSignedBuild, updatesInPlace } from "./release.js";
+import { downloadUrl, updatesInPlace } from "./release.js";
 
 const { autoUpdater } = electronUpdater;
 
@@ -25,14 +23,10 @@ const EVERY = 4 * 3600_000;
  * (unless turned off in Settings), downloads it in the background, and
  * installs it on restart (or on quit).
  */
-export function startUpdates(getWin: () => BrowserWindow | null) {
-	let pkg = "";
-	try {
-		pkg = readFileSync(path.join(app.getAppPath(), "package.json"), "utf-8");
-	} catch {}
+export function startUpdates(getWin: () => BrowserWindow | null, signed: boolean) {
 	let current: UpdateState = {
 		state: "idle",
-		inPlace: updatesInPlace(process.platform, isSignedBuild(pkg)),
+		inPlace: updatesInPlace(process.platform, signed),
 	};
 	const set = (next: Partial<UpdateState>) => {
 		current = { ...current, ...next };
