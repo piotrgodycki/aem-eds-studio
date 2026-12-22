@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Every screen has a title and a line on what it is for. Overview is named Analytics and setup, Drafts is Drafts in review (STUDIO-381)
 - Settings, Usage, Project history and Help carry their names in the side menu, which keeps them in view while the list of screens scrolls (STUDIO-381)
 - Settings opens by itself at launch only when something required is missing. A recommended item, such as GitHub, shows as a count on Settings (STUDIO-381)
+- The macOS app is signed and notarised by Apple, so it opens without *Open Anyway* and updates itself. Coming from an unsigned version, download the new `.dmg` once (STUDIO-117)
 
 ## [0.4.9] - 2026-12-22
 

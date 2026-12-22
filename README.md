@@ -65,7 +65,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 
 ## Install
 
-Download from the [site](https://piotrgodycki.github.io/aem-eds-kit/#studio) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). Unsigned builds: *Open Anyway* (macOS) / *Run anyway* (Windows) on first launch. You need an agent signed in with your account and `git`; no Node.
+Download from the [site](https://piotrgodycki.github.io/aem-eds-kit/#studio) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The macOS app is signed and notarised. Windows builds are unsigned: *Run anyway* on first launch. You need an agent signed in with your account and `git`; no Node.
 
 ## Development
 

@@ -32,14 +32,11 @@ Publishing the release is what installed apps update to. With the installers, th
 - The repository is public, so the updater needs no token.
 - Apps from before 0.3.0 have no updater: install 0.3.0 once by hand.
 
-## Signing (optional)
+## Signing
 
-Without certificates the builds still work:
-- macOS builds are ad-hoc signed;
-- Windows builds are unsigned;
-- the README tells users how to open them the first time.
+macOS builds are signed with a Developer ID and notarised by Apple. Windows builds are unsigned, and the README tells users how to open them the first time.
 
-Signing turns on when these repository secrets exist (*Settings → Secrets and variables → Actions*):
+Signing depends on these repository secrets (*Settings → Secrets and variables → Actions*). Without the macOS ones the build still works, ad-hoc signed:
 
 | Secret | What |
 |---|---|
@@ -48,6 +45,10 @@ Signing turns on when these repository secrets exist (*Settings → Secrets and 
 | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Windows code-signing certificate (`.pfx`, base64), and its password |
 
 The certificates never go into the repository.
+
+If notarisation fails with *403, a required agreement is missing or has expired*, the Account Holder has to accept the current agreement at [developer.apple.com/account](https://developer.apple.com/account). Then re-run the failed job.
+
+To check signing without a release, run **Actions → Desktop → Run workflow** with the version left empty, and look for `notarization successful` in the macOS job's log.
 
 ## GitHub sign-in
 
