@@ -13,6 +13,7 @@ import {
 import { DraftView } from "./DraftView.js";
 import { HelpDialog } from "./HelpDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
+import { restoreKept } from "./kept.js";
 import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
@@ -40,6 +41,8 @@ export function App() {
 	const [settingsOpen, setSettingsOpen] = useState<SettingsTab | null>(null);
 	const [usageOpen, setUsageOpen] = useState(false);
 	const [helpOpen, setHelpOpen] = useState(false);
+	// A project waits for the settings: they say whether the role was already picked.
+	const [loaded, setLoaded] = useState(false);
 	// Set on a phone or another computer paired over the network; null on the computer itself.
 	const [device, setDevice] = useState<Device | null>(null);
 	const [unpaired, setUnpaired] = useState(false);
@@ -55,24 +58,23 @@ export function App() {
 	useEffect(() => {
 		if (pairing) return;
 		api.status().then(setStatus, () => setStatus(null));
-		Promise.all([
-			api.settings(),
-			api.setup().catch(() => []),
-			api.device().then((d) => d.device),
-		]).then(
-			([s, checks, paired]) => {
-				setDevice(paired);
-				// The first launch opens the tutorial; finishing or skipping it is remembered.
-				// Otherwise something the studio can't work without opens Settings on its Setup tab
-				// (on the computer). A recommended item only shows as a count on Settings.
-				const issues = openIssues(checks);
-				setSetupIssues(issues.length);
-				if (!s.tutorialDone) setTour(true);
-				else if (issues.some((c) => c.need === "required") && !paired) setSettingsOpen("setup");
-				setCollapsed(!!s.sidebarCollapsed);
-			},
-			() => {},
-		);
+		Promise.all([api.settings(), api.setup().catch(() => []), api.device().then((d) => d.device)])
+			.then(
+				([s, checks, paired]) => {
+					setDevice(paired);
+					if (!paired) restoreKept(s, (patch) => void api.updateSettings(patch).catch(() => {}));
+					// The first launch opens the tutorial; finishing or skipping it is remembered.
+					// Otherwise something the studio can't work without opens Settings on its Setup tab
+					// (on the computer). A recommended item only shows as a count on Settings.
+					const issues = openIssues(checks);
+					setSetupIssues(issues.length);
+					if (!s.tutorialDone) setTour(true);
+					else if (issues.some((c) => c.need === "required") && !paired) setSettingsOpen("setup");
+					setCollapsed(!!s.sidebarCollapsed);
+				},
+				() => {},
+			)
+			.finally(() => setLoaded(true));
 	}, [pairing]);
 	// The side menu's project list follows the page (a project added, removed or renamed).
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reload on every navigation
@@ -223,7 +225,7 @@ export function App() {
 							/>
 						)}
 						{route.page === "projects" && <Projects status={status} onGithub={setGithub} />}
-						{route.page === "project" && (
+						{route.page === "project" && loaded && (
 							<ProjectView
 								key={route.id}
 								id={route.id}
@@ -348,7 +350,7 @@ function ProjectLinks(props: { project: Project; route: Route; usage: React.Reac
 		<div className={`side-project${here ? " here" : ""}`}>
 			<div className="side-row">
 				<SideLink
-					href={href.home(p.id)}
+					href={href.project(p.id)}
 					icon={p.source.type === "github" ? "github" : "folder"}
 					label={p.name}
 					initial={p.name.slice(0, 1).toUpperCase()}

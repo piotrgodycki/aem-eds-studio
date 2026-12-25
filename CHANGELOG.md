@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
+- Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
 - The Blocks screen lists the blocks that need a look first, each with the reason (on no page, on many pages, rarely clicked, sends no events), then the ones that need nothing. Every block's numbers fold below the list. The Blocks card is gone from Analytics and setup, so blocks are listed in one place (STUDIO-409)
 - New block from a design opens from a button next to the Blocks title, and from Home. The form asks for the block name, the agent and the model first, with the design link under them (STUDIO-409)
 - A draft reads the same wherever it is listed. Home, Drafts in review, the Work board and a manager's list all say its version, how long ago and the changes asked, e.g. "v2 · 3 days ago · 1 change", with the same in review, issues and behind main tags. A row in Drafts in review has a Review button, and the square with the change count is gone (STUDIO-406)
@@ -27,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
+- The desktop app no longer asks for your role and runs its tour at every launch. The role, the tours shown and the first steps done are kept in the studio's settings on the computer, so a restart, an update or another project doesn't ask again. A tour still opens by hand from Help (STUDIO-407)
 - A yes written after a proposal already ran with its check no longer runs it a second time (STUDIO-396)
 
 ## [0.4.11] - 2026-12-23

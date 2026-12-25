@@ -5576,54 +5576,42 @@ ul.tour-list {
 	margin-left: -8px;
 }
 
-/* Getting started on Home: the role's first steps, ticked as they are done. */
-.started-head {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-}
-.started-steps {
+/* A role's first steps in Help: a plain list, ticked as they are done. */
+.first-steps {
 	list-style: none;
-	margin: 4px 0 2px;
+	margin: 0;
 	padding: 0;
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: 8px;
-}
-.started-steps li {
+	width: 100%;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
-	padding: 10px 12px;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--surface-2);
+	gap: 8px;
 }
-.started-steps li.next {
-	border-color: var(--accent);
+.first-steps li {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
 }
-.started-mark {
+.first-steps li > .muted {
+	margin-left: auto;
+}
+.first-step-mark {
+	flex: none;
+	align-self: center;
 	display: grid;
 	place-items: center;
-	width: 20px;
-	height: 20px;
-	margin-bottom: 6px;
+	width: 18px;
+	height: 18px;
 	border: 1px solid var(--line);
 	border-radius: 50%;
-	font: 11px var(--mono);
-	color: var(--muted);
 }
-.started-steps li.next .started-mark {
-	border-color: var(--accent);
-	color: var(--accent);
-}
-.started-steps li.done .started-mark {
+.first-steps li.done .first-step-mark {
 	border-color: var(--ok);
 	background: var(--ok);
 	color: var(--ink);
 }
-.started-steps a {
-	font-weight: 600;
+.help h3 {
+	margin: 6px 0 0;
+	font-size: 14px;
 }
 
 /* Help: the tours and the setup guide as a list to pick from. */

@@ -16,13 +16,14 @@ export interface Section {
 
 /**
  * The project's screens in the side menu's order, the same for every role, so a
- * screen is always in the same place. The role only changes what Home shows.
+ * screen is always in the same place. A project opens on its chat. The role only
+ * changes what Home shows.
  */
 export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 	{
 		sections: [
-			{ tab: "home", label: "Home", icon: "home", link: href.home, lead: "" },
 			{ tab: "chat", label: "Chat", icon: "chat", link: href.project, lead: "" },
+			{ tab: "home", label: "Home", icon: "home", link: href.home, lead: "" },
 		],
 	},
 	{

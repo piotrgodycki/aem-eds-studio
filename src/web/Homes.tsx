@@ -13,7 +13,6 @@ import {
 import { DraftState } from "./DraftState.js";
 import { draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
-import { GettingStarted } from "./GettingStarted.js";
 import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
 import { PageCheck } from "./PageMeta.js";
@@ -37,7 +36,6 @@ export function RoleHome(props: {
 	];
 	return (
 		<div className="home">
-			<GettingStarted role={role} projectId={props.project.id} />
 			<Home {...rest} />
 		</div>
 	);
