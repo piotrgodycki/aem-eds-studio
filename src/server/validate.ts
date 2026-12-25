@@ -493,11 +493,11 @@ export function pagePath(v: unknown): string {
 	return v;
 }
 
-/** The changed page eds content propose kept, in the project's tmp/eds-cli/content/. */
+/** The change eds content propose kept (a DA document or AEM texts), in the project's tmp/eds-cli/content/. */
 export function contentFile(v: unknown): string {
 	if (
 		typeof v !== "string" ||
-		!/^tmp\/eds-cli\/content\/[\w.-]+\.html$/.test(v) ||
+		!/^tmp\/eds-cli\/content\/[\w.-]+\.(html|json)$/.test(v) ||
 		v.includes("..")
 	)
 		throw new InputError("That changed page is no longer known. Show the change again.");

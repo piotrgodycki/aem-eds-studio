@@ -109,8 +109,18 @@ if (cmd === "agents") {
 		preview: `https://main--site--acme.aem.page${rest[2]}`,
 	});
 	end();
-} else if (cmd === "publish") {
-	out({ type: "admin", action: "live", path: rest[1], ok: true, status: 200, url: null });
+} else if (cmd === "ue" && sub === "open") {
+	out({ type: "ue-link", path: rest[2], url: `https://editor.example.com${rest[2]}` });
+	end();
+} else if (cmd === "publish" || (cmd === "content" && sub === "publish")) {
+	out({
+		type: "admin",
+		action: "live",
+		path: rest.find((a) => a.startsWith("/")),
+		ok: true,
+		status: 200,
+		url: null,
+	});
 	end();
 } else if (cmd === "repo" && sub === "check") {
 	out({

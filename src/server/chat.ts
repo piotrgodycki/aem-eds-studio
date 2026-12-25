@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { openChangeContext } from "./changes.js";
+import { aemSite } from "./content-link.js";
 import { issueForChat, pullForChat } from "./github.js";
 import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
 import { studioHome } from "./paths.js";
@@ -18,7 +19,7 @@ import { InputError, type WorkRole } from "./validate.js";
 
 export type ChatAction =
 	| { type: "block" | "refine"; name: string; design?: string; feedback?: string }
-	/** A change to a page's content in DA (eds content propose), shown before and after to accept. */
+	/** A change to a page's content in DA or AEM (eds content propose), shown before and after to accept. */
 	| { type: "content"; path: string; change: string }
 	/** A change to any project files (eds change), made on a copy and shown as a diff to accept. */
 	| { type: "change"; change: string };
@@ -371,8 +372,8 @@ async function attachmentsFor(o: SendOptions): Promise<Array<{ title: string; te
 /** Who the agent is talking to, so it answers for that person rather than for a developer. */
 const ROLE_NOTES: Record<WorkRole, string> = {
 	manager:
-		"The person is the project's manager. They plan and report, they don't write code. Answer in plain words about progress, what waits on whom, risks and how big a change is. Show no code unless they ask.",
-	qa: "The person does QA. Answer about what to test and where: the blocks, the pages, the devices, and how to reproduce a problem. In a draft's review they report problems with Select and Report.",
+		"The person is the project's manager. They plan and report, they don't write code. Answer in plain words about progress, what waits on whom, risks and how big a change is. Show no code unless they ask. They may ask for a new text on a page.",
+	qa: "The person does QA. Answer about what to test and where: the blocks, the pages, the devices, and how to reproduce a problem. In a draft's review they report problems with Select and Report. They may ask for a new text on a page.",
 	developer: "The person is a developer. Code, blocks and pull requests are welcome.",
 	content:
 		"The person is a content author. They edit pages, not code. Answer about which block to use, what to type in its table row by row, and which pages need fixing. Show no code.",
@@ -485,7 +486,7 @@ async function startTurn(
 				message: turn.message,
 				history: turn.history,
 				attachments: [...turn.attachments, ...openChange],
-				actions: ["change"],
+				actions: (await aemSite(cwd, undefined)) ? ["change", "content"] : ["change"],
 				...(turn.pending ? { pending: turn.pending } : {}),
 			}),
 		);
