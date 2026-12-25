@@ -6,7 +6,7 @@ import type { WorkRole } from "./workRole.js";
  * A role's first steps in Help: what to try, each ticked once the person has
  * done it. It stays out of the way: nothing shows it but opening Help.
  */
-export function FirstSteps(props: { role: WorkRole; projectId: string; onOpen: () => void }) {
+export function FirstStepsList(props: { role: WorkRole; projectId: string; onOpen: () => void }) {
 	const done = useStepsDone();
 	return (
 		<ol className="first-steps">

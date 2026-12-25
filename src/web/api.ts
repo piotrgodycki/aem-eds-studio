@@ -444,6 +444,8 @@ export interface ContentProposal {
 	file: string;
 	note: string;
 	sections: Array<{ section: number; before: string; after: string }>;
+	/** A page in AEM: its address in the Universal Editor, null when it isn't known. */
+	editor?: string | null;
 }
 
 export interface RumResult {
@@ -609,6 +611,7 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 		connect?: boolean;
 		ticket?: boolean;
 		refused?: boolean;
+		signIn?: boolean;
 		unpaired?: boolean;
 	};
 	// Not every 401: the board answers one when GitHub isn't connected, also on the computer itself.
@@ -620,6 +623,8 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 			ticket: data.ticket,
 			// AEM refused: the person's role doesn't allow it, so someone else has to.
 			refused: data.refused,
+			// A page in AEM needs the person's Adobe sign-in first.
+			signIn: data.signIn,
 			status: res.status,
 		});
 	return data as T;
@@ -840,7 +845,7 @@ export const api = {
 	/** The agent changes a page as asked; nothing is written yet (eds content propose). */
 	proposeContent: (id: string, path: string, change: string) =>
 		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change }),
-	/** Write the accepted page to DA and preview it. */
+	/** Write the accepted page to DA or AEM and preview it. */
 	saveContent: (id: string, path: string, file: string) =>
 		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
