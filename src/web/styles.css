@@ -1509,19 +1509,27 @@ label.btn {
 	font-size: 0;
 }
 
-/* The side menu's foot: Settings, Usage, Project history and Help, each with its name (STUDIO-381). */
+/* The side menu's foot is one line, so the screens above keep the height: the role, Settings and Help. */
 .side-actions {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 2px;
-}
-.side-actions .side-link {
-	padding: 6px 8px;
-	gap: 8px;
-	font-size: 13px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 .shell-collapsed .side-actions {
-	grid-template-columns: 1fr;
+	flex-direction: column;
+}
+.foot-btn {
+	position: relative;
+	flex: none;
+}
+.foot-dot {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--accent);
 }
 /* A count that informs, not warns: drafts in review, agents at work. */
 .side-count.side-count-quiet {
@@ -1960,16 +1968,6 @@ ul.tour-list {
 	padding-top: 10px;
 	border-top: 1px solid var(--line);
 }
-.side-pills {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 6px;
-	padding: 0 4px;
-}
-.side-pills .pill {
-	max-width: 100%;
-}
 .sidebar .jobs-menu {
 	top: auto;
 	bottom: calc(100% + 8px);
@@ -2005,18 +2003,6 @@ ul.tour-list {
 .shell-collapsed .side-link {
 	justify-content: center;
 	padding: 9px 0;
-}
-.shell-collapsed .side-pills {
-	flex-direction: column;
-	align-items: center;
-	padding: 0;
-}
-.shell-collapsed .side-pills .pill {
-	padding: 4px 7px;
-	gap: 0;
-}
-.shell-collapsed .side-pills .pill > :not(svg):not(.dot) {
-	display: none;
 }
 .mobile-bar,
 .drawer-scrim {
@@ -2107,10 +2093,6 @@ ul.tour-list {
 	.side-foot {
 		gap: 12px;
 		padding-top: 14px;
-	}
-	.side-pills {
-		gap: 8px;
-		padding: 0;
 	}
 }
 
@@ -4994,13 +4976,6 @@ ul.tour-list {
 
 /* Roles: the side menu's picker, the first-run question, More, and the starting screens (STUDIO-324). */
 .role-picker {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 0 4px;
-	white-space: nowrap;
-}
-.role-picker select {
 	flex: 1;
 	min-width: 0;
 	padding-block: 6px;

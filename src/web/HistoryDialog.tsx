@@ -6,12 +6,12 @@ import { Icon } from "./Icon.js";
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** The open project's git history; blocks accepted in the studio are marked. */
-export function HistoryDialog(props: { project: Project | undefined; onClose: () => void }) {
+export function HistoryDialog(props: { project: Project; onClose: () => void }) {
 	const { project, onClose } = props;
 	const [commits, setCommits] = useState<Commit[] | null>(null);
 	const [error, setError] = useState("");
 	useEffect(() => {
-		if (project) api.history(project.id).then(setCommits, (e: Error) => setError(e.message));
+		api.history(project.id).then(setCommits, (e: Error) => setError(e.message));
 	}, [project]);
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -30,10 +30,8 @@ export function HistoryDialog(props: { project: Project | undefined; onClose: ()
 				<span className="eyebrow">
 					<Icon name="branch" size={13} /> History
 				</span>
-				<h2 id="history-title">{project ? project.name : "Project history"}</h2>
-				{!project ? (
-					<p className="muted">Open a project to see its history.</p>
-				) : error ? (
+				<h2 id="history-title">{project.name}</h2>
+				{error ? (
 					<p className="error">{error}</p>
 				) : !commits ? (
 					<p className="muted small">Reading the history…</p>

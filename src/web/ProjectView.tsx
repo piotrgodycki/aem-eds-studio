@@ -20,6 +20,7 @@ import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
 import { DraftState } from "./DraftState.js";
 import { daysAgo, draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
+import { HistoryDialog } from "./HistoryDialog.js";
 import { RoleHome } from "./Homes.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
@@ -53,6 +54,7 @@ function PhoneBar(props: {
 	drafts: number;
 	working: number;
 	onSettings?: () => void;
+	onHistory: () => void;
 }) {
 	const openMenu = useOpenMenu();
 	const onComputer = useOnComputer();
@@ -92,6 +94,15 @@ function PhoneBar(props: {
 							</a>
 						))}
 						{props.content && <EditContent link={props.content} className="" />}
+						<button
+							type="button"
+							onClick={() => {
+								setOpen(false);
+								props.onHistory();
+							}}
+						>
+							<Icon name="branch" size={15} /> Project history
+						</button>
 						{props.onSettings && (
 							<button
 								type="button"
@@ -126,6 +137,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 	const [error, setError] = useState("");
 	const [job, setJob] = useState<Job | null>(null);
 	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [historyOpen, setHistoryOpen] = useState(false);
 	const jobs = useProjectJobs(props.id);
 	const working = jobs?.filter(isLive).length ?? 0;
 	const tab = props.tab;
@@ -177,6 +189,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					drafts={open.length}
 					working={working}
 					onSettings={onComputer ? () => setSettingsOpen(true) : undefined}
+					onHistory={() => setHistoryOpen(true)}
 				/>
 				{/* One compact line: the name and what matters about it, settings at the right. */}
 				<div className="page-head project-head">
@@ -185,19 +198,30 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 						{project.name}
 					</h1>
 					<ProjectMeta project={project} role={role} />
-					{content?.link && (
-						<EditContent link={content.link} className="btn btn-outline btn-sm push-right" />
-					)}
-					{onComputer && (
+					<div className="row push-right">
+						{content?.link && (
+							<EditContent link={content.link} className="btn btn-outline btn-sm" />
+						)}
 						<button
 							type="button"
-							className={`btn btn-outline btn-sm${content?.link ? "" : " push-right"}`}
-							onClick={() => setSettingsOpen(true)}
+							className="btn btn-outline btn-sm"
+							title="Project history (git)"
+							onClick={() => setHistoryOpen(true)}
 						>
-							<Icon name="settings" size={14} /> Project settings
+							<Icon name="branch" size={14} /> Project history
 						</button>
-					)}
+						{onComputer && (
+							<button
+								type="button"
+								className="btn btn-outline btn-sm"
+								onClick={() => setSettingsOpen(true)}
+							>
+								<Icon name="settings" size={14} /> Project settings
+							</button>
+						)}
+					</div>
 				</div>
+				{historyOpen && <HistoryDialog project={project} onClose={() => setHistoryOpen(false)} />}
 				{settingsOpen && (
 					<ProjectSettings
 						project={project}
