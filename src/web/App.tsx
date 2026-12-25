@@ -405,6 +405,30 @@ function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) 
 	);
 }
 
+/**
+ * A group of screens that folds under its label. The links stay in the page when
+ * it is folded, so the styles can keep the open screen in view, and all of them
+ * in the menu of icons, which has no labels to unfold.
+ */
+function SideGroup(props: { label?: string; children: React.ReactNode }) {
+	const [open, toggle] = useFold(`group.${props.label}`, true);
+	if (!props.label) return <div className="side-group">{props.children}</div>;
+	return (
+		<div className={`side-group${open ? "" : " folded"}`}>
+			<button
+				type="button"
+				className="side-label side-label-sub"
+				aria-expanded={open}
+				onClick={toggle}
+			>
+				{props.label}
+				<Icon name="chevron" size={14} />
+			</button>
+			{props.children}
+		</div>
+	);
+}
+
 /** The open project's screens, with what waits in two of them: drafts in review and agents at work. */
 function ProjectNav(props: { project: Project; route: Route }) {
 	const { project: p, route } = props;
@@ -423,8 +447,7 @@ function ProjectNav(props: { project: Project; route: Route }) {
 	return (
 		<>
 			{SECTION_GROUPS.map((group) => (
-				<div key={group.label ?? "top"} className="side-group">
-					{group.label && <div className="side-label side-label-sub">{group.label}</div>}
+				<SideGroup key={group.label ?? "top"} label={group.label}>
 					{group.sections.map((s) =>
 						s.tab === "chat" ? (
 							<ChatLinks
@@ -455,7 +478,7 @@ function ProjectNav(props: { project: Project; route: Route }) {
 							sub
 						/>
 					)}
-				</div>
+				</SideGroup>
 			))}
 		</>
 	);

@@ -1542,6 +1542,33 @@ label.btn {
 	padding: 10px 10px 2px 30px;
 	font-size: 10px;
 }
+button.side-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+}
+button.side-label:hover {
+	color: var(--paper);
+}
+.side-group.folded > .side-label svg {
+	transform: rotate(-90deg);
+}
+/* Folded: only the open screen stays. */
+.side-group.folded > .side-link:not(.on) {
+	display: none;
+}
+/* The menu of icons has no labels to unfold, so it shows every screen. */
+@media (min-width: 761px) {
+	.shell-collapsed .side-group.folded > .side-link:not(.on) {
+		display: flex;
+	}
+}
 /* A screen's title and what it is for, under the project's line. */
 .screen-head h2 {
 	margin: 0;
@@ -2039,6 +2066,9 @@ ul.tour-list {
 	.shell-collapsed .side-label,
 	.shell-collapsed .side-top .wordmark {
 		display: revert;
+	}
+	.shell-collapsed button.side-label {
+		display: flex;
 	}
 	.shell-collapsed .side-link {
 		justify-content: flex-start;
