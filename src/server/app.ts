@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
+import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
 import { fetchBoard, NotConnected } from "./board.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
@@ -359,9 +360,13 @@ export function createApp(
 		if (err instanceof FileChanged) return c.json({ error: err.message }, 409);
 		if (err instanceof v.InputError) {
 			log.warn(`${where}: ${err.message}`);
-			// The page asks for the ticket when this is why.
+			// The page asks for the ticket, or offers the Adobe sign-in, when this is why.
 			return c.json(
-				{ error: err.message, ...(err instanceof v.TicketNeeded ? { ticket: true } : {}) },
+				{
+					error: err.message,
+					...(err instanceof v.TicketNeeded ? { ticket: true } : {}),
+					...(err instanceof AemSignInNeeded ? { signIn: true } : {}),
+				},
 				400,
 			);
 		}
@@ -937,7 +942,7 @@ export function createApp(
 	secretRoutes("aem/token", aemToken, "token");
 	secretRoutes("rum/key", rumKey, "key");
 	// A page change in three steps, each after the person's yes: the agent makes it
-	// (nothing written), the accepted page goes to DA and is previewed, then it is published.
+	// (nothing written), the accepted page goes to DA or AEM and is previewed, then it is published.
 	/** The DA and AEM tokens eds needs to write a page and preview or publish it. */
 	const contentEnv = async (p: Project) => {
 		const [da, aem] = await Promise.all([daToken.get(p.id), aemToken.get(p.id)]);
@@ -957,25 +962,40 @@ export function createApp(
 	app.post("/api/projects/:id/content/propose", async (c) => {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
-		const { done, result } = await contentJob(
-			p,
-			// One argument with =, so a request that starts with -- is never read as a flag.
-			["content", "propose", v.pagePath(b.path), `--change=${v.contentChange(b.change)}`],
-			"content-proposal",
-		);
-		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
+		const path = v.pagePath(b.path);
+		const change = v.contentChange(b.change);
+		const aem = await aemFlags(p);
+		const [{ done, result }, editor] = await Promise.all([
+			contentJob(
+				p,
+				// One argument with =, so a request that starts with -- is never read as a flag.
+				[
+					"content",
+					"propose",
+					path,
+					`--change=${change}`,
+					...(aem ? aem.author.concat(aem.agent) : []),
+				],
+				"content-proposal",
+			),
+			aem && contentJob(p, ["ue", "open", path, "--no-open", ...aem.author], "ue-link"),
+		]);
+		if (!result) return c.json({ error: jobError(done) }, 500);
+		return c.json(editor ? { ...result, editor: editor.result?.url ?? null } : result);
 	});
 	app.post("/api/projects/:id/content/put", async (c) => {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
+		const args = ["content", "put", v.pagePath(b.path), "--file", v.contentFile(b.file)];
+		const aem = await aemFlags(p);
 		const { done, result } = await contentJob(
 			p,
-			["content", "put", v.pagePath(b.path), "--file", v.contentFile(b.file)],
+			aem ? [...args, ...aem.author, ...aem.agent] : args,
 			"content-saved",
 		);
 		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
-	// Publish a page with the person's own AEM role. A 403 means their role doesn't
+	// Publish a page with the person's own AEM role, a page kept in AEM from there. A 403 means their role doesn't
 	// allow it (refused: true), so the page offers to ask a developer instead.
 	// From the work board, `issue` is the publish request to close once it is live.
 	app.post("/api/projects/:id/content/publish", async (c) => {
@@ -985,15 +1005,14 @@ export function createApp(
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
 		const [owner, name] = repo.split("/");
-		const job = await startJob({
-			projectId: p.id,
-			cwd: p.path,
-			kind: "list",
-			args: ["publish", path, "--org", owner, "--site", name],
-			env: await contentEnv(p),
-		});
-		const done = await waitForJob(job.id);
-		const result = done.events.find((e) => e.type === "admin");
+		const aem = await aemFlags(p);
+		const { done, result } = await contentJob(
+			p,
+			aem
+				? ["content", "publish", path, ...aem.author, ...aem.agent]
+				: ["publish", path, "--org", owner, "--site", name],
+			"admin",
+		);
 		if (done.status !== "done") {
 			const refused = result?.status === 401 || result?.status === 403;
 			return c.json({ error: jobError(done), refused }, refused ? 403 : 500);

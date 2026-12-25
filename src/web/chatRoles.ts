@@ -54,7 +54,7 @@ export const ROLE_CHAT: Record<
 	},
 	manager: {
 		heading: (p) => `What do you want to know about ${p}?`,
-		lead: "Ask in plain words about progress, what waits and what it would take. The agent reads the project, nothing changes.",
+		lead: "Ask in plain words about progress, what waits and what it would take, or for a new text on a page. Nothing changes until you say yes.",
 		starters: [
 			{
 				icon: "usage",
@@ -84,7 +84,7 @@ export const ROLE_CHAT: Record<
 	},
 	qa: {
 		heading: (p) => `What should we check in ${p}?`,
-		lead: "Ask what to test and where, or how to reproduce something. Report problems from a draft's review with Select.",
+		lead: "Ask what to test and where, how to reproduce something, or for a new text on a page. Report problems from a draft's review with Select.",
 		starters: [
 			{
 				icon: "check",

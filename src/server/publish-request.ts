@@ -27,7 +27,7 @@ export function publishBody(r: {
 	by?: string | null;
 }): string {
 	const lines = [
-		`Please publish \`${r.path}\`. It is saved in DA and previewed, but publishing needs the publish role on the site.`,
+		`Please publish \`${r.path}\`. It is saved and previewed, but publishing needs the publish role on the site.`,
 		"",
 	];
 	if (r.preview) lines.push(`**Preview:** ${r.preview}`);
