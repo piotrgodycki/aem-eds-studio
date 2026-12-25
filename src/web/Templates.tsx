@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
 import { Icon } from "./Icon.js";
 
@@ -24,71 +25,186 @@ const names = (text: string) =>
 		.filter((s) => /^[a-z][a-z0-9-]*$/.test(s));
 
 /**
- * The Templates tab: the project's templates, and the builder for one. Blocks on
- * the left, the template's sections and blocks in order in the middle, and the
- * picked block's starting content or the whole page's preview on the right.
+ * The Templates tab: the project's templates with a picture of each one's page, and
+ * the builder for the open one. `naming` shows the dialog that asks a new
+ * template's name; its button is by the screen's title.
  */
-export function Templates(props: { project: Project }) {
+export function Templates(props: { project: Project; naming: boolean; onNamed: () => void }) {
 	const { project } = props;
 	const [list, setList] = useState<TemplateSpec[] | null>(null);
 	const [open, setOpen] = useState<TemplateSpec | null>(null);
-	const [newName, setNewName] = useState("");
 	const [error, setError] = useState("");
+	// Read again when the builder closes: it may have changed a template.
 	useEffect(() => {
-		api.templates(project.id).then(setList, (e: Error) => setError(e.message));
-	}, [project.id]);
+		if (!open) api.templates(project.id).then(setList, (e: Error) => setError(e.message));
+	}, [project.id, open]);
 
-	if (open) return <Builder project={project} start={open} onBack={() => setOpen(null)} />;
+	const create = async (spec: TemplateSpec) => {
+		await api.saveTemplate(project.id, spec);
+		setList([...(list ?? []), spec]);
+		setOpen(spec);
+		props.onNamed();
+	};
+
 	return (
-		<section className="panel templates">
-			<span className="eyebrow">
-				<Icon name="copy" size={13} /> Page templates
-			</span>
-			<p className="muted small">
-				Order the sections and blocks of a page, with each block's starting content. Authors start
-				new pages from it.
-			</p>
-			{list?.length ? (
-				<ul className="overview-blocks">
-					{list.map((t) => (
-						<li key={t.name}>
-							<code>{t.name}</code>
-							<span className="muted small">
-								{t.title} · {t.sections.length} sections
-							</span>
-							<button
-								type="button"
-								className="btn btn-ghost btn-sm push-right"
-								onClick={() => setOpen(t)}
-							>
-								Open
-							</button>
-						</li>
-					))}
-				</ul>
+		<>
+			{open ? (
+				<Builder key={open.name} project={project} start={open} onBack={() => setOpen(null)} />
 			) : (
-				list && <p className="muted small">No templates yet.</p>
+				<TemplateList project={project} list={list} error={error} onOpen={setOpen} />
 			)}
-			<form
-				className="row"
-				onSubmit={(e) => {
-					e.preventDefault();
-					const name = slug(newName);
-					if (name) setOpen({ name, title: newName.trim(), sections: [{ style: [], blocks: [] }] });
-				}}
-			>
-				<input
-					aria-label="The new template's name"
-					placeholder="Product detail"
-					value={newName}
-					onChange={(e) => setNewName(e.target.value)}
+			{props.naming && list && (
+				<NameDialog
+					taken={list.map((t) => t.name)}
+					onClose={props.onNamed}
+					onCreate={(name, title) => create({ name, title, sections: [{ style: [], blocks: [] }] })}
 				/>
-				<button type="submit" className="btn btn-accent btn-sm" disabled={!slug(newName)}>
-					<Icon name="plus" size={14} /> New template
-				</button>
-			</form>
-			{error && <p className="error small">{error}</p>}
-		</section>
+			)}
+		</>
+	);
+}
+
+const hasBlocks = (t: TemplateSpec) => t.sections.some((s) => s.blocks.length > 0);
+
+function TemplateList(props: {
+	project: Project;
+	list: TemplateSpec[] | null;
+	error: string;
+	onOpen: (t: TemplateSpec) => void;
+}) {
+	const { project, list } = props;
+	// A new picture takes a few seconds, so they are asked for one at a time: many
+	// at once would use up the browser's connections to the studio.
+	const [visit] = useState(() => Date.now());
+	const [settled, setSettled] = useState<string[]>([]);
+	if (props.error) return <p className="error small">{props.error}</p>;
+	if (!list) return <p className="muted small">Loading…</p>;
+	if (!list.length)
+		return (
+			<div className="template-empty">
+				<Icon name="copy" size={22} />
+				<strong>No templates yet</strong>
+				<p className="muted small">
+					Put the site's blocks in order once, and authors start new pages from it.
+				</p>
+			</div>
+		);
+	const next = list.find((t) => hasBlocks(t) && !settled.includes(t.name));
+	return (
+		<ul className="list-rows template-rows">
+			{list.map((t) => (
+				<TemplateRow
+					key={t.name}
+					spec={t}
+					picture={
+						t === next || settled.includes(t.name)
+							? api.templatePicture(project.id, t.name, visit)
+							: null
+					}
+					onSettled={() => setSettled((names) => [...names, t.name])}
+					onOpen={() => props.onOpen(t)}
+				/>
+			))}
+		</ul>
+	);
+}
+
+function TemplateRow(props: {
+	spec: TemplateSpec;
+	/** The picture's address, or null while it waits its turn or there is nothing to show. */
+	picture: string | null;
+	onSettled: () => void;
+	onOpen: () => void;
+}) {
+	const { spec } = props;
+	const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
+	const settle = (to: "shown" | "failed") => {
+		setState(to);
+		props.onSettled();
+	};
+	const blocks = spec.sections.flatMap((s) => s.blocks.map((b) => b.name));
+	return (
+		<li>
+			<button type="button" className="template-open" onClick={props.onOpen}>
+				<span className="template-thumb">
+					{state !== "shown" && <Icon name="copy" size={18} />}
+					{props.picture && state !== "failed" && (
+						<img
+							src={props.picture}
+							alt=""
+							hidden={state === "loading"}
+							onLoad={() => settle("shown")}
+							onError={() => settle("failed")}
+						/>
+					)}
+				</span>
+				<span className="template-text">
+					<strong>{spec.title}</strong>
+					<span className="muted small">{blocks.join(" · ") || "Empty, add the first block"}</span>
+				</span>
+				<span className="template-path mono muted small">/templates/{spec.name}</span>
+				<Icon name="chevron" size={14} />
+			</button>
+		</li>
+	);
+}
+
+function NameDialog(props: {
+	taken: string[];
+	onClose: () => void;
+	onCreate: (name: string, title: string) => Promise<void>;
+}) {
+	const { onClose } = props;
+	const [title, setTitle] = useState("");
+	const [error, setError] = useState("");
+	const input = useRef<HTMLInputElement>(null);
+	useEffect(() => {
+		input.current?.focus();
+		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onClose]);
+	const name = slug(title);
+	const problem = props.taken.includes(name) ? "A template with this name exists." : error;
+	return createPortal(
+		<div className="dialog-backdrop">
+			<dialog open className="dialog panel" aria-modal="true" aria-labelledby="template-name">
+				<h2 id="template-name">New template</h2>
+				<form
+					className="template-name"
+					onSubmit={(e) => {
+						e.preventDefault();
+						props.onCreate(name, title.trim()).catch((err: Error) => setError(err.message));
+					}}
+				>
+					<label className="small">
+						<span className="muted">Name</span>
+						<input
+							ref={input}
+							placeholder="Product detail"
+							value={title}
+							onChange={(e) => setTitle(e.target.value)}
+						/>
+					</label>
+					<p className={problem ? "error small" : "muted small"}>
+						{problem || `Saved as /templates/${name || "…"}`}
+					</p>
+					<div className="row template-name-actions">
+						<button type="button" className="btn btn-ghost" onClick={onClose}>
+							Cancel
+						</button>
+						<button
+							type="submit"
+							className="btn btn-accent"
+							disabled={!name || props.taken.includes(name)}
+						>
+							Create
+						</button>
+					</div>
+				</form>
+			</dialog>
+		</div>,
+		document.body,
 	);
 }
 

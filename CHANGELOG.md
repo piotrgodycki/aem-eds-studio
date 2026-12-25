@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- Templates is a list with a small picture of the page each template makes, taken again when the template or its blocks change, and an icon until there is one. New template is a button by the title and asks for the name only when pressed. Needs aem-eds-kit 0.4.146 (STUDIO-426)
 - Usage says agent instead of Claude Code when no plan limits are reported yet (STUDIO-420)
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
@@ -32,6 +33,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
+- A new template with a name that is taken no longer replaces the old one: the dialog says the name exists (STUDIO-426)
 - The Work board, or typing @ in the chat, no longer replaces the whole studio with "This device isn't paired" when GitHub is not connected. The board says to connect GitHub in Settings, and the rest of the studio keeps working (STUDIO-424)
 - The desktop app no longer asks for your role and runs its tour at every launch. The role, the tours shown and the first steps done are kept in the studio's settings on the computer, so a restart, an update or another project doesn't ask again. A tour still opens by hand from Help (STUDIO-407)
 - A yes written after a proposal already ran with its check no longer runs it a second time (STUDIO-396)

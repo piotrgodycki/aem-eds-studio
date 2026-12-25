@@ -29,7 +29,7 @@
 	},
 	"dependencies": {
 		"@hono/node-server": "^2.1.13",
-		"aem-eds-kit": "^0.4.140",
+		"aem-eds-kit": "^0.4.146",
 		"electron-updater": "^6.8.11",
 		"hono": "^4.13.17"
 	},

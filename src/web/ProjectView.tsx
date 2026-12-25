@@ -139,6 +139,8 @@ export function ProjectView(props: {
 	const [drafts, setDrafts] = useState<Draft[] | null>(null);
 	const [error, setError] = useState("");
 	const [job, setJob] = useState<Job | null>(null);
+	const [namingTemplate, setNamingTemplate] = useState(false);
+	const templateNamed = useCallback(() => setNamingTemplate(false), []);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const jobs = useProjectJobs(props.id);
@@ -246,6 +248,15 @@ export function ProjectView(props: {
 								<Icon name="plus" size={14} /> New block from a design
 							</a>
 						)}
+						{tab === "templates" && (
+							<button
+								type="button"
+								className="btn btn-accent btn-sm"
+								onClick={() => setNamingTemplate(true)}
+							>
+								<Icon name="plus" size={14} /> New template
+							</button>
+						)}
 					</div>
 				)}
 			</div>
@@ -305,7 +316,9 @@ export function ProjectView(props: {
 				</section>
 			)}
 			{tab === "blocks" && <Blocks project={project} drafts={drafts} />}
-			{tab === "templates" && <Templates project={project} />}
+			{tab === "templates" && (
+				<Templates project={project} naming={namingTemplate} onNamed={templateNamed} />
+			)}
 
 			{tab === "drafts" && (
 				<section className="drafts-panel">
