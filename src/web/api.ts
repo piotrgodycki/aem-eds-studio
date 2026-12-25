@@ -581,8 +581,10 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 		connect?: boolean;
 		ticket?: boolean;
 		refused?: boolean;
+		unpaired?: boolean;
 	};
-	if (res.status === 401) window.dispatchEvent(new Event(UNPAIRED));
+	// Not every 401: the board answers one when GitHub isn't connected, also on the computer itself.
+	if (data.unpaired) window.dispatchEvent(new Event(UNPAIRED));
 	if (!res.ok)
 		throw Object.assign(new Error(data.error ?? `${res.status} ${res.statusText}`), {
 			connect: data.connect,

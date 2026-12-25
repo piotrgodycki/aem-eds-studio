@@ -124,7 +124,7 @@ The studio works only in the projects the user added: a folder they picked, or a
   - **Revoking:** `DELETE /api/network/devices/:id` shuts a device out at once.
   - **The page** (STUDIO-143, `Pairing.tsx`):
     - The pairing link `#/pair/<code>` asks the device for a name and pairs it; the code stays in the hash, so it never reaches a server log.
-    - A 401 shows how to pair.
+    - A 401 with `unpaired: true` shows how to pair. Any other 401 (the board without a GitHub token) is an error on its own screen.
     - `GET /api/device` tells the page it runs on a paired device. The page then leaves out what only the computer may do (`useOnComputer`: add, import and project settings, accept and discard, and Settings beyond "This device"), and it no longer saves settings from the device.
     - **Tailscale HTTPS** (STUDIO-145, `tailscale.ts`): `tailscale serve --bg --https=443 http://127.0.0.1:4610` from Settings (`POST /api/network/tailscale`, computer only). The studio runs Tailscale's CLI and never handles a certificate. Behind that proxy, the guard takes the host and scheme from `X-Forwarded-Host` / `X-Forwarded-Proto`, but only from a loopback peer (`seenBy`), so a device on the network can't claim another origin.
     - Settings → Network access on the computer draws the QR code as SVG squares, with no image or HTML string, offers one link per address (LAN, plus Tailscale's 100.64.0.0/10), and lists the paired devices.
