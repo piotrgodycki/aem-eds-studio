@@ -17,7 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
-- Templates is a list with a small picture of the page each template makes, taken again when the template or its blocks change, and an icon until there is one. New template is a button by the title and asks for the name only when pressed. Needs aem-eds-kit 0.4.146 (STUDIO-426)
+- Templates is a list with a picture of the page each template makes, taken again when the template or its blocks change, and an icon until there is one. New template is a button by the title and asks for the name only when pressed. Needs aem-eds-kit 0.4.146 (STUDIO-426)
 - Usage says agent instead of Claude Code when no plan limits are reported yet (STUDIO-420)
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)

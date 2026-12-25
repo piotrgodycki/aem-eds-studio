@@ -127,7 +127,7 @@ function TemplateRow(props: {
 		<li>
 			<button type="button" className="template-open" onClick={props.onOpen}>
 				<span className="template-thumb">
-					{state !== "shown" && <Icon name="copy" size={18} />}
+					{state !== "shown" && <Icon name="copy" size={24} />}
 					{props.picture && state !== "failed" && (
 						<img
 							src={props.picture}

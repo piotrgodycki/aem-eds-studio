@@ -6199,9 +6199,9 @@ ul.tour-list {
 .template-open {
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	gap: 20px;
 	width: 100%;
-	padding: 10px 12px;
+	padding: 14px 12px;
 	border: 0;
 	background: none;
 	color: inherit;
@@ -6220,8 +6220,8 @@ ul.tour-list {
 	flex: none;
 	display: grid;
 	place-items: center;
-	width: 96px;
-	height: 60px;
+	width: 240px;
+	aspect-ratio: 16 / 10;
 	overflow: hidden;
 	border: 1px solid var(--line);
 	border-radius: 8px;
@@ -6277,5 +6277,12 @@ ul.tour-list {
 @media (max-width: 600px) {
 	.template-path {
 		display: none;
+	}
+	.template-open {
+		gap: 14px;
+		padding-inline: 0;
+	}
+	.template-thumb {
+		width: 150px;
 	}
 }
