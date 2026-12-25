@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The chat can change any project file: a new block from a description or a script, styles, scripts, Universal Editor models. After your yes the agent works on a copy, and a card shows the changed files with their diff. Write in the chat to change it further, accept it as a pull request, or discard it. Your own files are never touched. Works with Claude Code and Codex, needs aem-eds-kit 0.4.140 (STUDIO-396)
+- `.mjs` and `.cjs` files can be attached to a message (STUDIO-396)
+
+### Fixed
+- A yes written after a proposal already ran with its check no longer runs it a second time (STUDIO-396)
+
 ## [0.4.11] - 2026-12-23
 
 ### Changed
