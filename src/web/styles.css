@@ -543,7 +543,7 @@ option:disabled {
 	background: var(--surface);
 	color: var(--paper);
 }
-/* The version as a small square in front, so rows line up and the newest version reads at a glance. */
+/* The tick in front of an accepted draft. */
 .draft-badge {
 	flex: none;
 	display: grid;
@@ -553,10 +553,6 @@ option:disabled {
 	border-radius: 8px;
 	border: 1px solid var(--line);
 	background: var(--surface);
-	font: 12px var(--mono);
-	color: var(--paper);
-}
-.draft-badge.accepted {
 	color: var(--ok);
 	border-color: rgba(63, 196, 106, 0.5);
 }

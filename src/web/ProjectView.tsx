@@ -17,7 +17,8 @@ import { Board } from "./Board.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
-import { changeCount, changesLabel } from "./drafts.js";
+import { DraftState } from "./DraftState.js";
+import { daysAgo, draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { RoleHome } from "./Homes.js";
@@ -426,19 +427,16 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 	const { draft } = props;
 	const last = draft.versions.at(-1);
 	const accepted = draft.status === "accepted";
-	const changed = accepted ? draft.accepted?.at : last?.createdAt;
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	return (
 		<li className="draft-row">
 			<a href={href.draft(props.project.id, draft.name)}>
-				<span
-					className={`draft-badge${accepted ? " accepted" : ""}`}
-					title={accepted ? "Accepted" : changesLabel(draft)}
-					aria-hidden="true"
-				>
-					{accepted ? <Icon name="check" size={16} /> : changeCount(draft)}
-				</span>
+				{accepted && (
+					<span className="draft-badge" title="Accepted" aria-hidden="true">
+						<Icon name="check" size={16} />
+					</span>
+				)}
 				<span className="draft-main">
 					<span className="draft-title">
 						<strong>{draft.name}</strong>
@@ -447,20 +445,21 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 					<span className="draft-sub muted small">
 						{accepted
 							? `Accepted${draft.accepted?.commit ? ` · ${draft.accepted.commit}` : ""}`
-							: changesLabel(draft)}
+							: draftLine(draft)}
 						{draft.branch && <span className="mono"> · {draft.branch}</span>}
 						{last?.feedback && <span className="draft-feedback"> · {last.feedback}</span>}
 					</span>
 				</span>
-				{changed && (
+				{accepted && draft.accepted?.at && (
 					<time
 						className="muted small draft-when"
-						dateTime={changed}
-						title={new Date(changed).toLocaleString()}
+						dateTime={draft.accepted.at}
+						title={new Date(draft.accepted.at).toLocaleString()}
 					>
-						{ago(changed)}
+						{daysAgo(draft.accepted.at)}
 					</time>
 				)}
+				{!accepted && <span className="btn btn-accent btn-sm">Review</span>}
 			</a>
 			{props.onDiscarded && (
 				<button
@@ -494,32 +493,6 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 			{error && <p className="error small">{error}</p>}
 		</li>
 	);
-}
-
-/** Where an open draft stands: its last version has issues, or its branch is behind. */
-function DraftState(props: { draft: Draft }) {
-	const { draft } = props;
-	if (draft.status === "accepted") return null;
-	const last = draft.versions.at(-1);
-	return (
-		<>
-			{last && !last.ok && <span className="tag warn">issues</span>}
-			{!!draft.behind && (
-				<span className="tag" title={`${draft.branch} is behind the default branch`}>
-					{draft.behind} behind main
-				</span>
-			)}
-		</>
-	);
-}
-
-/** How long ago, short: "5 min ago", "3 h ago", "2 d ago". */
-function ago(iso: string) {
-	const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-	if (m < 1) return "just now";
-	if (m < 60) return `${m} min ago`;
-	if (m < 60 * 24) return `${Math.round(m / 60)} h ago`;
-	return `${Math.round(m / (60 * 24))} d ago`;
 }
 
 /** A file as base64, to send it inside the JSON request. */
