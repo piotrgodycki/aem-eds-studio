@@ -13,8 +13,8 @@ const READ_EVERY_MS = 4000;
  * The Code screen: the project's own files in VS Code's editor, and what isn't
  * committed yet as a diff with the way to a pull request.
  */
-export function Code(props: { project: Project }) {
-	const { project } = props;
+export function Code(props: { project: Project; file?: string }) {
+	const { project, file } = props;
 	const [files, { tabs, active, saves }] = useCodeFiles(project.id);
 	const [code, setCode] = useState<CodeState | null>(null);
 	const [view, setView] = useState<"edit" | "changes">("edit");
@@ -42,6 +42,10 @@ export function Code(props: { project: Project }) {
 			),
 		[files],
 	);
+
+	useEffect(() => {
+		if (file) open(file);
+	}, [file, open]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a save changes what git says
 	useEffect(() => void read(), [read, saves]);

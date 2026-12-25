@@ -374,9 +374,27 @@ export interface BlockUsageResult {
 	blocks: Array<{
 		name: string;
 		pages: number | null;
+		/** The path of a page that has the block. */
+		page: string | null;
 		views: number | null;
 		clickRate: number | null;
 		lastChange: string | null;
+	}>;
+}
+
+/** The running preview of the project's blocks (`eds block preview`, kit 0.4.148+). */
+export interface BlockGallery {
+	url: string;
+	blocks: Array<{
+		name: string;
+		variants: string[];
+		/** Shown with sample text for its fields. */
+		sample: boolean;
+		/** Paths on `url`: the block alone, and its own page with the menus. */
+		frame: string;
+		page: string;
+		/** Why it can't be shown alone. */
+		needs?: "store" | "page";
 	}>;
 }
 
@@ -752,6 +770,7 @@ export const api = {
 	project: (id: string) => call<Project>("GET", p(id)),
 	events: (id: string) => call<ProjectEvents>("GET", `${p(id)}/events`),
 	blockUsage: (id: string) => call<BlockUsageResult>("GET", `${p(id)}/block-usage`),
+	previewBlocks: (id: string) => call<BlockGallery>("POST", `${p(id)}/blocks/preview`, {}),
 	saveEvent: (id: string, name: string, fields: EventField[]) =>
 		call<{ job: Job; branch: string | null }>(
 			"PUT",

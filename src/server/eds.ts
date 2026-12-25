@@ -4,8 +4,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
 
-/** The first aem-eds-kit release with everything the studio runs, the last being a template's picture (eds template shot). */
-export const MIN_EDS_VERSION = "0.4.146";
+/** The first aem-eds-kit release with everything the studio runs, the last being the preview of every block in its variants (eds block preview). */
+export const MIN_EDS_VERSION = "0.4.148";
 
 export interface EdsCommand {
 	/** The executable to spawn and the arguments that come before the command's own. */

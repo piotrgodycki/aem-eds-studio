@@ -35,6 +35,10 @@ export type Route =
 			job?: string;
 			/** The Blocks screen with the New block form open. */
 			newBlock?: true;
+			/** The block shown on the Blocks screen. */
+			block?: string;
+			/** The file to open on the Code screen. */
+			file?: string;
 	  }
 	| { page: "draft"; id: string; name: string }
 	| { page: "pair"; code: string };
@@ -50,6 +54,10 @@ export function parseRoute(hash: string): Route {
 		return { page: "project", id: parts[1], tab: "agents", job: parts[3] };
 	if (parts[0] === "p" && parts[1] && parts[2] === "blocks" && parts[3] === "new")
 		return { page: "project", id: parts[1], tab: "blocks", newBlock: true };
+	if (parts[0] === "p" && parts[1] && parts[2] === "blocks" && parts[3])
+		return { page: "project", id: parts[1], tab: "blocks", block: parts[3] };
+	if (parts[0] === "p" && parts[1] && parts[2] === "code" && parts[3])
+		return { page: "project", id: parts[1], tab: "code", file: parts[3] };
 	if (parts[0] === "p" && parts[1])
 		return {
 			page: "project",
@@ -68,7 +76,10 @@ export const href = {
 	performance: (id: string) => `#/p/${encodeURIComponent(id)}/performance`,
 	blocks: (id: string) => `#/p/${encodeURIComponent(id)}/blocks`,
 	newBlock: (id: string) => `#/p/${encodeURIComponent(id)}/blocks/new`,
-	code: (id: string) => `#/p/${encodeURIComponent(id)}/code`,
+	block: (id: string, name: string) =>
+		`#/p/${encodeURIComponent(id)}/blocks/${encodeURIComponent(name)}`,
+	code: (id: string, file?: string) =>
+		`#/p/${encodeURIComponent(id)}/code${file ? `/${encodeURIComponent(file)}` : ""}`,
 	templates: (id: string) => `#/p/${encodeURIComponent(id)}/templates`,
 	drafts: (id: string) => `#/p/${encodeURIComponent(id)}/drafts`,
 	agents: (id: string, job?: string) =>

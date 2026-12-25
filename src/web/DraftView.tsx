@@ -29,7 +29,7 @@ const VIEWS = ["desktop", "tablet", "mobile", "all"] as const;
 type View = (typeof VIEWS)[number];
 
 /** Remember a per-viewer choice (the device); storage may be unavailable. */
-function useStored<T extends string>(key: string, fallback: T, allowed: readonly T[]) {
+export function useStored<T extends string>(key: string, fallback: T, allowed: readonly T[]) {
 	const [value, setValue] = useState<T>(() => {
 		try {
 			const v = localStorage.getItem(key) as T | null;

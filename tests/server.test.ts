@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.146" },
+			eds: { ok: true, version: "0.4.148" },
 			github: { connected: false },
 		});
 	});
@@ -506,6 +506,15 @@ describe("studio API", () => {
 		});
 		expect(await (await fetch(String(r.json.url))).text()).toBe("preview of hero v1");
 		expect((await edsCalls())[0].slice(2, 6)).toEqual(["draft", "preview", "hero", "1"]);
+	});
+
+	it("starts the preview of every block, with their variants", async () => {
+		const r = await req("POST", `/api/projects/${id}/blocks/preview`, {});
+		expect(r.json).toMatchObject({
+			url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/$/),
+			blocks: [{ name: "hero", variants: ["dark"], frame: "/__eds_frame/hero" }],
+		});
+		expect((await edsCalls())[0].slice(2, 5)).toEqual(["block", "preview", "--no-open"]);
 	});
 
 	it("accepts onto a branch and discards", async () => {

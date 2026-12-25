@@ -759,6 +759,14 @@ export function createApp(
 		);
 	});
 
+	// Every block with its variants, for the Blocks screen to frame. A draft's preview replaces it.
+	app.post("/api/projects/:id/blocks/preview", async (c) => {
+		const p = await project(c.req.param("id"));
+		const { job, ev } = await startPreview(p, ["block", "preview", "--no-open"]);
+		if (!ev) return c.json({ error: jobError(job) }, 500);
+		return c.json({ url: ev.url, blocks: ev.blocks });
+	});
+
 	// Analytics picked for a block (eds track block --draft): the draft's next version.
 	app.post("/api/projects/:id/blocks/:name/track", async (c) => {
 		const p = await project(c.req.param("id"));
