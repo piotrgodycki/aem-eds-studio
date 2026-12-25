@@ -36,7 +36,6 @@ export function Overview(props: { project: Project }) {
 
 	if (!inv) return <p className="muted">{error || "Reading the project…"}</p>;
 	const a = inv.analytics;
-	const names = (list: Array<{ name: string }>) => list.map((f) => f.name).join(", ");
 	return (
 		<div className="overview">
 			<div className="overview-head">
@@ -78,7 +77,7 @@ export function Overview(props: { project: Project }) {
 			<Section
 				title="Blocks"
 				count={inv.blocks.length}
-				summary={names(inv.blocks)}
+				summary="which are unused, rarely clicked or send no events"
 				onOpen={() => setUsageOpened(true)}
 			>
 				<BlockUsage

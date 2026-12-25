@@ -5199,6 +5199,18 @@ ul.tour-list {
 	padding: 10px 14px;
 	border-top: 1px solid var(--line);
 }
+.block-unchecked {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+.block-unchecked > div {
+	flex: 1 1 260px;
+}
+.block-unchecked p {
+	margin: 2px 0 0;
+}
 .block-todo > li {
 	align-items: center;
 }
