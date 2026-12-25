@@ -14,7 +14,7 @@ import { InputError } from "./validate.js";
  * so the person's agent connects to it and keeps the login; the studio adds the
  * connection and starts Adobe's sign-in page. AEM applies that person's rights.
  */
-const SERVER = {
+export const SERVER = {
 	/** Its own name, so a connection the person added themselves is left alone. */
 	name: "aem-eds-studio",
 	url: "https://mcp.adobeaemcloud.com/adobe/mcp/aem",

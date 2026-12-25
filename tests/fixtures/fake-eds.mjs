@@ -7,14 +7,14 @@ import http from "node:http";
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.140");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.144");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.140" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.144" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -109,8 +109,18 @@ if (cmd === "agents") {
 		preview: `https://main--site--acme.aem.page${rest[2]}`,
 	});
 	end();
-} else if (cmd === "publish") {
-	out({ type: "admin", action: "live", path: rest[1], ok: true, status: 200, url: null });
+} else if (cmd === "ue" && sub === "open") {
+	out({ type: "ue-link", path: rest[2], url: `https://editor.example.com${rest[2]}` });
+	end();
+} else if (cmd === "publish" || (cmd === "content" && sub === "publish")) {
+	out({
+		type: "admin",
+		action: "live",
+		path: rest.find((a) => a.startsWith("/")),
+		ok: true,
+		status: 200,
+		url: null,
+	});
 	end();
 } else if (cmd === "repo" && sub === "check") {
 	out({
