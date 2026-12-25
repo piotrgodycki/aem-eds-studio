@@ -1,5 +1,9 @@
 /** One set of 24px line icons for the whole app (1.75 stroke, round caps), like the site's. */
 const PATHS = {
+	undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+	redo: "M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
+	more: "M5 12h.01M12 12h.01M19 12h.01",
+	search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
 	paperclip: "M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7",
 	quote: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6",
 	history: "M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2",
