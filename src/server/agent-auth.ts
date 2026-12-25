@@ -1,12 +1,20 @@
 import { type ChildProcess, spawn } from "node:child_process";
 
+export interface LoginCommand {
+	name: string;
+	command: string;
+	args: string[];
+	/** The CLI never asks for a code, so it gets no input. */
+	noInput?: boolean;
+}
+
 /**
  * Signing an agent in with the provider's own login, inside the studio: no
  * terminal. The agent's CLI opens the provider's sign-in page in the browser
  * and stores the login itself; the studio only starts it, shows the link and,
  * when the CLI asks for one, passes the code from the page back to it.
  */
-export const AGENT_AUTH: Record<string, { name: string; command: string; args: string[] }> = {
+export const AGENT_AUTH: Record<string, LoginCommand> = {
 	claude: { name: "Claude Code", command: "claude", args: ["auth", "login"] },
 	codex: { name: "Codex", command: "codex", args: ["login"] },
 };
@@ -29,7 +37,7 @@ const runs = new Map<
 
 /** The first sign-in link the CLI printed (the provider's own page, https only). */
 export function signInUrl(output: string): string | undefined {
-	return output.match(/https:\/\/[^\s"'<>]+/)?.[0];
+	return output.match(/https:\/\/[^\s"'<>\p{Cc}]+/u)?.[0];
 }
 
 /** The CLI asks for the code from the sign-in page. */
@@ -53,7 +61,7 @@ export function authState(agent: string): AuthState {
 /** Starts the agent's sign-in (or returns the one already waiting). */
 export function startAuth(
 	agent: string,
-	commands: typeof AGENT_AUTH = AGENT_AUTH,
+	commands: Record<string, LoginCommand> = AGENT_AUTH,
 	env: NodeJS.ProcessEnv = process.env,
 ): AuthState {
 	const login = commands[agent];
@@ -70,7 +78,7 @@ export function startAuth(
 	runs.set(agent, run);
 	const child = spawn(login.command, login.args, {
 		env,
-		stdio: ["pipe", "pipe", "pipe"],
+		stdio: [login.noInput ? "ignore" : "pipe", "pipe", "pipe"],
 		windowsHide: true,
 		shell: process.platform === "win32", // claude.cmd / codex.cmd
 	});

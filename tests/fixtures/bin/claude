@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// A stand-in for `claude mcp`: login wants a terminal, like the real one.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const [, command, name] = process.argv.slice(2);
+const file = path.join(process.env.FAKE_AGENTS, "claude");
+
+if (command === "add" || command === "logout") writeFileSync(file, "signed out");
+if (command === "get") {
+	if (!existsSync(file)) process.exit(1);
+	const signedIn = readFileSync(file, "utf-8") === "signed in";
+	console.log(`${name}:\n  Status: ${signedIn ? "√ Connected" : "! Needs authentication"}`);
+}
+if (command === "login") {
+	if (!process.stdout.isTTY) {
+		console.error("this isn't an interactive terminal");
+		process.exit(1);
+	}
+	const url = "https://ims.example.com/authorize?a=1";
+	console.log(`visit: \u001b]8;;${url}\u0007${url}\u001b]8;;\u0007`);
+	setTimeout(() => writeFileSync(file, "signed in"), 400);
+}

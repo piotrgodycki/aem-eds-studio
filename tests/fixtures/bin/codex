@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+// A stand-in for `codex mcp`: adding a server signs in at once, like the real one.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const [, command] = process.argv.slice(2);
+const file = path.join(process.env.FAKE_AGENTS, "codex");
+
+if (command === "list") {
+	const auth_status = existsSync(file) ? readFileSync(file, "utf-8") : null;
+	console.log(JSON.stringify(auth_status ? [{ name: "aem-eds-studio", auth_status }] : []));
+}
+if (command === "logout") writeFileSync(file, "not_logged_in");
+if (command === "add" || command === "login") {
+	console.log("Open https://ims.example.com/authorize?a=1");
+	setTimeout(() => writeFileSync(file, "o_auth"), 400);
+}

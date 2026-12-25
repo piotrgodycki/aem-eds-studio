@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
+import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
 import { fetchBoard, NotConnected } from "./board.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
@@ -494,6 +495,15 @@ export function createApp(
 	});
 	app.delete("/api/agents/:agent/login", (c) =>
 		c.json(cancelAuth(v.authAgent(c.req.param("agent")))),
+	);
+
+	// ── AEM sign-in (Adobe's own page; the agent keeps the login) ──
+	app.get("/api/aem/connections", async (c) => c.json(await aemConnections()));
+	app.post("/api/aem/connections/:agent", async (c) =>
+		c.json(await connectAem(c.req.param("agent"))),
+	);
+	app.delete("/api/aem/connections/:agent", async (c) =>
+		c.json(await disconnectAem(c.req.param("agent"))),
 	);
 
 	// ── GitHub sign-in (device flow; the token never reaches the page) ──

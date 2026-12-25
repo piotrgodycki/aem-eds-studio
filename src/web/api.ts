@@ -627,6 +627,15 @@ export interface CodeSource {
 	text: string;
 }
 
+/** The person's own sign-in to AEM with their Adobe ID, kept by one of their agents. */
+export interface AemConnection {
+	agent: string;
+	name: string;
+	status: "signed-out" | "waiting" | "signed-in";
+	url?: string;
+	error?: string;
+}
+
 /** An agent's sign-in with its provider (the studio runs the agent's own login). */
 export interface AgentAuth {
 	agent: string;
@@ -689,6 +698,10 @@ export const api = {
 	agentAuthCode: (agent: string, code: string) =>
 		call<AgentAuth>("POST", `/api/agents/${agent}/login/code`, { code }),
 	agentAuthCancel: (agent: string) => call<AgentAuth>("DELETE", `/api/agents/${agent}/login`),
+	aemConnections: () => call<AemConnection[]>("GET", "/api/aem/connections"),
+	connectAem: (agent: string) => call<AemConnection[]>("POST", `/api/aem/connections/${agent}`),
+	disconnectAem: (agent: string) =>
+		call<AemConnection[]>("DELETE", `/api/aem/connections/${agent}`),
 	projects: () => call<Project[]>("GET", "/api/projects"),
 	inventory: (id: string) => call<Inventory>("GET", `${p(id)}/inventory`),
 	templates: (id: string) => call<TemplateSpec[]>("GET", `${p(id)}/templates`),

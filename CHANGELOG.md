@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Settings, Connections has Adobe Experience Manager with a Sign in with Adobe button. Adobe's own page opens in the browser, with no terminal, and the agent keeps the sign-in on this computer. It is the person's own Adobe ID, so AEM decides which pages they can change. Works with Claude Code and Codex, the agents Adobe accepts, on macOS (STUDIO-416)
 - The chat can change any project file: a new block from a description or a script, styles, scripts, Universal Editor models. After your yes the agent works on a copy, and a card shows the changed files with their diff. Write in the chat to change it further, accept it as a pull request, or discard it. Your own files are never touched. Works with Claude Code and Codex, needs aem-eds-kit 0.4.140 (STUDIO-396)
 - `.mjs` and `.cjs` files can be attached to a message (STUDIO-396)
 - Code, a screen for developers in the Site group: the project's own files (the ones open in your editor) in a tree with what git says changed, and VS Code's editor with completions from the project's modules and custom properties, Find, and F12 to a definition. Edits are saved as you type. A file changed in another editor is read again, and a clash asks which version to keep (STUDIO-398)
