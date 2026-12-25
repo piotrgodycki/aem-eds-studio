@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
 
-/** The first aem-eds-kit release with everything the studio runs, the last being changes to any project file (eds change). */
+/** The first aem-eds-kit release with everything the studio runs, the last being a picture of one element of a block (eds block shot). */
 export const MIN_EDS_VERSION = "0.4.149";
 
 export interface EdsCommand {

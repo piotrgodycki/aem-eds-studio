@@ -6348,3 +6348,102 @@ ul.tour-list {
 		padding: 10px 12px 10px 16px;
 	}
 }
+
+/* The list of templates (STUDIO-426): a picture of each one's page, its name and its blocks. */
+.template-rows {
+	margin-top: -10px;
+	border-top: 0;
+}
+.template-rows > li {
+	padding: 0;
+}
+.template-open {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	width: 100%;
+	padding: 14px 12px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.template-open:hover {
+	background: var(--surface);
+}
+.template-open > .icon {
+	color: var(--muted);
+	transform: rotate(-90deg);
+}
+.template-thumb {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 240px;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--muted);
+}
+.template-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+.template-text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.template-text > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.template-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 48px 16px;
+	text-align: center;
+}
+.template-empty .icon {
+	color: var(--muted);
+}
+.template-empty p {
+	margin: 0;
+}
+.template-name {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+}
+.template-name label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.template-name-actions {
+	justify-content: flex-end;
+}
+@media (max-width: 600px) {
+	.template-path {
+		display: none;
+	}
+	.template-open {
+		gap: 14px;
+		padding-inline: 0;
+	}
+	.template-thumb {
+		width: 150px;
+	}
+}

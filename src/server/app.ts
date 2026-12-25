@@ -117,7 +117,13 @@ import {
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
-import { blockFields, listTemplates, saveTemplate, specFile } from "./templates.js";
+import {
+	blockFields,
+	listTemplates,
+	saveTemplate,
+	specFile,
+	templatePicture,
+} from "./templates.js";
 import {
 	clearTrackerToken,
 	openTicket,
@@ -1334,6 +1340,20 @@ export function createApp(
 		return c.json(await removeNotes(p.id, name, [v.id(c.req.param("note"))]));
 	});
 
+	/** The top of a template's page as a PNG next to its spec (eds template shot, kit 0.4.146+). */
+	const shootTemplate = async (p: Project, spec: string) => {
+		const port = await freePort();
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["template", "shot", spec, "--port", String(port)],
+		});
+		void waitForJob(job.id).then(() => releasePort(port));
+		if (!(await waitForEvent(job.id, "template-shot")))
+			throw new Error(jobError(getJob(job.id) ?? job));
+	};
+
 	// The template builder: its specs, a block's fields, and the whole-page preview
 	// (eds template preview), which reloads by itself whenever the spec is saved.
 	app.get("/api/projects/:id/templates", async (c) => {
@@ -1345,6 +1365,17 @@ export function createApp(
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
 		await saveTemplate(p.path, spec);
 		return c.json(spec);
+	});
+	app.get("/api/projects/:id/templates/:name/picture", async (c) => {
+		const p = await project(c.req.param("id"));
+		const png = await templatePicture(p.path, v.blockName(c.req.param("name")), (spec) =>
+			shootTemplate(p, spec),
+		);
+		if (!png) return c.json({ error: "The template has no blocks to show yet." }, 404);
+		return c.body(new Uint8Array(png), 200, {
+			"content-type": "image/png",
+			"cache-control": "no-store",
+		});
 	});
 	app.get("/api/projects/:id/blocks/:name/fields", async (c) => {
 		const p = await project(c.req.param("id"));
