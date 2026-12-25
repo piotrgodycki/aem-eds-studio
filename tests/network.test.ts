@@ -94,7 +94,10 @@ describe("network access", () => {
 		const as = (method: string, url: string, body?: unknown) =>
 			call("network", method, url, { cookie, body, origin: `http://${PHONE}` });
 
-		expect((await call("network", "GET", "/api/projects")).status).toBe(401);
+		const stranger = await call("network", "GET", "/api/projects");
+		expect(stranger.status).toBe(401);
+		// What the page shows the pairing screen for.
+		expect(stranger.json.unpaired).toBe(true);
 		expect((await as("GET", "/api/projects")).status).toBe(200);
 		expect((await as("GET", "/api/settings")).status).toBe(200);
 		expect((await as("GET", "/api/device")).json.device).toMatchObject({ name: "Piotr's phone" });
