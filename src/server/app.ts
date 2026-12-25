@@ -671,6 +671,9 @@ export function createApp(
 				409,
 			);
 		const repo = await repoOf(p);
+		// Checked first: accepting pushes the branch, and a change that is on a branch takes no more rounds.
+		if (repo && !(await githubToken()))
+			return c.json({ error: "Connect GitHub to open the pull request." }, 400);
 		const ticket = p.source.type === "github" ? branchArgs(p, (await body(c)).ticket) : [];
 		const job = await startJob({
 			projectId: p.id,

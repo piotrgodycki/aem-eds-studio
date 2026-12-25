@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -720,6 +721,29 @@ describe("studio API", () => {
 		expect((await req("GET", change(second))).json.state).toBe("accepted");
 		expect((await req("POST", `${change(second)}/accept`, {})).status).toBe(409);
 		expect((await req("POST", `${change(second)}/discard`, {})).status).toBe(409);
+	});
+
+	it("chats: a change isn't accepted while GitHub isn't connected, so it can still be changed", async () => {
+		const repo = path.join(tmp, "github-site");
+		await mkdir(repo);
+		await writeFile(path.join(repo, "fstab.yaml"), "mountpoints: {}\n");
+		execFileSync("git", ["init", "-q"], { cwd: repo });
+		execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
+			cwd: repo,
+		});
+		const p = String((await req("POST", "/api/projects", { path: repo })).json.id);
+		const sent = await req("POST", `/api/projects/${p}/chats`, { text: "Add files" });
+		const thread = String((sent.json.thread as { id: string }).id);
+		const at = (await settled(p, thread)).messages[1].at;
+		const r = await req("POST", `/api/projects/${p}/chats/${thread}/run`, { at });
+		await waitForJob(String(r.json.jobId));
+		const change = `/api/projects/${p}/changes/${r.json.jobId}`;
+		const accepted = await req("POST", `${change}/accept`, {});
+		expect(accepted.status).toBe(400);
+		expect(accepted.json.error).toMatch(/Connect GitHub/);
+		expect((await edsCalls()).some((c) => c.includes("accept"))).toBe(false);
+		expect((await req("GET", change)).json.state).toBe("open");
+		await req("DELETE", `/api/projects/${p}`, {});
 	});
 
 	it("chats: a discarded change is over, and the next one starts afresh", async () => {
