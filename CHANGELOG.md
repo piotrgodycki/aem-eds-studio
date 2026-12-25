@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-25
+
 ### Added
 - What to test, in the box of an element picked with Select. Add your own scenarios and edge cases, or press Suggest and the agent reads the block and proposes some for the problem you described. The ticked ones go into the GitHub issue, or the Bug in Jira or Azure DevOps, as a list to check after the fix. Needs aem-eds-kit 0.4.150 (STUDIO-434)
 - Select on the Blocks screen: click an element of a block to see its size, font, colours, margin and padding, as in DevTools, save its picture or report what's wrong, in the variant and on the device shown. Needs aem-eds-kit 0.4.149 (STUDIO-432)
@@ -397,7 +399,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...main
+[0.4.12]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...v0.4.12
 [0.4.11]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...v0.4.11
 [0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/f924d7d...v0.4.10
 [0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...f924d7d
