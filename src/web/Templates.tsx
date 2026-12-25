@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
-import { Icon } from "./Icon.js";
+import { confirmAction } from "./Confirm.js";
+import { Icon, type IconName } from "./Icon.js";
+import { grouped, redo, type Steps, step, undo } from "./templateSteps.js";
+import { useOutside } from "./useOutside.js";
 
 type Section = TemplateSpec["sections"][number];
 type Block = Section["blocks"][number];
@@ -33,6 +36,7 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 	const { project } = props;
 	const [list, setList] = useState<TemplateSpec[] | null>(null);
 	const [open, setOpen] = useState<TemplateSpec | null>(null);
+	const [renaming, setRenaming] = useState<TemplateSpec | null>(null);
 	const [error, setError] = useState("");
 	// Read again when the builder closes: it may have changed a template.
 	useEffect(() => {
@@ -45,19 +49,71 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 		setOpen(spec);
 		props.onNamed();
 	};
+	const taken = (list ?? []).map((t) => t.name);
+	const duplicate = async (t: TemplateSpec) => {
+		// "Campaign copy", then "Campaign copy 2", whichever name is free.
+		let title = `${t.title} copy`;
+		for (let n = 2; taken.includes(slug(title)); n++) title = `${t.title} copy ${n}`;
+		await create({ ...structuredClone(t), name: slug(title), title });
+	};
+	const rename = async (t: TemplateSpec, name: string, title: string) => {
+		const next = { ...t, name, title };
+		await api.saveTemplate(project.id, next);
+		if (name !== t.name) await api.deleteTemplate(project.id, t.name);
+		setList((list ?? []).map((x) => (x.name === t.name ? next : x)));
+		if (open) setOpen(next);
+		setRenaming(null);
+	};
+	const remove = async (t: TemplateSpec) => {
+		const ok = await confirmAction({
+			title: "Delete this template?",
+			item: t.title,
+			detail: "The template and its starting content are removed. Pages already made from it stay.",
+			action: "Delete",
+		});
+		if (!ok) return;
+		await api.deleteTemplate(project.id, t.name);
+		setList((list ?? []).filter((x) => x.name !== t.name));
+		setOpen(null);
+	};
+	const act = (run: Promise<void>) => run.catch((e: Error) => setError(e.message));
 
 	return (
 		<>
 			{open ? (
-				<Builder key={open.name} project={project} start={open} onBack={() => setOpen(null)} />
+				<Builder
+					key={open.name}
+					project={project}
+					start={open}
+					onBack={() => setOpen(null)}
+					onRename={setRenaming}
+					onDuplicate={(now) => act(duplicate(now))}
+					onDelete={(now) => act(remove(now))}
+				/>
 			) : (
-				<TemplateList project={project} list={list} error={error} onOpen={setOpen} />
+				<TemplateList
+					project={project}
+					list={list}
+					error={error}
+					onOpen={setOpen}
+					onRename={setRenaming}
+					onDuplicate={(t) => act(duplicate(t))}
+					onDelete={(t) => act(remove(t))}
+				/>
 			)}
 			{props.naming && list && (
 				<NameDialog
-					taken={list.map((t) => t.name)}
+					taken={taken}
 					onClose={props.onNamed}
-					onCreate={(name, title) => create({ name, title, sections: [{ style: [], blocks: [] }] })}
+					onSave={(name, title) => create({ name, title, sections: [{ style: [], blocks: [] }] })}
+				/>
+			)}
+			{renaming && (
+				<NameDialog
+					rename={renaming}
+					taken={taken.filter((n) => n !== renaming.name)}
+					onClose={() => setRenaming(null)}
+					onSave={(name, title) => rename(renaming, name, title)}
 				/>
 			)}
 		</>
@@ -71,6 +127,9 @@ function TemplateList(props: {
 	list: TemplateSpec[] | null;
 	error: string;
 	onOpen: (t: TemplateSpec) => void;
+	onRename: (t: TemplateSpec) => void;
+	onDuplicate: (t: TemplateSpec) => void;
+	onDelete: (t: TemplateSpec) => void;
 }) {
 	const { project, list } = props;
 	// A new picture takes a few seconds, so they are asked for one at a time: many
@@ -103,6 +162,9 @@ function TemplateList(props: {
 					}
 					onSettled={() => setSettled((names) => [...names, t.name])}
 					onOpen={() => props.onOpen(t)}
+					onRename={() => props.onRename(t)}
+					onDuplicate={() => props.onDuplicate(t)}
+					onDelete={() => props.onDelete(t)}
 				/>
 			))}
 		</ul>
@@ -115,6 +177,9 @@ function TemplateRow(props: {
 	picture: string | null;
 	onSettled: () => void;
 	onOpen: () => void;
+	onRename: () => void;
+	onDuplicate: () => void;
+	onDelete: () => void;
 }) {
 	const { spec } = props;
 	const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
@@ -143,19 +208,26 @@ function TemplateRow(props: {
 					<span className="muted small">{blocks.join(" · ") || "Empty, add the first block"}</span>
 				</span>
 				<span className="template-path mono muted small">/templates/{spec.name}</span>
-				<Icon name="chevron" size={14} />
 			</button>
+			<TemplateMenu
+				label={`More for ${spec.title}`}
+				onRename={props.onRename}
+				onDuplicate={props.onDuplicate}
+				onDelete={props.onDelete}
+			/>
 		</li>
 	);
 }
 
+/** Asks a template's name: a new one's, or another for the one in `rename`. */
 function NameDialog(props: {
+	rename?: TemplateSpec;
 	taken: string[];
 	onClose: () => void;
-	onCreate: (name: string, title: string) => Promise<void>;
+	onSave: (name: string, title: string) => Promise<void>;
 }) {
 	const { onClose } = props;
-	const [title, setTitle] = useState("");
+	const [title, setTitle] = useState(props.rename?.title ?? "");
 	const [error, setError] = useState("");
 	const input = useRef<HTMLInputElement>(null);
 	useEffect(() => {
@@ -169,12 +241,12 @@ function NameDialog(props: {
 	return createPortal(
 		<div className="dialog-backdrop">
 			<dialog open className="dialog panel" aria-modal="true" aria-labelledby="template-name">
-				<h2 id="template-name">New template</h2>
+				<h2 id="template-name">{props.rename ? "Rename the template" : "New template"}</h2>
 				<form
 					className="template-name"
 					onSubmit={(e) => {
 						e.preventDefault();
-						props.onCreate(name, title.trim()).catch((err: Error) => setError(err.message));
+						props.onSave(name, title.trim()).catch((err: Error) => setError(err.message));
 					}}
 				>
 					<label className="small">
@@ -198,7 +270,7 @@ function NameDialog(props: {
 							className="btn btn-accent"
 							disabled={!name || props.taken.includes(name)}
 						>
-							Create
+							{props.rename ? "Rename" : "Create"}
 						</button>
 					</div>
 				</form>
@@ -208,16 +280,32 @@ function NameDialog(props: {
 	);
 }
 
-function Builder(props: { project: Project; start: TemplateSpec; onBack: () => void }) {
+function Builder(props: {
+	project: Project;
+	start: TemplateSpec;
+	onBack: () => void;
+	/** Each gets the template as it is now, with the changes made since it was opened. */
+	onRename: (now: TemplateSpec) => void;
+	onDuplicate: (now: TemplateSpec) => void;
+	onDelete: (now: TemplateSpec) => void;
+}) {
 	const { project } = props;
-	const [spec, setSpec] = useState(props.start);
+	const [steps, setSteps] = useState({
+		past: [],
+		now: props.start,
+		next: [],
+	} as Steps<TemplateSpec>);
+	const spec = steps.now;
 	const [picked, setPicked] = useState<At | null>(null);
-	const [side, setSide] = useState<"content" | "preview">("preview");
+	// The section a click on a block in the list adds to: the one last touched.
+	const [target, setTarget] = useState(0);
 	const [width, setWidth] = useState<"desktop" | "phone">("desktop");
 	const [preview, setPreview] = useState<string | null>(null);
 	// Bumped after each save to reload the preview: the project's CSP may block the kit's own reload.
 	const [saved, setSaved] = useState(0);
+	const [saving, setSaving] = useState(false);
 	const [inv, setInv] = useState<Inventory | null>(null);
+	const [find, setFind] = useState("");
 	const [error, setError] = useState("");
 	const drag = useRef<{ from?: At; block?: string } | null>(null);
 
@@ -228,6 +316,7 @@ function Builder(props: { project: Project; start: TemplateSpec; onBack: () => v
 	// Saved a moment after the last change. The preview starts after the first save
 	// and reloads after each one.
 	useEffect(() => {
+		setSaving(true);
 		const t = setTimeout(async () => {
 			try {
 				await api.saveTemplate(project.id, spec);
@@ -241,31 +330,50 @@ function Builder(props: { project: Project; start: TemplateSpec; onBack: () => v
 			} catch (e) {
 				setError((e as Error).message);
 			}
+			setSaving(false);
 		}, 400);
 		return () => clearTimeout(t);
 	}, [spec, project.id, preview]);
 
-	const change = (fn: (sections: Section[]) => void) => {
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+			// A text field keeps its own undo while the cursor is in it.
+			if (e.target instanceof HTMLInputElement) return;
+			e.preventDefault();
+			setSteps(e.shiftKey ? redo : undo);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
+	const change = (fn: (sections: Section[]) => void, merge?: string) => {
 		const sections = structuredClone(spec.sections);
 		fn(sections);
-		setSpec({ ...spec, sections });
+		setSteps((s) => step(s, { ...spec, sections }, merge));
 	};
-	const add = (name: string, to: At) =>
+	const add = (name: string, to: At) => {
 		change((s) => s[to[0]].blocks.splice(to[1], 0, { name, variant: [], fields: {} }));
-	const move = (from: At, to: At) =>
+		setPicked(to);
+		setTarget(to[0]);
+	};
+	const move = (from: At, to: At) => {
+		setPicked(null);
 		change((s) => {
 			const [b] = s[from[0]].blocks.splice(from[1], 1);
 			const at = from[0] === to[0] && from[1] < to[1] ? to[1] - 1 : to[1];
 			s[to[0]].blocks.splice(at, 0, b);
 		});
+	};
 	const drop = (to: At) => {
 		const d = drag.current;
 		drag.current = null;
 		if (d?.block) add(d.block, to);
 		else if (d?.from) move(d.from, to);
 	};
-	const block = picked ? spec.sections[picked[0]]?.blocks[picked[1]] : undefined;
-	const palette = (inv?.blocks ?? []).map((b) => b.name).filter((n) => !CHROME.has(n));
+	const into = Math.min(target, spec.sections.length - 1);
+	const all = (inv?.blocks ?? []).map((b) => b.name).filter((n) => !CHROME.has(n));
+	const palette = all.filter((n) => n.includes(find.trim().toLowerCase()));
 
 	return (
 		<div className="tpl">
@@ -273,114 +381,183 @@ function Builder(props: { project: Project; start: TemplateSpec; onBack: () => v
 				<button type="button" className="btn btn-ghost btn-sm" onClick={props.onBack}>
 					<Icon name="back" size={14} /> Templates
 				</button>
-				<label className="muted small">
-					Title{" "}
-					<input value={spec.title} onChange={(e) => setSpec({ ...spec, title: e.target.value })} />
-				</label>
-				<code className="muted small">/templates/{spec.name}</code>
+				<div className="tpl-title">
+					<strong>{spec.title}</strong>
+					<button
+						type="button"
+						className="icon-btn icon-btn-sm"
+						aria-label="Rename the template"
+						title="Rename"
+						onClick={() => props.onRename(spec)}
+					>
+						<Icon name="pencil" size={13} />
+					</button>
+					<span className="mono muted small">/templates/{spec.name}</span>
+				</div>
+				<span className={`tpl-saved muted small${error ? " error" : ""}`} aria-live="polite">
+					{error ? "Not saved" : saving ? "Saving…" : "All changes saved"}
+				</span>
+				<div className="tpl-tools">
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm"
+						disabled={!steps.past.length}
+						onClick={() => setSteps(undo)}
+						title="Undo (Ctrl+Z)"
+					>
+						<Icon name="undo" size={14} /> Undo
+					</button>
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm"
+						disabled={!steps.next.length}
+						onClick={() => setSteps(redo)}
+						title="Redo (Ctrl+Shift+Z)"
+					>
+						<Icon name="redo" size={14} /> Redo
+					</button>
+					<TemplateMenu
+						label={`More for ${spec.title}`}
+						onDuplicate={() => props.onDuplicate(spec)}
+						onDelete={() => props.onDelete(spec)}
+					/>
+				</div>
 			</div>
+			{error && <p className="error small">{error}</p>}
 			<div className="tpl-cols">
 				<section className="panel tpl-palette">
-					<span className="label">Blocks in this project</span>
-					{palette.map((n) => (
-						<button
-							key={n}
-							type="button"
-							className="tpl-chip"
-							draggable
-							onDragStart={() => {
-								drag.current = { block: n };
-							}}
-							onClick={() => {
-								const last = spec.sections.length - 1;
-								add(n, [last, spec.sections[last].blocks.length]);
-							}}
-							title="Drag into a section, or click to add at the end"
-						>
-							<code>{n}</code>
-							<Icon name="plus" size={13} />
-						</button>
-					))}
-					{inv && !palette.length && <p className="muted small">The project has no blocks yet.</p>}
+					<span className="label">Blocks</span>
+					<label className="tpl-find">
+						<Icon name="search" size={14} />
+						<input
+							type="search"
+							aria-label="Find a block"
+							placeholder={`Find in ${all.length} blocks`}
+							value={find}
+							onChange={(e) => setFind(e.target.value)}
+						/>
+					</label>
+					<div className="tpl-chips">
+						{grouped(palette).map((g) => (
+							<div key={g.group} className="tpl-group">
+								{g.group && <span className="tpl-group-name">{g.group}</span>}
+								{g.blocks.map((n) => (
+									<button
+										key={n}
+										type="button"
+										className="tpl-chip"
+										draggable
+										onDragStart={() => {
+											drag.current = { block: n };
+										}}
+										onClick={() => add(n, [into, spec.sections[into].blocks.length])}
+										title={`${n}. Drag into a section, or click to add to section ${into + 1}`}
+									>
+										<Icon name="menu" size={12} className="grip" />
+										<span>{g.group ? n.slice(g.group.length + 1) : n}</span>
+										<Icon name="plus" size={14} className="add" />
+									</button>
+								))}
+							</div>
+						))}
+						{inv && !all.length && <p className="muted small">The project has no blocks yet.</p>}
+						{all.length > 0 && !palette.length && (
+							<p className="muted small">No block is called that.</p>
+						)}
+					</div>
 				</section>
 
-				<section className="panel tpl-sections">
-					<span className="label">The template, top to bottom</span>
+				<section className="tpl-sections">
 					{spec.sections.map((s, si) => (
 						// biome-ignore lint/a11y/noStaticElementInteractions: a drop target, the buttons inside do the work
+						// biome-ignore lint/a11y/useKeyWithClickEvents: the click only marks where the next block goes
 						<div
 							// biome-ignore lint/suspicious/noArrayIndexKey: sections have no id of their own
 							key={si}
-							className="tpl-section"
+							className={`panel tpl-section${si === into ? " on" : ""}`}
+							onClick={() => setTarget(si)}
 							onDragOver={(e) => e.preventDefault()}
 							onDrop={() => drop([si, s.blocks.length])}
 						>
 							<div className="tpl-section-head">
-								<span className="muted small">Section {si + 1}</span>
-								<label className="muted small push-right">
-									style{" "}
-									<input
-										className="mono"
-										placeholder="none"
-										defaultValue={s.style.join(", ")}
-										onBlur={(e) => change((x) => (x[si].style = names(e.target.value)))}
-									/>
-								</label>
+								<span className="label">Section {si + 1}</span>
+								<input
+									// Remounted when undo changes the value under it.
+									key={s.style.join(",")}
+									className="push-right"
+									aria-label={`Section ${si + 1}'s style`}
+									placeholder="Style"
+									defaultValue={s.style.join(", ")}
+									onBlur={(e) => {
+										const style = names(e.target.value);
+										if (style.join() !== s.style.join()) change((x) => (x[si].style = style));
+									}}
+								/>
 								{spec.sections.length > 1 && (
 									<button
 										type="button"
 										className="icon-btn icon-btn-sm"
 										aria-label={`Remove section ${si + 1}`}
+										title="Remove the section"
 										onClick={() => {
 											setPicked(null);
 											change((x) => x.splice(si, 1));
 										}}
 									>
-										<Icon name="close" size={12} />
+										<Icon name="trash" size={13} />
 									</button>
 								)}
 							</div>
-							{s.blocks.map((b, bi) => (
-								<BlockRow
-									// biome-ignore lint/suspicious/noArrayIndexKey: a block may repeat, its place is its identity
-									key={`${si}-${bi}`}
-									block={b}
-									on={picked?.[0] === si && picked[1] === bi}
-									first={si === 0 && bi === 0}
-									last={si === spec.sections.length - 1 && bi === s.blocks.length - 1}
-									onPick={() => {
-										setPicked([si, bi]);
-										setSide("content");
-									}}
-									onDragStart={() => {
-										drag.current = { from: [si, bi] };
-									}}
-									onDrop={() => drop([si, bi])}
-									onUp={() =>
-										move(
-											[si, bi],
-											bi > 0 ? [si, bi - 1] : [si - 1, spec.sections[si - 1].blocks.length],
-										)
-									}
-									onDown={() =>
-										bi < s.blocks.length - 1
-											? move([si, bi], [si, bi + 2])
-											: move([si, bi], [si + 1, 0])
-									}
-									onVariant={(variant) => change((x) => (x[si].blocks[bi].variant = variant))}
-									onRemove={() => {
-										setPicked(null);
-										change((x) => x[si].blocks.splice(bi, 1));
-									}}
-								/>
-							))}
-							{!s.blocks.length && <p className="muted small">Drop a block here.</p>}
+							{s.blocks.map((b, bi) => {
+								const on = picked?.[0] === si && picked[1] === bi;
+								return (
+									<BlockRow
+										// biome-ignore lint/suspicious/noArrayIndexKey: a block may repeat, its place is its identity
+										key={`${si}-${bi}`}
+										project={project}
+										block={b}
+										on={on}
+										first={si === 0 && bi === 0}
+										last={si === spec.sections.length - 1 && bi === s.blocks.length - 1}
+										onPick={() => setPicked(on ? null : [si, bi])}
+										onDragStart={() => {
+											drag.current = { from: [si, bi] };
+										}}
+										onDrop={() => drop([si, bi])}
+										onUp={() =>
+											move(
+												[si, bi],
+												bi > 0 ? [si, bi - 1] : [si - 1, spec.sections[si - 1].blocks.length],
+											)
+										}
+										onDown={() =>
+											bi < s.blocks.length - 1
+												? move([si, bi], [si, bi + 2])
+												: move([si, bi], [si + 1, 0])
+										}
+										onVariant={(variant) => change((x) => (x[si].blocks[bi].variant = variant))}
+										onFields={(fields) =>
+											change((x) => (x[si].blocks[bi].fields = fields), `fields-${si}-${bi}`)
+										}
+										onRemove={() => {
+											setPicked(null);
+											change((x) => x[si].blocks.splice(bi, 1));
+										}}
+									/>
+								);
+							})}
+							{!s.blocks.length && (
+								<p className="tpl-drop muted small">Drag a block here, or click one in the list.</p>
+							)}
 						</div>
 					))}
 					<button
 						type="button"
-						className="btn btn-ghost btn-sm tpl-add"
-						onClick={() => change((s) => s.push({ style: [], blocks: [] }))}
+						className="tpl-add"
+						onClick={() => {
+							setTarget(spec.sections.length);
+							change((s) => s.push({ style: [], blocks: [] }));
+						}}
 					>
 						<Icon name="plus" size={14} /> Add a section
 					</button>
@@ -388,81 +565,134 @@ function Builder(props: { project: Project; start: TemplateSpec; onBack: () => v
 
 				<section className="panel tpl-side">
 					<div className="row">
-						<fieldset className="seg seg-sm">
-							<legend className="sr-only">Show</legend>
+						<span className="label">Preview</span>
+						<fieldset className="seg seg-sm push-right">
+							<legend className="sr-only">Width</legend>
 							<button
 								type="button"
-								className={side === "content" ? "on" : ""}
-								onClick={() => setSide("content")}
+								className={width === "desktop" ? "on" : ""}
+								onClick={() => setWidth("desktop")}
 							>
-								Block content
+								<Icon name="desktop" size={13} /> Desktop
 							</button>
 							<button
 								type="button"
-								className={side === "preview" ? "on" : ""}
-								onClick={() => setSide("preview")}
+								className={width === "phone" ? "on" : ""}
+								onClick={() => setWidth("phone")}
 							>
-								Preview
+								<Icon name="phone" size={13} /> Phone
 							</button>
 						</fieldset>
-						{side === "preview" && (
-							<fieldset className="seg seg-sm push-right">
-								<legend className="sr-only">Width</legend>
-								<button
-									type="button"
-									className={width === "desktop" ? "on" : ""}
-									onClick={() => setWidth("desktop")}
-								>
-									Desktop
-								</button>
-								<button
-									type="button"
-									className={width === "phone" ? "on" : ""}
-									onClick={() => setWidth("phone")}
-								>
-									Phone
-								</button>
-							</fieldset>
-						)}
 					</div>
-					{side === "content" &&
-						(block && picked ? (
-							<BlockContent
-								project={project}
-								block={block}
-								onChange={(fields) =>
-									change((x) => (x[picked[0]].blocks[picked[1]].fields = fields))
-								}
-							/>
-						) : (
-							<p className="muted small">
-								Pick a block in the template to set its starting content.
-							</p>
-						))}
-					{side === "preview" &&
-						(preview ? (
-							<div className={`tpl-frame ${width}`}>
-								<iframe key={saved} title={`${spec.title}, preview`} src={preview} />
-							</div>
-						) : (
-							<p className="muted small">Starting the preview…</p>
-						))}
+					{preview ? (
+						<PreviewFrame
+							key={width}
+							width={width}
+							title={`${spec.title}, preview`}
+							src={preview}
+							reload={saved}
+						/>
+					) : (
+						<p className="muted small">Starting the preview…</p>
+					)}
 					<p className="muted small">
-						The page with the project's own blocks, and the site's header and footer from /nav and
-						/footer. It updates as you change the template.
+						The header and footer come from the site's /nav and /footer. Empty blocks show their own
+						sample.
 					</p>
 				</section>
 			</div>
-			{error && <p className="error small">{error}</p>}
-			<p className="muted small">
-				Kept in the project's tmp/eds-cli/templates/ while you build it. Saving it to AEM, as a
-				content package or to local AEM on localhost:4502, comes next.
-			</p>
+		</div>
+	);
+}
+
+/** The width a desktop page is laid out at, whatever room the panel has. */
+const DESKTOP = 1280;
+
+/** The page in a frame. A desktop one is laid out 1280px wide and scaled down to fit, so it never falls back to the phone layout. */
+function PreviewFrame(props: {
+	width: "desktop" | "phone";
+	title: string;
+	src: string;
+	reload: number;
+}) {
+	const frame = useRef<HTMLDivElement>(null);
+	const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+	useEffect(() => {
+		const el = frame.current;
+		if (!el) return;
+		const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+		measure();
+		const watch = new ResizeObserver(measure);
+		watch.observe(el);
+		return () => watch.disconnect();
+	}, []);
+	const scale = props.width === "desktop" && size ? Math.min(1, size.w / DESKTOP) : 1;
+	return (
+		<div ref={frame} className={`tpl-frame ${props.width}`}>
+			{size && (
+				<iframe
+					key={props.reload}
+					title={props.title}
+					src={props.src}
+					style={
+						props.width === "desktop"
+							? { width: DESKTOP, height: size.h / scale, transform: `scale(${scale})` }
+							: undefined
+					}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** Duplicate and delete behind a three-dot button, on a template's row and in the builder. */
+function TemplateMenu(props: {
+	label: string;
+	onRename?: () => void;
+	onDuplicate: () => void;
+	onDelete: () => void;
+}) {
+	const [open, setOpen] = useState(false);
+	const box = useRef<HTMLDivElement>(null);
+	useOutside(box, open, () => setOpen(false));
+	const item = (label: string, icon: IconName, run: () => void, bad = false) => (
+		<button
+			type="button"
+			role="menuitem"
+			className={bad ? "bad" : ""}
+			onClick={() => {
+				setOpen(false);
+				run();
+			}}
+		>
+			<Icon name={icon} size={15} /> {label}
+		</button>
+	);
+	return (
+		<div ref={box} className="tpl-menu">
+			<button
+				type="button"
+				className="icon-btn icon-btn-sm"
+				aria-label={props.label}
+				aria-haspopup="menu"
+				aria-expanded={open}
+				onClick={() => setOpen(!open)}
+			>
+				<Icon name="more" size={16} />
+			</button>
+			{open && (
+				<div role="menu">
+					{props.onRename && item("Rename", "pencil", props.onRename)}
+					{item("Duplicate", "copy", props.onDuplicate)}
+					{item("Delete", "trash", props.onDelete, true)}
+				</div>
+			)}
 		</div>
 	);
 }
 
 function BlockRow(props: {
+	project: Project;
 	block: Block;
 	on: boolean;
 	first: boolean;
@@ -473,67 +703,88 @@ function BlockRow(props: {
 	onUp: () => void;
 	onDown: () => void;
 	onVariant: (variant: string[]) => void;
+	onFields: (fields: Record<string, string>) => void;
 	onRemove: () => void;
 }) {
 	const { block } = props;
+	const filled = Object.keys(block.fields).length;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: a drop target, the buttons inside do the work
 		<div
 			className={`tpl-block${props.on ? " on" : ""}`}
-			draggable
-			onDragStart={props.onDragStart}
 			onDragOver={(e) => e.preventDefault()}
 			onDrop={(e) => {
 				e.stopPropagation();
 				props.onDrop();
 			}}
 		>
-			<Icon name="menu" size={13} />
-			<button type="button" className="tpl-block-name" onClick={props.onPick}>
-				<code>{block.name}</code>
-			</button>
-			<input
-				className="mono"
-				aria-label={`${block.name}'s variant`}
-				placeholder="variant"
-				defaultValue={block.variant.join(", ")}
-				onBlur={(e) => props.onVariant(names(e.target.value))}
-			/>
-			<span className="push-right" />
-			<button
-				type="button"
-				className="icon-btn icon-btn-sm"
-				aria-label="Move up"
-				disabled={props.first}
-				onClick={props.onUp}
-			>
-				<Icon name="chevron" size={12} className="up" />
-			</button>
-			<button
-				type="button"
-				className="icon-btn icon-btn-sm"
-				aria-label="Move down"
-				disabled={props.last}
-				onClick={props.onDown}
-			>
-				<Icon name="chevron" size={12} />
-			</button>
-			<button
-				type="button"
-				className="icon-btn icon-btn-sm"
-				aria-label={`Remove ${block.name}`}
-				onClick={props.onRemove}
-			>
-				<Icon name="close" size={12} />
-			</button>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is the extra, the arrows move it too */}
+			<div className="tpl-block-row" draggable onDragStart={props.onDragStart}>
+				<Icon name="menu" size={13} className="grip" />
+				<button
+					type="button"
+					className="tpl-block-name"
+					aria-expanded={props.on}
+					onClick={props.onPick}
+				>
+					<strong>{block.name}</strong>
+					{block.variant.map((v) => (
+						<span key={v} className="tpl-tag">
+							{v}
+						</span>
+					))}
+					{filled > 0 && !props.on && (
+						<span className="muted small">
+							{filled} {filled === 1 ? "field" : "fields"} filled
+						</span>
+					)}
+				</button>
+				<span className="tpl-block-tools">
+					<button
+						type="button"
+						className="icon-btn icon-btn-sm"
+						aria-label={`Move ${block.name} up`}
+						disabled={props.first}
+						onClick={props.onUp}
+					>
+						<Icon name="chevron" size={12} className="up" />
+					</button>
+					<button
+						type="button"
+						className="icon-btn icon-btn-sm"
+						aria-label={`Move ${block.name} down`}
+						disabled={props.last}
+						onClick={props.onDown}
+					>
+						<Icon name="chevron" size={12} className="down" />
+					</button>
+					<button
+						type="button"
+						className="icon-btn icon-btn-sm"
+						aria-label={`Remove ${block.name}`}
+						onClick={props.onRemove}
+					>
+						<Icon name="trash" size={13} />
+					</button>
+				</span>
+			</div>
+			{props.on && (
+				<BlockContent
+					project={props.project}
+					block={block}
+					onVariant={props.onVariant}
+					onChange={props.onFields}
+				/>
+			)}
 		</div>
 	);
 }
 
-/** The picked block's starting content, one field per row of its UE model. */
+/** The picked block's variant and starting content, one field per row of its UE model. */
 function BlockContent(props: {
 	project: Project;
 	block: Block;
+	onVariant: (variant: string[]) => void;
 	onChange: (fields: Record<string, string>) => void;
 }) {
 	const { block } = props;
@@ -541,20 +792,19 @@ function BlockContent(props: {
 	useEffect(() => {
 		api.blockFields(props.project.id, block.name).then(setFields, () => setFields([]));
 	}, [props.project.id, block.name]);
-	if (!fields) return <p className="muted small">Reading the block's fields…</p>;
+	if (!fields) return <p className="muted small tpl-fields">Reading the block's fields…</p>;
 	// A block without a model gets one free text field.
 	const list = fields.length ? fields : [{ name: "content", label: "Content" }];
 	return (
 		<div className="tpl-fields">
-			<strong>
-				<code>{block.name}</code>: starting content
-			</strong>
+			<span className="muted small">
+				Starting content. What you leave empty, the author fills in.
+			</span>
 			{list.map((f) => (
 				<label key={f.name} className="small">
-					<span className="muted">{f.label}</span>
+					<span>{f.label}</span>
 					<input
 						value={block.fields[f.name] ?? ""}
-						placeholder="Empty, the author fills it"
 						onChange={(e) => {
 							const next = { ...block.fields, [f.name]: e.target.value };
 							if (!e.target.value) delete next[f.name];
@@ -563,12 +813,18 @@ function BlockContent(props: {
 					/>
 				</label>
 			))}
-			<p className="muted small">
-				{fields.length
-					? `Fields from blocks/${block.name}/_${block.name}.json.`
-					: "This block has no Universal Editor model, so it takes one text field."}{" "}
-				Empty blocks show the block's own sample in the preview.
-			</p>
+			<label className="small">
+				<span>Variant</span>
+				<input
+					key={block.variant.join(",")}
+					placeholder="None"
+					defaultValue={block.variant.join(", ")}
+					onBlur={(e) => {
+						const variant = names(e.target.value);
+						if (variant.join() !== block.variant.join()) props.onVariant(variant);
+					}}
+				/>
+			</label>
 		</div>
 	);
 }
