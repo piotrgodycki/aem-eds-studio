@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The chat can change any project file: a new block from a description or a script, styles, scripts, Universal Editor models. After your yes the agent works on a copy, and a card shows the changed files with their diff. Write in the chat to change it further, accept it as a pull request, or discard it. Your own files are never touched. Works with Claude Code and Codex, needs aem-eds-kit 0.4.140 (STUDIO-396)
+- `.mjs` and `.cjs` files can be attached to a message (STUDIO-396)
 - Code, a screen for developers in the Site group: the project's own files (the ones open in your editor) in a tree with what git says changed, and VS Code's editor with completions from the project's modules and custom properties, Find, and F12 to a definition. Edits are saved as you type. A file changed in another editor is read again, and a clash asks which version to keep (STUDIO-398)
 - Changes on that screen show every file that isn't committed yet next to the last commit, also what was changed outside the studio. Pick the files, say what they do, and commit them on a branch or open the pull request. Undo puts a file back to the last commit (STUDIO-398)
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
@@ -14,6 +16,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
+- The Blocks screen lists the blocks that need a look first, each with the reason (on no page, on many pages, rarely clicked, sends no events), then the ones that need nothing. Every block's numbers fold below the list. The Blocks card is gone from Analytics and setup, so blocks are listed in one place (STUDIO-409)
+- New block from a design opens from a button next to the Blocks title, and from Home. The form asks for the block name, the agent and the model first, with the design link under them (STUDIO-409)
+- A draft reads the same wherever it is listed. Home, Drafts in review, the Work board and a manager's list all say its version, how long ago and the changes asked, e.g. "v2 · 3 days ago · 1 change", with the same in review, issues and behind main tags. A row in Drafts in review has a Review button, and the square with the change count is gone (STUDIO-406)
 - The side menu's foot is one line: the role, Settings and Help. Settings shows a dot when something waits to be set up. Every screen now fits a window 800px tall, and a phone shows more of the list (STUDIO-404)
 - Usage is in the Studio group, under Agents, with its own icon. Project history is next to Project settings, and in the project's menu on a phone (STUDIO-404)
 - The engine's version and the GitHub connection are no longer repeated in the side menu. Both are in Settings, under Setup, and a missing engine still shows its banner (STUDIO-404)
@@ -21,6 +26,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - The desktop app no longer asks for your role and runs its tour at every launch. The role, the tours shown and the first steps done are kept in the studio's settings on the computer, so a restart, an update or another project doesn't ask again. A tour still opens by hand from Help (STUDIO-407)
+- A yes written after a proposal already ran with its check no longer runs it a second time (STUDIO-396)
 
 ## [0.4.11] - 2026-12-23
 

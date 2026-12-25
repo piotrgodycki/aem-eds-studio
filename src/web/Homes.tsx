@@ -10,6 +10,8 @@ import {
 	type ProjectMetrics,
 	type RumResult,
 } from "./api.js";
+import { DraftState } from "./DraftState.js";
+import { draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
@@ -49,7 +51,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 			<div className="row">
 				<a
 					className="btn btn-accent btn-sm"
-					href={href.blocks(project.id)}
+					href={href.newBlock(project.id)}
 					data-tour="home-new-block"
 				>
 					<Icon name="design" size={14} /> New block from a design
@@ -71,9 +73,8 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 						<li key={d.name}>
 							<strong>{d.name}</strong>
 							{ticketOf(d) && <span className="tag">{ticketOf(d)}</span>}
-							<span className="muted small">
-								v{d.versions.at(-1)?.version ?? 1}, {since(d.versions.at(-1)?.createdAt)} ago
-							</span>
+							<DraftState draft={d} />
+							<span className="muted small">{draftLine(d)}</span>
 							<a className="btn btn-accent btn-sm push-right" href={href.draft(project.id, d.name)}>
 								Review
 							</a>
@@ -106,13 +107,6 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 /** A draft's ticket, from its branch (feature/STUDIO-12), or null. */
 const ticketOf = (d: Draft) =>
 	/^(?:feature|bug)\/([A-Z][A-Z0-9]+-\d+)$/.exec(d.branch ?? "")?.[1] ?? null;
-
-/** How long ago, in hours or days. */
-function since(iso: string | undefined, now = Date.now()): string {
-	if (!iso) return "";
-	const h = (now - new Date(iso).getTime()) / 3_600_000;
-	return h < 48 ? `${Math.max(1, Math.round(h))} h` : `${Math.round(h / 24)} days`;
-}
 
 /** The site's mobile Core Web Vitals over 30 days, when the project has RUM set up; null otherwise. */
 function useRum(project: Project): RumResult | null {
@@ -224,8 +218,7 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 								<span
 									className={`push-right small ${x.versions.length >= 3 ? "warn-text" : "muted"}`}
 								>
-									{x.versions.length} {x.versions.length === 1 ? "version" : "versions"},{" "}
-									{since(x.versions[0]?.createdAt)}
+									{draftLine(x)}
 								</span>
 							</li>
 						))}
@@ -303,7 +296,8 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 						<li key={d.name}>
 							<strong>{d.name}</strong>
 							{ticketOf(d) && <span className="tag">{ticketOf(d)}</span>}
-							<span className="muted small">v{d.versions.at(-1)?.version ?? 1}</span>
+							<DraftState draft={d} />
+							<span className="muted small">{draftLine(d)}</span>
 							<a className="btn btn-accent btn-sm push-right" href={href.draft(project.id, d.name)}>
 								Check
 							</a>

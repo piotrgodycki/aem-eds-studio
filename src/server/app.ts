@@ -8,7 +8,9 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
 import { fetchBoard, NotConnected } from "./board.js";
+import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
+	type ChatAction,
 	chatFilesDir,
 	deleteThread,
 	getThread,
@@ -149,6 +151,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|content)$/],
+	["GET", /^\/api\/projects\/[^/]+\/changes\/[^/]+$/],
 	["GET", /^\/api\/jobs\/[^/]+(\/events)?$/],
 	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts)$/],
 	["POST", /^\/api\/projects\/[^/]+\/chats\/[^/]+\/run$/],
@@ -646,9 +649,7 @@ export function createApp(
 			role: v.workRole(b.role),
 			// A yes in words to a change starts it here; a new block's form opens in the page.
 			runAccepted: async (a) =>
-				a.type === "refine" && a.feedback
-					? (await startRefine(p, v.blockName(a.name), v.feedback(a.feedback))).id
-					: undefined,
+				b.thread === undefined ? undefined : runAction(p, v.id(b.thread), a),
 		});
 		return c.json(sent, 202);
 	});
@@ -659,12 +660,68 @@ export function createApp(
 		const b = await body(c);
 		const at = typeof b.at === "string" ? b.at : "";
 		return c.json(
-			await runProposal(p.id, v.id(c.req.param("thread")), at, async (a) =>
-				a.type === "refine" && a.feedback
-					? (await startRefine(p, v.blockName(a.name), v.feedback(a.feedback), b)).id
-					: undefined,
+			await runProposal(p.id, v.id(c.req.param("thread")), at, (a) =>
+				runAction(p, v.id(c.req.param("thread")), a, b),
 			),
 		);
+	});
+
+	// A change to project files the chat's agent made (eds change), by the run that made it.
+	app.get("/api/projects/:id/changes/:job", async (c) => {
+		const p = await project(c.req.param("id"));
+		const state = await changeState(p.id, p.path, v.id(c.req.param("job")));
+		return c.json({ ...state, pulls: !!(await repoOf(p)) });
+	});
+	/** Accept puts it on a branch of its own and, for a GitHub project, opens the pull request. */
+	app.post("/api/projects/:id/changes/:job/accept", async (c) => {
+		const p = await project(c.req.param("id"));
+		const id = await openChangeOf(p.id, v.id(c.req.param("job")));
+		if (!id)
+			return c.json(
+				{ error: "This change ended already, or goes on further down in the chat." },
+				409,
+			);
+		const repo = await repoOf(p);
+		// Checked first: accepting pushes the branch, and a change that is on a branch takes no more rounds.
+		if (repo && !(await githubToken()))
+			return c.json({ error: "Connect GitHub to open the pull request." }, 400);
+		const ticket = p.source.type === "github" ? branchArgs(p, (await body(c)).ticket) : [];
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "accept",
+			args: ["change", "accept", id, ...ticket],
+			locks: projectLock(p.id),
+		});
+		const done = await waitForJob(job.id);
+		const accepted = done.events.find((e) => e.type === "change-accepted");
+		if (!accepted) return c.json({ error: jobError(done) }, 500);
+		const branch = String(accepted.branch);
+		// A pull request that can't be opened leaves the change open, so Accept tries again.
+		const pull = repo
+			? await openPullWithScope(p, repo, branch, String(accepted.title), String(accepted.body))
+			: undefined;
+		await endChange(p.id, id, { ended: "accepted", branch, pull });
+		return c.json({ state: "accepted", branch, ...(pull ? { pull } : {}) });
+	});
+	app.post("/api/projects/:id/changes/:job/discard", async (c) => {
+		const p = await project(c.req.param("id"));
+		const id = await openChangeOf(p.id, v.id(c.req.param("job")));
+		if (!id)
+			return c.json(
+				{ error: "This change ended already, or goes on further down in the chat." },
+				409,
+			);
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["change", "discard", id],
+		});
+		const done = await waitForJob(job.id);
+		if (done.status !== "done") return c.json({ error: jobError(done) }, 500);
+		await endChange(p.id, id, { ended: "discarded" });
+		return c.json({ state: "discarded" });
 	});
 
 	// The blocks in the project's blocks/ folder, for @ in the chat.
@@ -1150,6 +1207,29 @@ export function createApp(
 	const branchArgs = (p: Project, ticket: unknown) => {
 		const branch = v.ticketBranch(ticket, p.ticketKey);
 		return branch ? ["--branch", branch] : [];
+	};
+
+	/** Run what the chat's agent proposed, after the person's yes; a new block's form opens in the page. */
+	const runAction = async (
+		p: Project,
+		threadId: string,
+		a: ChatAction,
+		b: Record<string, unknown> = {},
+	): Promise<string | undefined> => {
+		if (a.type === "refine" && a.feedback)
+			return (await startRefine(p, v.blockName(a.name), v.feedback(a.feedback), b)).id;
+		if (a.type !== "change") return undefined;
+		const t = await getThread(p.id, threadId);
+		return startChange({
+			projectId: p.id,
+			cwd: p.path,
+			threadId,
+			title: t?.title,
+			request: a.change,
+			history: (t?.messages ?? []).filter((m) => m.text).map(({ role, text }) => ({ role, text })),
+			filesDir: chatFilesDir(threadId),
+			modelArgs: modelArgs(p, { agent: t?.agent, model: t?.model }),
+		});
 	};
 
 	const startRefine = async (

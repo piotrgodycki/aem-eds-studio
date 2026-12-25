@@ -232,6 +232,7 @@ export function App() {
 								tab={route.tab}
 								thread={route.thread}
 								job={route.job}
+								newBlock={route.newBlock}
 							/>
 						)}
 						{route.page === "draft" && (

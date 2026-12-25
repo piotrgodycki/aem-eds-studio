@@ -17,3 +17,14 @@ export type LogState = Job["status"] | "issues" | "gone";
 /** A job's state in words. */
 export const stateLabel = (state: LogState) =>
 	state === "issues" ? "ready with issues" : state === "gone" ? "no longer known" : state;
+
+/** A job the server started, as the log needs it: it reads the rest from the job's events. */
+export const startedJob = (id: string, kind: string): Job => ({
+	id,
+	kind,
+	args: [],
+	status: "running",
+	startedAt: new Date().toISOString(),
+	events: [],
+	stderr: [],
+});

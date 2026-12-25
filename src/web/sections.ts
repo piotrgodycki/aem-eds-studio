@@ -61,7 +61,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Blocks",
 				icon: "design",
 				link: href.blocks,
-				lead: "The blocks the site has. Build a new one from a design, or open a block's analytics.",
+				lead: "The blocks the site has, the ones that need a look first. Build a new one from a design.",
 			},
 			{
 				tab: "templates",
@@ -82,7 +82,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Analytics and setup",
 				icon: "usage",
 				link: href.overview,
-				lead: "What the site is built from and what it sends: block usage, third parties, tags, the page event and your own events.",
+				lead: "What the site is built from and what it sends: third parties, tags, the page event and your own events.",
 			},
 		],
 	},

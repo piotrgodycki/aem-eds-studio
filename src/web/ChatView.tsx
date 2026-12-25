@@ -11,10 +11,11 @@ import {
 } from "./api.js";
 import { ContentChange } from "./ContentChange.js";
 import { ROLE_CHAT, type Starter } from "./chatRoles.js";
+import { FilesChangeCard } from "./FilesChange.js";
 import { markStep } from "./firstSteps.js";
 import { AgentMark, Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
-import { madeVersionWithIssues } from "./jobState.js";
+import { madeVersionWithIssues, startedJob } from "./jobState.js";
 import { Markdown } from "./Markdown.js";
 import { type Mention, useMentions } from "./Mentions.js";
 import { NewDraft, toBase64 } from "./ProjectView.js";
@@ -28,24 +29,9 @@ import { useWorkRole, type WorkRole } from "./workRole.js";
 
 type Action = NonNullable<ChatMessage["action"]>;
 /** A proposal about a block: a new one from a design, or a change to one. */
-type BlockAction = Exclude<Action, { type: "content" }>;
+type BlockAction = Exclude<Action, { type: "content" | "change" }>;
 
-/**
- * What the agent proposes, with the yes that runs it; nothing runs before that.
- * A change runs right here, in the chat; the review opens only from its link.
- */
-/** A job the server started, as the log needs it: it reads the rest from the job's events. */
-const startedJob = (id: string, kind: string): Job => ({
-	id,
-	kind,
-	args: [],
-	status: "running",
-	startedAt: new Date().toISOString(),
-	events: [],
-	stderr: [],
-});
-
-/** What the agent proposes: a page change has its own card, block work this one. */
+/** What the agent proposes: a page, project files and block work each have their own card. */
 function ActionCard(
 	props: Omit<Parameters<typeof BlockActionCard>[0], "action"> & { action: Action },
 ) {
@@ -60,9 +46,23 @@ function ActionCard(
 				confirmed={!!props.confirmed?.latest}
 			/>
 		);
+	if (action.type === "change")
+		return (
+			<FilesChangeCard
+				project={props.project}
+				change={action.change}
+				past={props.past}
+				from={props.from}
+				jobId={props.confirmed?.jobId ?? props.from?.ran?.jobId}
+			/>
+		);
 	return <BlockActionCard {...props} action={action} />;
 }
 
+/**
+ * Block work the agent proposes, with the yes that runs it; nothing runs before that.
+ * A change runs right here, in the chat; the review opens only from its link.
+ */
 function BlockActionCard(props: {
 	project: Project;
 	action: BlockAction;
@@ -874,7 +874,7 @@ export function ChatView(props: { project: Project; threadId?: string }) {
 							type="file"
 							multiple
 							hidden
-							accept="image/*,.txt,.md,.json,.csv,.html,.css,.js,.ts,.tsx,.jsx,.yaml,.yml,.xml"
+							accept="image/*,.txt,.md,.json,.csv,.html,.css,.js,.mjs,.cjs,.ts,.tsx,.jsx,.yaml,.yml,.xml"
 							onChange={(e) => {
 								if (e.target.files) addFiles(e.target.files);
 								e.target.value = "";
