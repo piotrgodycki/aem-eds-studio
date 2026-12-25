@@ -1338,10 +1338,59 @@ label.btn {
 .pill-update:hover {
 	filter: brightness(1.08);
 }
-@media (max-width: 560px) {
-	.pill-update .pill-long {
-		display: none;
-	}
+.update-note {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px;
+	border: 1px solid var(--accent);
+	border-radius: 12px;
+	background: var(--surface-2);
+	font-size: 14px;
+}
+.update-note p {
+	color: var(--text-2);
+	font-size: 13px;
+}
+.update-note-close {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+.update-note-close:hover {
+	color: var(--paper);
+}
+.update-note-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 4px;
+	white-space: nowrap;
+}
+.update-note-foot .btn {
+	padding-inline: 10px;
+}
+.shell-collapsed .pill-update {
+	justify-content: center;
+}
+/* The folded menu is too narrow for the note, so it opens beside it, above the chat's message box. */
+.shell-collapsed .update-note {
+	position: fixed;
+	left: 72px;
+	bottom: 124px;
+	z-index: 40;
+	width: 260px;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
 /* Connect GitHub (STUDIO-28). */

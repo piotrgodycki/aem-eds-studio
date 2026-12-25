@@ -25,10 +25,10 @@ One repository setting is needed once: **Settings → Actions → General → Wo
 
 ## In-app updates
 
-Publishing the release is what installed apps update to. With the installers, the workflow attaches what `electron-updater` reads: `latest-mac.yml`, the `.zip` builds and the blockmaps for partial downloads. The app (`src/desktop/updates.ts`) checks the latest published release (drafts and pre-releases don't count) 10 seconds after start and every 4 hours. It downloads in the background and shows *Restart to update*; an update it has downloaded also installs when the app quits.
+Publishing the release is what installed apps update to. With the installers, the workflow attaches what `electron-updater` reads: `latest-mac.yml`, the `.zip` builds and the blockmaps for partial downloads. The app (`src/desktop/updates.ts`) checks the latest published release (drafts and pre-releases don't count) 10 seconds after start and every 4 hours. It downloads in the background, then a note in the side menu says the version is out, with *Restart now* and *What's new* (the GitHub release). Closed, the note leaves a *Restart to update* button until the next start. The restart asks first when an agent is working, since it stops the work; an update it has downloaded also installs when the app quits.
 
 - **Windows** can update in place, signed or not, but finds nothing while releases carry no `latest.yml`. An installed app stays on its version and shows no error.
-- **macOS** updates in place only when the build is signed with a Developer ID: Squirrel.Mac refuses to install anything else. The workflow marks a signed build (`studioSigned` in the packaged `package.json`); an unsigned one shows *Download x.y.z*, which opens the new `.dmg`.
+- **macOS** updates in place only when the build is signed with a Developer ID: Squirrel.Mac refuses to install anything else. The workflow marks a signed build (`studioSigned` in the packaged `package.json`); an unsigned one shows *Download* instead, which opens the new `.dmg`.
 - The repository is public, so the updater needs no token.
 - Apps from before 0.3.0 have no updater: install the latest version once by hand.
 

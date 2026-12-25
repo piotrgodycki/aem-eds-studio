@@ -86,7 +86,9 @@ function CheckNow() {
 	return (
 		<Row
 			label="Check for updates"
-			hint={asked ? "Checked: a new version shows at the top." : "Looks for a new version now."}
+			hint={
+				asked ? "Checked: a new version shows in the side menu." : "Looks for a new version now."
+			}
 		>
 			<button
 				type="button"

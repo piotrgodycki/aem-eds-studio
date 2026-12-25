@@ -348,7 +348,7 @@ export function createApp(
 		}
 		if (remote && c.req.path.startsWith("/api/") && c.req.path !== "/api/pair") {
 			if (!(await deviceFor(cookie(c.req.header("cookie"), DEVICE_COOKIE))))
-				return c.json({ error: "Pair this device with the studio first." }, 401);
+				return c.json({ error: "Pair this device with the studio first.", unpaired: true }, 401);
 			if (!deviceMayCall(c.req.method, c.req.path))
 				return c.json({ error: "This works only on the computer running the studio." }, 403);
 		}

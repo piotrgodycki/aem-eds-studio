@@ -58,6 +58,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Work board: GitHub pull requests and issues with the studio's own work
 - From your phone: pair with a QR code (Wi-Fi or Tailscale), and the project is its chat, see [docs/remote.md](docs/remote.md)
 - Logs in Settings → Logs
+- A new version of the studio is announced by a note at the bottom of the side menu. Restart now updates the app and asks first when an agent is working. Closing the note leaves a small button for later
 - Settings and Project settings each open with a menu on the left and one pane at a time. Settings: General (You work as, the preview port, the agents palette, updates), Connections (GitHub, the Adobe sign-in for AEM, the Figma token), Network access, Setup, Logs and About. Project settings: General (the default agent, the ticket key and tracker), Content (where pages are edited, the DA and AEM tokens), Repository (Who can merge), Share and Remove. Project settings keeps your edits until Save changes, which says how many wait
 - Safe by default: agents stay in the project, tokens in the system keychain
 
