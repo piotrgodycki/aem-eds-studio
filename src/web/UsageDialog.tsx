@@ -108,8 +108,8 @@ export function UsageDialog(props: { onClose: () => void }) {
 							<h3>Plan limits</h3>
 							{usage.limits.length === 0 ? (
 								<p className="muted small">
-									None reported yet. Claude Code reports its 5-hour and weekly limits with each run;
-									they show here after the next one.
+									None reported yet. An agent that reports its plan's limits does so with each run,
+									and they show here after the next one.
 								</p>
 							) : (
 								usage.limits.map((a) => (
