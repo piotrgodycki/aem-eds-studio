@@ -15,6 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- Usage says agent instead of Claude Code when no plan limits are reported yet (STUDIO-420)
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
 - The Blocks screen lists the blocks that need a look first, each with the reason (on no page, on many pages, rarely clicked, sends no events), then the ones that need nothing. Every block's numbers fold below the list. The Blocks card is gone from Analytics and setup, so blocks are listed in one place (STUDIO-409)
