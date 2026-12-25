@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { BlockGallery } from "./api.js";
+import type { BlockGallery, PickedElement } from "./api.js";
 import { useStored } from "./DraftView.js";
 import { DEFAULT_DEVICE, DEVICES, type DeviceKind, KINDS } from "./devices.js";
 import { Icon } from "./Icon.js";
+import { PickBox } from "./PickBox.js";
 import { usePhone } from "./phone.js";
 
 type GalleryBlock = BlockGallery["blocks"][number];
@@ -21,6 +22,7 @@ const MAX_HEIGHT = 4000;
 
 /** A block in every variant, or one of them, at a device's width. */
 export function BlockPreview(props: {
+	projectId: string;
 	gallery: BlockGallery;
 	block: GalleryBlock;
 	/** A page of the site that has the block. */
@@ -36,8 +38,12 @@ export function BlockPreview(props: {
 	/** The variant shown alone: "" is the default one, null shows them all. */
 	const [only, setOnly] = useState<string | null>(null);
 	const [frame, setFrame] = useState<FrameState>({ state: "loading" });
+	const [picking, setPicking] = useState(false);
+	/** The element Select picked, and the variant it is in. */
+	const [element, setElement] = useState<(PickedElement & { variant: string }) | null>(null);
 	const kind = phone ? "mobile" : picked;
-	const width = DEVICES[kind].find((d) => d.name === DEFAULT_DEVICE[kind])?.width ?? 1280;
+	const device = DEVICES[kind].find((d) => d.name === DEFAULT_DEVICE[kind]) ?? DEVICES[kind][0];
+	const { width } = device;
 
 	const variants = ["", ...block.variants];
 	const shown = only === null ? variants : [only];
@@ -65,6 +71,20 @@ export function BlockPreview(props: {
 							))}
 						</fieldset>
 					)}
+					{!problem && (
+						<button
+							type="button"
+							className={`btn btn-sm ${picking ? "btn-accent" : "btn-outline"}`}
+							aria-pressed={picking}
+							title="Click an element to see its size, font, colours and spacing, or report it"
+							onClick={() => {
+								setPicking(!picking);
+								setElement(null);
+							}}
+						>
+							<Icon name="pointer" size={14} /> Select
+						</button>
+					)}
 					{!phone && (
 						<fieldset className="device-switch">
 							<legend className="sr-only">Device</legend>
@@ -74,7 +94,10 @@ export function BlockPreview(props: {
 									type="button"
 									aria-pressed={kind === k.id}
 									className={kind === k.id ? "on" : ""}
-									onClick={() => setPicked(k.id)}
+									onClick={() => {
+										setPicked(k.id);
+										setElement(null);
+									}}
 								>
 									<Icon name={k.icon} size={14} /> {k.label}
 								</button>
@@ -95,6 +118,10 @@ export function BlockPreview(props: {
 									src={v ? `${base}/${encodeURIComponent(v)}` : base}
 									title={`${block.name}${v && `, ${v}`}`}
 									width={width}
+									picking={picking}
+									onPicked={(el) =>
+										setElement({ ...el, variant: v, width, device: `${device.name} · ${width}px` })
+									}
 									onState={i === 0 ? setFrame : undefined}
 								/>
 							</figure>
@@ -102,7 +129,16 @@ export function BlockPreview(props: {
 					</div>
 				)}
 			</div>
-			{!problem && block.sample && (
+			{element && !problem && (
+				<PickBox
+					key={`${element.variant} ${element.selector}`}
+					id={props.projectId}
+					on={{ kind: "blocks", name: block.name, variant: element.variant || undefined }}
+					element={element}
+					onCancel={() => setElement(null)}
+				/>
+			)}
+			{!problem && !element && block.sample && (
 				<p className="block-foot muted small">
 					Sample text. A missing picture shows the site's placeholder.
 				</p>
@@ -164,6 +200,9 @@ function VariantFrame(props: {
 	title: string;
 	/** The device's width; the frame is scaled down when it has less room. */
 	width: number;
+	/** Select mode: hovering outlines elements, a click picks one. */
+	picking: boolean;
+	onPicked: (element: Pick<PickedElement, "selector" | "text" | "style">) => void;
 	onState?: (state: FrameState) => void;
 }) {
 	const { width } = props;
@@ -178,18 +217,29 @@ function VariantFrame(props: {
 		watch.observe(el);
 		return () => watch.disconnect();
 	}, []);
-	const onState = useRef(props.onState);
-	onState.current = props.onState;
+	const latest = useRef(props);
+	latest.current = props;
 	useEffect(() => {
 		const onMessage = (e: MessageEvent) => {
-			if (e.source !== frame.current?.contentWindow || e.data?.type !== "eds-preview-size") return;
+			if (e.source !== frame.current?.contentWindow) return;
+			if (e.data?.type === "eds-picked" && typeof e.data.selector === "string") {
+				const { selector, text, style } = e.data;
+				latest.current.onPicked({ selector, text: text ?? "", style });
+			}
+			if (e.data?.type !== "eds-preview-size") return;
 			const { height, state, error } = e.data as FrameState & { height: number };
 			if (height > 0) setHeight(Math.min(height, MAX_HEIGHT));
-			onState.current?.({ state, error });
+			latest.current.onState?.({ state, error });
 		};
 		window.addEventListener("message", onMessage);
 		return () => window.removeEventListener("message", onMessage);
 	}, []);
+	// Told again whenever the frame reloads after an edit.
+	const { picking } = props;
+	const [loaded, setLoaded] = useState(0);
+	useEffect(() => {
+		if (loaded) frame.current?.contentWindow?.postMessage({ type: "eds-pick", on: picking }, "*");
+	}, [picking, loaded]);
 	const scale = Math.min(1, room / width);
 	return (
 		<div className="block-frame" ref={box} style={{ height: height * scale }}>
@@ -197,6 +247,7 @@ function VariantFrame(props: {
 				ref={frame}
 				src={props.src}
 				title={props.title}
+				onLoad={() => setLoaded((n) => n + 1)}
 				style={{ width, height, transform: `scale(${scale})` }}
 			/>
 		</div>

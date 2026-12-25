@@ -512,6 +512,13 @@ export interface PickedElement {
 	width?: number;
 }
 
+/** What an element was picked on: a draft, or a block in blocks/ in one of its variants. */
+export interface ElementOn {
+	kind: "drafts" | "blocks";
+	name: string;
+	variant?: string;
+}
+
 /** An element's computed values, as the preview's Select reads them. */
 export interface ElementStyle {
 	width: number;
@@ -573,11 +580,14 @@ export interface Job {
 }
 
 /** A screenshot of one element with its box and values drawn on, as a PNG. */
-async function elementShot(id: string, name: string, selector: string, width?: number) {
-	const res = await fetch(`${d(id, name)}/element-shot`, {
+const elementUrl = (id: string, on: ElementOn) =>
+	`${p(id)}/${on.kind}/${encodeURIComponent(on.name)}`;
+
+async function elementShot(id: string, on: ElementOn, selector: string, width?: number) {
+	const res = await fetch(`${elementUrl(id, on)}/element-shot`, {
 		method: "POST",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ selector, width }),
+		body: JSON.stringify({ selector, width, variant: on.variant }),
 	});
 	if (!res.ok) {
 		const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -822,8 +832,11 @@ export const api = {
 		b: { kind: "feature" | "bug" | "task"; title: string; body: string; filesId?: string },
 	) => call<{ label: string; url: string }>("POST", `${p(id)}/issues`, b),
 	/** A QA report on a picked element: its screenshot and values as a GitHub issue or a tracker's Bug. */
-	report: (id: string, name: string, b: PickedElement & { text: string; preview?: string }) =>
-		call<{ label: string; url: string }>("POST", `${d(id, name)}/report`, b),
+	report: (id: string, on: ElementOn, b: PickedElement & { text: string; preview?: string }) =>
+		call<{ label: string; url: string }>("POST", `${elementUrl(id, on)}/report`, {
+			...b,
+			variant: on.variant,
+		}),
 	/** The agent changes a page as asked; nothing is written yet (eds content propose). */
 	proposeContent: (id: string, path: string, change: string) =>
 		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change }),

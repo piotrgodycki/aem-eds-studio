@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Select on the Blocks screen: click an element of a block to see its size, font, colours, margin and padding, as in DevTools, save its picture or report what's wrong, in the variant and on the device shown. Needs aem-eds-kit 0.4.149 (STUDIO-432)
 - Click a block on the Blocks screen to see it next to the list, in every variant at once or one of them, on desktop, tablet and mobile, with sample text and a placeholder where a picture is missing. New window opens it alone, Code opens its file. A block that needs the store, belongs to the whole page or shows nothing says why, with a link to a page that has it. Needs aem-eds-kit 0.4.148 (STUDIO-427)
 - A note at the bottom of the side menu says when a new version is out, with a button to restart into it and a link to what's new. Closing it leaves a small Restart to update button. When an agent is working, the restart asks first, since it stops the work (STUDIO-422)
 - Settings, Connections has Adobe Experience Manager with a Sign in with Adobe button. Adobe's own page opens in the browser, with no terminal, and the agent keeps the sign-in on this computer. It is the person's own Adobe ID, so AEM decides which pages they can change. Works with Claude Code and Codex, the agents Adobe accepts, on macOS (STUDIO-416)

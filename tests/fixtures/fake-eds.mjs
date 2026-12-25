@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // A stand-in for the eds CLI: answers like `eds --json …` would, without an agent.
 // Every call's arguments are appended to $FAKE_EDS_LOG (one JSON array per line).
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.148");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.149");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.148" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.149" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -287,6 +287,11 @@ if (cmd === "agents") {
 		srv.close();
 		end();
 	});
+} else if (sub === "shot") {
+	const file = `${process.cwd()}/shot.png`;
+	writeFileSync(file, "a picture");
+	out({ type: "element-shot", name: rest[2], element: rest[4], file });
+	end();
 } else if (cmd === "block" && sub === "preview") {
 	const port = Number(rest[rest.indexOf("--port") + 1]);
 	const srv = http.createServer((_req, res) => res.end("a block"));

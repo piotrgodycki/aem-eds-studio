@@ -310,6 +310,14 @@ export function trackArgs(v: unknown): string[] {
 	];
 }
 
+/** A block's variant: the class, or classes, an author picks. */
+export function variant(v: unknown): string | undefined {
+	if (v === undefined || v === "") return undefined;
+	if (typeof v !== "string" || !/^[a-z0-9_][a-z0-9_ -]{0,79}$/i.test(v))
+		throw new InputError("A variant has letters, digits, spaces and hyphens only.");
+	return v;
+}
+
 /** An element picked in the review's preview: what the preview frame posted, checked. */
 export function pickedElement(
 	v: unknown,
