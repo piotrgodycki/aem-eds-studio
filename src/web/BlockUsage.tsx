@@ -3,6 +3,7 @@ import { api, type BlockUsageResult, type Inventory, type Project } from "./api.
 import { count, notesFor } from "./blockNotes.js";
 import { useProjectEvents } from "./Events.js";
 import { Icon } from "./Icon.js";
+import { href } from "./router.js";
 
 /** The events each block sends: the project's own events, and those found in its code. */
 function eventsByBlock(
@@ -63,54 +64,80 @@ export function BlockUsage(props: {
 	const todo = rows
 		.map((u) => ({ u, notes: notesFor(u, usage.pagesRead, events.get(u.name) ?? []) }))
 		.filter((r) => r.notes.length);
-	const fine = rows.filter((u) => !todo.some((t) => t.u.name === u.name)).map((u) => u.name);
+	const fine = rows.length - todo.length;
+	// Without pages or RUM no block was checked, so none can be called fine.
+	const checked = usage.site !== null || usage.days !== null;
 
 	return (
 		<div className="block-usage">
-			<p className="muted small block-usage-note">
-				{usage.site ? `${usage.pagesRead} pages read` : "The site's pages couldn't be read"}
-				{usage.days
-					? `, RUM for the last ${usage.days} days (sampled, so views are an estimate).`
-					: project.rumDomain
-						? ". Add the RUM key in Performance for views and clicks."
-						: ". Set the site's domain and RUM key in Performance for views and clicks."}
-			</p>
-			<ul className="overview-blocks block-todo">
-				{todo.map(({ u, notes }) => (
-					<li key={u.name}>
-						<Icon name={ICON[notes[0].kind]} size={14} />
-						<code>{u.name}</code>
-						<span className={`small ${notes[0].kind === "unused" ? "poor" : "muted"}`}>
-							{notes.map((n) => n.text).join(" · ")}
-						</span>
-						{notes.some((n) => n.kind === "blind") && hasJs.has(u.name) && (
-							<button
-								type="button"
-								className="btn btn-ghost btn-sm push-right"
-								onClick={() => props.onAnalytics(u.name)}
-							>
-								Add analytics
-							</button>
-						)}
-					</li>
-				))}
-				{fine.length > 0 && (
-					<li>
-						<Icon name="check" size={14} />
-						<span className="muted small">{fine.join(", ")}: nothing to do</span>
-					</li>
-				)}
-			</ul>
+			{checked ? (
+				<p className="muted small block-usage-note">
+					{usage.site ? `${usage.pagesRead} pages read` : "The site's pages couldn't be read"}
+					{usage.days
+						? `, RUM for the last ${usage.days} days (sampled, so views are an estimate).`
+						: project.rumDomain
+							? ". Add the RUM key in Performance for views and clicks."
+							: ". Set the site's domain and RUM key in Performance for views and clicks."}
+				</p>
+			) : (
+				<div className="block-usage-note block-unchecked">
+					<div>
+						<strong>Blocks not checked yet</strong>
+						<p className="muted small">
+							The site's pages couldn't be read.{" "}
+							{project.rumDomain
+								? "Check the site's domain and add the RUM key"
+								: "Set the site's domain and RUM key"}{" "}
+							to see which blocks are unused, rarely clicked or send no events.
+						</p>
+					</div>
+					<a className="btn btn-outline btn-sm push-right" href={href.performance(project.id)}>
+						Open Performance
+					</a>
+				</div>
+			)}
+			{checked && (
+				<ul className="overview-blocks block-todo">
+					{todo.map(({ u, notes }) => (
+						<li key={u.name}>
+							<Icon name={ICON[notes[0].kind]} size={14} />
+							<code>{u.name}</code>
+							<span className={`small ${notes[0].kind === "unused" ? "poor" : "muted"}`}>
+								{notes.map((n) => n.text).join(" · ")}
+							</span>
+							{notes.some((n) => n.kind === "blind") && hasJs.has(u.name) && (
+								<button
+									type="button"
+									className="btn btn-ghost btn-sm push-right"
+									onClick={() => props.onAnalytics(u.name)}
+								>
+									Add analytics
+								</button>
+							)}
+						</li>
+					))}
+					{fine > 0 && (
+						<li>
+							<Icon name="check" size={14} />
+							<span className="muted small">
+								{todo.length
+									? `${fine} other ${fine === 1 ? "block needs" : "blocks need"} nothing`
+									: "Nothing to do in any block"}
+							</span>
+						</li>
+					)}
+				</ul>
+			)}
 			<details className="block-all">
-				<summary className="muted small">All blocks</summary>
+				<summary className="muted small">All {rows.length} blocks</summary>
 				<div className="block-table-wrap">
 					<table className="block-table">
 						<thead>
 							<tr>
 								<th>Block</th>
-								<th className="num">Pages</th>
-								<th className="num">Views</th>
-								<th className="num">Click rate</th>
+								{usage.site && <th className="num">Pages</th>}
+								{usage.days && <th className="num">Views</th>}
+								{usage.days && <th className="num">Click rate</th>}
 								<th>Event</th>
 								<th>Last change</th>
 								<th />
@@ -122,11 +149,13 @@ export function BlockUsage(props: {
 									<td>
 										<code>{u.name}</code>
 									</td>
-									<td className="num">{u.pages ?? "–"}</td>
-									<td className="num">{u.views === null ? "–" : count(u.views)}</td>
-									<td className="num">
-										{u.clickRate === null ? "–" : `${(u.clickRate * 100).toFixed(1)}%`}
-									</td>
+									{usage.site && <td className="num">{u.pages ?? "–"}</td>}
+									{usage.days && <td className="num">{u.views === null ? "–" : count(u.views)}</td>}
+									{usage.days && (
+										<td className="num">
+											{u.clickRate === null ? "–" : `${(u.clickRate * 100).toFixed(1)}%`}
+										</td>
+									)}
 									<td className="mono small">{events.get(u.name)?.join(", ") || "–"}</td>
 									<td className="muted small">{since(u.lastChange)}</td>
 									<td>

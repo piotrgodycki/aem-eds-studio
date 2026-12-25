@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Changes on that screen show every file that isn't committed yet next to the last commit, also what was changed outside the studio. Pick the files, say what they do, and commit them on a branch or open the pull request. Undo puts a file back to the last commit (STUDIO-398)
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
+### Changed
+- Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
+
 ## [0.4.11] - 2026-12-23
 
 ### Changed
