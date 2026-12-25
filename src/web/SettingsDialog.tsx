@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AemAccount } from "./AemAccount.js";
 import {
 	api,
 	type Device,
@@ -469,6 +470,9 @@ export function SettingsDialog(props: {
 							) : (
 								<Row label="Account" hint="Checking…" />
 							))}
+					</Group>
+					<Group title="Adobe Experience Manager">
+						<AemAccount />
 					</Group>
 					<Group title="Figma">
 						<FigmaToken />
