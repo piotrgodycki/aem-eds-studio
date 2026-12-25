@@ -7,14 +7,14 @@ import http from "node:http";
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.138");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.140");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.138" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.140" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -206,11 +206,13 @@ if (cmd === "agents") {
 		end(false);
 	}
 	// "build" proposes a block, "change" a change to hero; "yes" accepts what waits (input.pending).
-	const action = input.message.includes("build")
+	let action = input.message.includes("build")
 		? { type: "block", design: "https://www.figma.com/design/abc/File?node-id=1-2", name: "cards" }
 		: input.message.includes("change")
 			? { type: "refine", name: "hero", feedback: "Bigger headline" }
 			: undefined;
+	if (input.message.includes("files") && input.actions?.includes("change"))
+		action = { type: "change", change: "Add a promo block" };
 	const accepts = input.pending && /^(yes|tak|ok)\b/i.test(input.message) ? { accepts: true } : {};
 	// FAKE_EDS_ASK_DELAY: take this long to answer, so tests can send while it works.
 	setTimeout(
@@ -225,6 +227,43 @@ if (cmd === "agents") {
 		},
 		Number(process.env.FAKE_EDS_ASK_DELAY || 0),
 	);
+} else if (cmd === "change" && sub === "accept") {
+	const branch = rest.includes("--branch")
+		? rest[rest.indexOf("--branch") + 1]
+		: `change/${rest[2]}`;
+	const title = "feat(blocks): add promo";
+	out({
+		type: "change-accepted",
+		id: rest[2],
+		branch,
+		commit: "abc1234",
+		pushed: false,
+		title,
+		body: "",
+	});
+	end();
+} else if (cmd === "change" && sub === "discard") {
+	out({ type: "discarded", name: rest[2] });
+	end();
+} else if (cmd === "change") {
+	// propose, refine and show all answer with the change. FAKE_EDS_CHANGE_LOG: the --input JSON.
+	if (rest.includes("--input") && process.env.FAKE_EDS_CHANGE_LOG)
+		appendFileSync(
+			process.env.FAKE_EDS_CHANGE_LOG,
+			`${JSON.stringify(JSON.parse(readFileSync(rest[rest.indexOf("--input") + 1], "utf-8")))}\n`,
+		);
+	out({
+		type: "change",
+		id: sub === "propose" ? "abc-123456" : rest[2],
+		status: "open",
+		title: "feat(blocks): add promo",
+		note: "Added the promo block.",
+		files: [{ path: "blocks/promo/promo.js", status: "added", added: 1, removed: 0 }],
+		diff: "diff --git a/blocks/promo/promo.js b/blocks/promo/promo.js\nnew file mode 100644\n--- /dev/null\n+++ b/blocks/promo/promo.js\n@@ -0,0 +1 @@\n+export default () => {};",
+		skipped: [],
+		warnings: [],
+	});
+	end();
 } else if (cmd === "draft" && sub === "refine") {
 	const i = rest.indexOf("--");
 	out({

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -113,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.138" },
+			eds: { ok: true, version: "0.4.140" },
 			github: { connected: false },
 		});
 	});
@@ -660,6 +661,106 @@ describe("studio API", () => {
 		await req("DELETE", `/api/projects/${id}/chats/${thread}`, {});
 		expect((await req("GET", `/api/projects/${id}/chats`)).json).toEqual([]);
 		delete process.env.FAKE_EDS_ASK_LOG;
+	});
+
+	it("chats: a change to project files runs on a copy, goes on in the thread, and is accepted once", async () => {
+		const askLog = path.join(tmp, "ask-change.log");
+		const changeLog = path.join(tmp, "change.log");
+		process.env.FAKE_EDS_ASK_LOG = askLog;
+		process.env.FAKE_EDS_CHANGE_LOG = changeLog;
+		const lines = async (file: string) =>
+			(await readFile(file, "utf-8"))
+				.trim()
+				.split("\n")
+				.map((l) => JSON.parse(l));
+		const sent = await req("POST", `/api/projects/${id}/chats`, {
+			text: "Add files",
+			files: [{ name: "add-promo.mjs", data: Buffer.from("// script").toString("base64") }],
+		});
+		const thread = String((sent.json.thread as { id: string }).id);
+		const chat = `/api/projects/${id}/chats/${thread}`;
+		const change = (job: string) => `/api/projects/${id}/changes/${job}`;
+		let t = await settled(id, thread);
+		expect(t.messages[1].action).toEqual({ type: "change", change: "Add a promo block" });
+
+		// The check: the agent works on it with the conversation and the attached file.
+		const first = String((await req("POST", `${chat}/run`, { at: t.messages[1].at })).json.jobId);
+		await waitForJob(first);
+		const [input] = await lines(changeLog);
+		expect(input).toMatchObject({
+			request: "Add a promo block",
+			history: [{ role: "user", text: "Add files" }, { role: "agent" }],
+		});
+		expect(input.files).toEqual([expect.stringMatching(/^tmp\/eds-cli\/chat\/.+add-promo\.mjs$/)]);
+		expect((await req("GET", change(first))).json).toMatchObject({
+			state: "open",
+			pulls: false,
+			change: { files: [{ path: "blocks/promo/promo.js" }] },
+		});
+
+		// The agent hears what is open, and the next change goes on from it.
+		await req("POST", `/api/projects/${id}/chats`, { thread, text: "Other files too" });
+		t = await settled(id, thread);
+		const asked = (await lines(askLog)).at(-1);
+		expect(asked.attachments.at(-1).text).toContain("blocks/promo/promo.js");
+		expect(asked.pending).toBeUndefined();
+		await req("POST", `/api/projects/${id}/chats`, { thread, text: "yes" });
+		t = await settled(id, thread);
+		const second = String(t.messages.at(-1)?.confirmed?.jobId);
+		await waitForJob(second);
+		expect((await edsCalls()).some((c) => c.join(" ").includes("change refine abc-123456"))).toBe(
+			true,
+		);
+		expect((await req("GET", change(first))).json.state).toBe("continued");
+		expect((await req("POST", `${change(first)}/accept`, {})).status).toBe(409);
+
+		expect((await req("POST", `${change(second)}/accept`, {})).json).toMatchObject({
+			state: "accepted",
+			branch: "change/abc-123456",
+		});
+		expect((await req("GET", change(second))).json.state).toBe("accepted");
+		expect((await req("POST", `${change(second)}/accept`, {})).status).toBe(409);
+		expect((await req("POST", `${change(second)}/discard`, {})).status).toBe(409);
+	});
+
+	it("chats: a change isn't accepted while GitHub isn't connected, so it can still be changed", async () => {
+		const repo = path.join(tmp, "github-site");
+		await mkdir(repo);
+		await writeFile(path.join(repo, "fstab.yaml"), "mountpoints: {}\n");
+		execFileSync("git", ["init", "-q"], { cwd: repo });
+		execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
+			cwd: repo,
+		});
+		const p = String((await req("POST", "/api/projects", { path: repo })).json.id);
+		const sent = await req("POST", `/api/projects/${p}/chats`, { text: "Add files" });
+		const thread = String((sent.json.thread as { id: string }).id);
+		const at = (await settled(p, thread)).messages[1].at;
+		const r = await req("POST", `/api/projects/${p}/chats/${thread}/run`, { at });
+		await waitForJob(String(r.json.jobId));
+		const change = `/api/projects/${p}/changes/${r.json.jobId}`;
+		const accepted = await req("POST", `${change}/accept`, {});
+		expect(accepted.status).toBe(400);
+		expect(accepted.json.error).toMatch(/Connect GitHub/);
+		expect((await edsCalls()).some((c) => c.includes("accept"))).toBe(false);
+		expect((await req("GET", change)).json.state).toBe("open");
+		await req("DELETE", `/api/projects/${p}`, {});
+	});
+
+	it("chats: a discarded change is over, and the next one starts afresh", async () => {
+		const sent = await req("POST", `/api/projects/${id}/chats`, { text: "Add files" });
+		const thread = String((sent.json.thread as { id: string }).id);
+		const run = async () => {
+			const at = (await settled(id, thread)).messages.at(-1)?.at;
+			const r = await req("POST", `/api/projects/${id}/chats/${thread}/run`, { at });
+			await waitForJob(String(r.json.jobId));
+			return `/api/projects/${id}/changes/${r.json.jobId}`;
+		};
+		const change = await run();
+		expect((await req("POST", `${change}/discard`, {})).json.state).toBe("discarded");
+		expect((await req("GET", change)).json.state).toBe("discarded");
+		await req("POST", `/api/projects/${id}/chats`, { thread, text: "Again files" });
+		await run();
+		expect((await edsCalls()).filter((c) => c.includes("propose"))).toHaveLength(2);
 	});
 
 	it("chats: the agent can change in the middle of a thread", async () => {

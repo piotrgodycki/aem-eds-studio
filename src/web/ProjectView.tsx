@@ -12,12 +12,13 @@ import {
 	type Ticket,
 	useRole,
 } from "./api.js";
-import { BlockAnalytics } from "./BlockAnalytics.js";
+import { Blocks } from "./Blocks.js";
 import { Board } from "./Board.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
-import { changeCount, changesLabel } from "./drafts.js";
+import { DraftState } from "./DraftState.js";
+import { daysAgo, draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { RoleHome } from "./Homes.js";
@@ -128,7 +129,13 @@ function PhoneBar(props: {
 	);
 }
 
-export function ProjectView(props: { id: string; tab: ProjectTab; thread?: string; job?: string }) {
+export function ProjectView(props: {
+	id: string;
+	tab: ProjectTab;
+	thread?: string;
+	job?: string;
+	newBlock?: boolean;
+}) {
 	const onComputer = useOnComputer();
 	const role = useRole(props.id);
 	const [project, setProject] = useState<Project | null>(null);
@@ -231,10 +238,17 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 
 				{section && tab !== "chat" && tab !== "code" && (
 					<div className="screen-head">
-						<h2>{section.label}</h2>
-						<p className="muted">
-							{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
-						</p>
+						<div>
+							<h2>{section.label}</h2>
+							<p className="muted">
+								{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
+							</p>
+						</div>
+						{tab === "blocks" && !props.newBlock && (
+							<a className="btn btn-accent btn-sm" href={href.newBlock(project.id)}>
+								<Icon name="plus" size={14} /> New block from a design
+							</a>
+						)}
 					</div>
 				)}
 			</div>
@@ -260,11 +274,19 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 			{tab === "board" && <Board projectId={project.id} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}
 
-			{tab === "blocks" && (
+			{/* The form opens from the button by the title, and stays while its job runs. */}
+			{tab === "blocks" && (props.newBlock || job) && (
 				<section className="panel">
-					<span className="eyebrow">
-						<Icon name="design" size={13} /> New block from a design
-					</span>
+					<div className="row">
+						<span className="eyebrow">
+							<Icon name="design" size={13} /> New block from a design
+						</span>
+						{props.newBlock && (
+							<a className="btn btn-ghost btn-sm push-right" href={href.blocks(project.id)}>
+								Close
+							</a>
+						)}
+					</div>
 					<NewDraft
 						project={project}
 						onStarted={(started) => {
@@ -285,7 +307,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					)}
 				</section>
 			)}
-			{tab === "blocks" && <ProjectBlocks project={project} drafts={drafts} />}
+			{tab === "blocks" && <Blocks project={project} drafts={drafts} />}
 			{tab === "templates" && <Templates project={project} />}
 
 			{tab === "drafts" && (
@@ -401,71 +423,20 @@ function PathButton(props: { path: string }) {
 	);
 }
 
-/** Under the New block form: the blocks already in blocks/, and whether a draft of one waits. */
-function ProjectBlocks(props: { project: Project; drafts: Draft[] | null }) {
-	const { project } = props;
-	const [blocks, setBlocks] = useState<string[] | null>(null);
-	const [tracking, setTracking] = useState<string | null>(null);
-	useEffect(() => {
-		api.blocks(project.id).then(setBlocks, () => setBlocks([]));
-	}, [project.id]);
-	return (
-		<section className="project-blocks">
-			<span className="eyebrow">
-				In blocks/{blocks && blocks.length > 0 && <span className="count">{blocks.length}</span>}
-			</span>
-			{!blocks && <p className="muted small">Loading…</p>}
-			{blocks?.length === 0 && (
-				<p className="muted small">No blocks yet. The first one you accept lands here.</p>
-			)}
-			<ul className="list-rows">
-				{blocks?.map((name) => {
-					const draft = props.drafts?.find((d) => d.name === name && d.status === "open");
-					return (
-						<li key={name}>
-							<Icon name="design" size={14} />
-							<strong className="mono">{name}</strong>
-							<span className="muted small">blocks/{name}/</span>
-							{draft && (
-								<a className="push-right small" href={href.draft(project.id, name)}>
-									A draft waits for review
-								</a>
-							)}
-							<button
-								type="button"
-								className={`btn btn-ghost btn-sm${draft ? "" : " push-right"}`}
-								onClick={() => setTracking(name)}
-							>
-								<Icon name="usage" size={13} /> Analytics
-							</button>
-						</li>
-					);
-				})}
-			</ul>
-			{tracking && (
-				<BlockAnalytics project={project} block={tracking} onClose={() => setTracking(null)} />
-			)}
-		</section>
-	);
-}
-
 function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => void }) {
 	const { draft } = props;
 	const last = draft.versions.at(-1);
 	const accepted = draft.status === "accepted";
-	const changed = accepted ? draft.accepted?.at : last?.createdAt;
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	return (
 		<li className="draft-row">
 			<a href={href.draft(props.project.id, draft.name)}>
-				<span
-					className={`draft-badge${accepted ? " accepted" : ""}`}
-					title={accepted ? "Accepted" : changesLabel(draft)}
-					aria-hidden="true"
-				>
-					{accepted ? <Icon name="check" size={16} /> : changeCount(draft)}
-				</span>
+				{accepted && (
+					<span className="draft-badge" title="Accepted" aria-hidden="true">
+						<Icon name="check" size={16} />
+					</span>
+				)}
 				<span className="draft-main">
 					<span className="draft-title">
 						<strong>{draft.name}</strong>
@@ -474,20 +445,21 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 					<span className="draft-sub muted small">
 						{accepted
 							? `Accepted${draft.accepted?.commit ? ` · ${draft.accepted.commit}` : ""}`
-							: changesLabel(draft)}
+							: draftLine(draft)}
 						{draft.branch && <span className="mono"> · {draft.branch}</span>}
 						{last?.feedback && <span className="draft-feedback"> · {last.feedback}</span>}
 					</span>
 				</span>
-				{changed && (
+				{accepted && draft.accepted?.at && (
 					<time
 						className="muted small draft-when"
-						dateTime={changed}
-						title={new Date(changed).toLocaleString()}
+						dateTime={draft.accepted.at}
+						title={new Date(draft.accepted.at).toLocaleString()}
 					>
-						{ago(changed)}
+						{daysAgo(draft.accepted.at)}
 					</time>
 				)}
+				{!accepted && <span className="btn btn-accent btn-sm">Review</span>}
 			</a>
 			{props.onDiscarded && (
 				<button
@@ -521,32 +493,6 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 			{error && <p className="error small">{error}</p>}
 		</li>
 	);
-}
-
-/** Where an open draft stands: its last version has issues, or its branch is behind. */
-function DraftState(props: { draft: Draft }) {
-	const { draft } = props;
-	if (draft.status === "accepted") return null;
-	const last = draft.versions.at(-1);
-	return (
-		<>
-			{last && !last.ok && <span className="tag warn">issues</span>}
-			{!!draft.behind && (
-				<span className="tag" title={`${draft.branch} is behind the default branch`}>
-					{draft.behind} behind main
-				</span>
-			)}
-		</>
-	);
-}
-
-/** How long ago, short: "5 min ago", "3 h ago", "2 d ago". */
-function ago(iso: string) {
-	const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-	if (m < 1) return "just now";
-	if (m < 60) return `${m} min ago`;
-	if (m < 60 * 24) return `${Math.round(m / 60)} h ago`;
-	return `${Math.round(m / (60 * 24))} d ago`;
 }
 
 /** A file as base64, to send it inside the JSON request. */
@@ -620,6 +566,18 @@ export function NewDraft(props: {
 				void submit();
 			}}
 		>
+			<div className="draft-fields">
+				<label className="field">
+					<span>Block name</span>
+					<input
+						className="mono"
+						placeholder="hero"
+						value={name}
+						onChange={(e) => setName(e.target.value.toLowerCase())}
+					/>
+				</label>
+				<ModelPicker value={model} onChange={setModel} projectAgent={props.project.model?.agent} />
+			</div>
 			<label className="field">
 				<span>Design link</span>
 				<input
@@ -639,18 +597,6 @@ export function NewDraft(props: {
 				figmaToken={figmaToken}
 				onExportFile={setExportFile}
 			/>
-			<div className="draft-fields">
-				<label className="field">
-					<span>Block name</span>
-					<input
-						className="mono"
-						placeholder="hero"
-						value={name}
-						onChange={(e) => setName(e.target.value.toLowerCase())}
-					/>
-				</label>
-				<ModelPicker value={model} onChange={setModel} projectAgent={props.project.model?.agent} />
-			</div>
 			{tickets && props.project.ticketKey && (
 				<div className="field">
 					<span>Ticket</span>

@@ -389,7 +389,32 @@ export interface TemplateSpec {
 /** What the chat's agent may propose: a block from a design, a change to a block, a change to a page. */
 type ChatAction =
 	| { type: "block" | "refine"; name: string; design?: string; feedback?: string }
-	| { type: "content"; path: string; change: string };
+	| { type: "content"; path: string; change: string }
+	| { type: "change"; change: string };
+
+/** A change to project files the agent made on a copy (eds change). */
+export interface FilesChange {
+	note: string;
+	files: Array<{
+		path: string;
+		status: "added" | "changed" | "deleted";
+		/** Lines; null for a binary file. */
+		added: number | null;
+		removed: number | null;
+	}>;
+	diff: string;
+	/** The diff was too long to send whole. */
+	cut?: boolean;
+	/** Files the agent wrote that eds doesn't take from an agent. */
+	skipped: string[];
+	/** What is left to do by hand. */
+	warnings: string[];
+}
+
+export type ChangeState =
+	| { state: "running" | "failed" | "discarded" | "continued" }
+	| { state: "accepted"; branch?: string; pull?: { number: number; url: string } }
+	| { state: "open"; change: FilesChange; pulls: boolean };
 
 /** A page change the agent made, kept for the person to accept (eds content propose). */
 export interface ContentProposal {
@@ -824,6 +849,12 @@ export const api = {
 			at,
 			...(ticket ? { ticket } : {}),
 		}),
+	/** Where a change to project files stands, by the run that made it. */
+	change: (id: string, job: string) => call<ChangeState>("GET", `${p(id)}/changes/${job}`),
+	acceptChange: (id: string, job: string, ticket?: Ticket) =>
+		call<ChangeState>("POST", `${p(id)}/changes/${job}/accept`, { ticket }),
+	discardChange: (id: string, job: string) =>
+		call<ChangeState>("POST", `${p(id)}/changes/${job}/discard`, {}),
 	sendChat: (
 		id: string,
 		b: {

@@ -27,7 +27,15 @@ const TABS: ProjectTab[] = [
 
 export type Route =
 	| { page: "projects" }
-	| { page: "project"; id: string; tab: ProjectTab; thread?: string; job?: string }
+	| {
+			page: "project";
+			id: string;
+			tab: ProjectTab;
+			thread?: string;
+			job?: string;
+			/** The Blocks screen with the New block form open. */
+			newBlock?: true;
+	  }
 	| { page: "draft"; id: string; name: string }
 	| { page: "pair"; code: string };
 
@@ -40,6 +48,8 @@ export function parseRoute(hash: string): Route {
 		return { page: "project", id: parts[1], tab: "chat", thread: parts[3] };
 	if (parts[0] === "p" && parts[1] && parts[2] === "agents")
 		return { page: "project", id: parts[1], tab: "agents", job: parts[3] };
+	if (parts[0] === "p" && parts[1] && parts[2] === "blocks" && parts[3] === "new")
+		return { page: "project", id: parts[1], tab: "blocks", newBlock: true };
 	if (parts[0] === "p" && parts[1])
 		return {
 			page: "project",
@@ -57,6 +67,7 @@ export const href = {
 	overview: (id: string) => `#/p/${encodeURIComponent(id)}/overview`,
 	performance: (id: string) => `#/p/${encodeURIComponent(id)}/performance`,
 	blocks: (id: string) => `#/p/${encodeURIComponent(id)}/blocks`,
+	newBlock: (id: string) => `#/p/${encodeURIComponent(id)}/blocks/new`,
 	code: (id: string) => `#/p/${encodeURIComponent(id)}/code`,
 	templates: (id: string) => `#/p/${encodeURIComponent(id)}/templates`,
 	drafts: (id: string) => `#/p/${encodeURIComponent(id)}/drafts`,

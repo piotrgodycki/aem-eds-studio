@@ -33,7 +33,7 @@ export const FIRST_STEPS: Record<WorkRole, FirstStep[]> = {
 			id: "draft-started",
 			title: "Build a block",
 			hint: "From a design link, in Blocks",
-			link: href.blocks,
+			link: href.newBlock,
 		},
 		{
 			id: "draft-opened",
