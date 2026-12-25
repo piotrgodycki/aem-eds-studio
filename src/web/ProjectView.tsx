@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Agents, isLive, useProjectJobs } from "./Agents.js";
 import {
@@ -41,6 +41,9 @@ import { TrackerSetting } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
 import { useWorkRole, type WorkRole } from "./workRole.js";
 
+/** Loaded when it is opened: the editor in it is several megabytes. */
+const Code = lazy(() => import("./Code.js").then((m) => ({ default: m.Code })));
+
 /** On a phone, the project's one slim bar: the menu, its name with its sections, a new thread. */
 function PhoneBar(props: {
 	project: Project;
@@ -51,6 +54,7 @@ function PhoneBar(props: {
 	onSettings?: () => void;
 }) {
 	const openMenu = useOpenMenu();
+	const onComputer = useOnComputer();
 	const [open, setOpen] = useState(false);
 	const box = useRef<HTMLDivElement>(null);
 	useOutside(box, open, () => setOpen(false));
@@ -75,7 +79,7 @@ function PhoneBar(props: {
 				</button>
 				{open && (
 					<nav className="phone-menu" aria-label="Project">
-						{SECTIONS.map((s) => (
+						{SECTIONS.filter((s) => onComputer || !s.computerOnly).map((s) => (
 							<a
 								key={s.tab}
 								href={s.link(props.project.id)}
@@ -162,7 +166,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 	const accepted = drafts?.filter((d) => d.status === "accepted") ?? [];
 
 	return (
-		<main className="page">
+		<main className={`page${tab === "code" ? " page-code" : ""}`}>
 			{/* The project's line and the screen's title stay at the top while the page scrolls. */}
 			<div className="project-top">
 				<PhoneBar
@@ -201,7 +205,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					/>
 				)}
 
-				{section && tab !== "chat" && (
+				{section && tab !== "chat" && tab !== "code" && (
 					<div className="screen-head">
 						<h2>{section.label}</h2>
 						<p className="muted">
@@ -219,6 +223,14 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 			{tab === "chat" && (
 				<ChatView key={props.thread ?? "new"} project={project} threadId={props.thread} />
 			)}
+			{tab === "code" &&
+				(onComputer ? (
+					<Suspense fallback={<p className="muted">Loading the editor…</p>}>
+						<Code project={project} />
+					</Suspense>
+				) : (
+					<p className="muted">Code opens on the computer the studio runs on.</p>
+				))}
 			{tab === "overview" && <Overview project={project} />}
 			{tab === "performance" && <Performance project={project} onSaved={setProject} />}
 			{tab === "board" && <Board projectId={project.id} />}

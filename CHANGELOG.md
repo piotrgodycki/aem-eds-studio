@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Code, a screen for developers in the Site group: the project's own files (the ones open in your editor) in a tree with what git says changed, and VS Code's editor with completions from the project's modules and custom properties, Find, and F12 to a definition. Edits are saved as you type. A file changed in another editor is read again, and a clash asks which version to keep (STUDIO-398)
+- Changes on that screen show every file that isn't committed yet next to the last commit, also what was changed outside the studio. Pick the files, say what they do, and commit them on a branch or open the pull request. Undo puts a file back to the last commit (STUDIO-398)
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ## [0.4.11] - 2026-12-23
