@@ -92,6 +92,8 @@ const TEXT_EXTENSIONS = new Set([
 	".html",
 	".css",
 	".js",
+	".mjs",
+	".cjs",
 	".ts",
 	".tsx",
 	".jsx",

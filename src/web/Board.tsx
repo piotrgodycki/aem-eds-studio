@@ -8,7 +8,7 @@ import {
 	type Draft,
 	type Job,
 } from "./api.js";
-import { changesLabel } from "./drafts.js";
+import { daysAgo, draftLine } from "./drafts.js";
 import { Icon } from "./Icon.js";
 import { href } from "./router.js";
 
@@ -30,11 +30,6 @@ const ROLES: Record<string, BoardColumn[]> = {
 	developer: ["prepared", "progress", "review"],
 	qa: ["qa"],
 	manager: ["prepared", "done"],
-};
-
-const ago = (iso: string) => {
-	const d = Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000);
-	return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 };
 
 function CardView({
@@ -78,7 +73,7 @@ function CardView({
 			</div>
 			<div className="board-meta small muted">
 				<span>
-					by <b>{card.author}</b> · {ago(card.updatedAt)}
+					by <b>{card.author}</b> · {daysAgo(card.updatedAt)}
 				</span>
 				{card.next.length > 0 && card.column !== "done" && (
 					<span>
@@ -173,19 +168,14 @@ function studioCards(projectId: string, jobs: Job[], drafts: Draft[]): StudioCar
 	}));
 	const waiting = drafts
 		.filter((d) => d.status === "open" && !busy.some((j) => j.block === d.name))
-		.map((d) => {
-			const last = d.versions.at(-1);
-			return {
-				key: `draft-${d.name}`,
-				// A draft isn't a pull request yet: it is still in progress until it's accepted.
-				column: "progress" as const,
-				title: `Draft ${d.name}`,
-				meta: [changesLabel(d), last ? ago(last.createdAt) : "", "in review"]
-					.filter(Boolean)
-					.join(" · "),
-				link: href.draft(projectId, d.name),
-			};
-		});
+		.map((d) => ({
+			key: `draft-${d.name}`,
+			// A draft isn't a pull request yet: it is still in progress until it's accepted.
+			column: "progress" as const,
+			title: `Draft ${d.name}`,
+			meta: `${draftLine(d)} · in review`,
+			link: href.draft(projectId, d.name),
+		}));
 	return [...working, ...waiting];
 }
 

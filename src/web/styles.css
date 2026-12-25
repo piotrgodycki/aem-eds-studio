@@ -543,7 +543,7 @@ option:disabled {
 	background: var(--surface);
 	color: var(--paper);
 }
-/* The version as a small square in front, so rows line up and the newest version reads at a glance. */
+/* The tick in front of an accepted draft. */
 .draft-badge {
 	flex: none;
 	display: grid;
@@ -553,10 +553,6 @@ option:disabled {
 	border-radius: 8px;
 	border: 1px solid var(--line);
 	background: var(--surface);
-	font: 12px var(--mono);
-	color: var(--paper);
-}
-.draft-badge.accepted {
 	color: var(--ok);
 	border-color: rgba(63, 196, 106, 0.5);
 }
@@ -1587,7 +1583,13 @@ button.side-label:hover {
 	margin: 2px 0 0;
 	max-width: 70ch;
 }
+/* The title with its line, and the screen's main action at the right when it has one. */
 .screen-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 10px 16px;
 	padding-bottom: 14px;
 	border-bottom: 1px solid var(--line);
 }
@@ -5122,12 +5124,7 @@ ul.tour-list {
 	display: block;
 }
 
-/* The Blocks card in Overview: what to do first, every block's numbers folded below (STUDIO-341). */
-.block-usage-note {
-	margin: 0;
-	padding: 10px 14px;
-	border-top: 1px solid var(--line);
-}
+/* The Blocks screen: why no block has a note yet, and every block's numbers folded below (STUDIO-341). */
 .block-unchecked {
 	display: flex;
 	flex-wrap: wrap;
@@ -5140,23 +5137,26 @@ ul.tour-list {
 .block-unchecked p {
 	margin: 2px 0 0;
 }
-.block-todo > li {
+/* A block's row: its note takes the room in the middle, the draft link and Analytics end the row. */
+.project-blocks .list-rows > li {
+	flex-wrap: wrap;
+	padding-block: 8px;
+}
+.block-note {
+	flex: 1 1 220px;
+}
+.block-row-end {
+	display: flex;
 	align-items: center;
-}
-.block-todo > li > .icon {
-	flex: none;
-	color: var(--muted);
-}
-.block-all {
-	border-top: 1px solid var(--line);
+	gap: 10px;
+	margin-left: auto;
 }
 .block-all > summary {
-	padding: 8px 14px;
+	padding: 8px 0;
 	cursor: pointer;
 }
 .block-table-wrap {
 	overflow-x: auto;
-	padding: 0 14px 10px;
 }
 .block-table {
 	width: 100%;
@@ -5434,6 +5434,85 @@ ul.tour-list {
 .content-after {
 	border-left: 2px solid var(--ok);
 	padding-left: 8px;
+}
+
+/* A change to project files from the chat: the files, each unfolding to its diff (STUDIO-396). */
+.files-change {
+	min-width: 0;
+}
+.files-change .content-diff,
+.files-change p {
+	margin: 0;
+}
+.files-change .files-request {
+	max-height: 160px;
+	overflow-y: auto;
+	white-space: pre-line;
+}
+.files-note {
+	white-space: pre-line;
+}
+.files-warn {
+	color: var(--warn);
+}
+.files-end {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.file-diff {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--ink);
+}
+.file-diff summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: baseline;
+	padding: 8px 10px;
+	cursor: pointer;
+}
+.file-diff summary code {
+	overflow-wrap: anywhere;
+}
+.file-counts {
+	margin-left: auto;
+}
+.count-add {
+	color: var(--ok);
+}
+.count-del {
+	color: var(--bad);
+}
+.file-diff pre {
+	max-height: 360px;
+	margin: 0;
+	padding: 6px 0;
+	overflow: auto;
+	border-top: 1px solid var(--line);
+	font: 12px / 1.55 var(--mono);
+}
+.file-diff pre span {
+	display: block;
+	width: max-content;
+	min-width: 100%;
+	padding: 0 10px;
+	white-space: pre;
+}
+.file-diff > p {
+	padding: 0 10px 8px;
+}
+.diff-add {
+	background: rgba(63, 196, 106, 0.13);
+}
+.diff-del {
+	background: rgba(255, 107, 90, 0.13);
+}
+.diff-hunk {
+	color: var(--muted);
 }
 
 /* A publish request on the work board: a developer publishes the page from the card (STUDIO-365). */

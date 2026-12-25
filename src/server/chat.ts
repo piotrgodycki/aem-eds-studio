@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { openChangeContext } from "./changes.js";
 import { issueForChat, pullForChat } from "./github.js";
 import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
 import { studioHome } from "./paths.js";
@@ -18,7 +19,9 @@ import { InputError, type WorkRole } from "./validate.js";
 export type ChatAction =
 	| { type: "block" | "refine"; name: string; design?: string; feedback?: string }
 	/** A change to a page's content in DA (eds content propose), shown before and after to accept. */
-	| { type: "content"; path: string; change: string };
+	| { type: "content"; path: string; change: string }
+	/** A change to any project files (eds change), made on a copy and shown as a diff to accept. */
+	| { type: "change"; change: string };
 
 interface ChatMessage {
 	role: "user" | "agent";
@@ -443,7 +446,8 @@ async function startTurn(
 		];
 		// The proposal under the answer just before these messages still waits for a yes.
 		const before = t.messages[first - 1];
-		const pending = before?.role === "agent" && before.action ? before.action : undefined;
+		const pending =
+			before?.role === "agent" && before.action && !before.ran ? before.action : undefined;
 		for (const m of waiting) {
 			m.queued = undefined;
 			m.pending = undefined;
@@ -462,6 +466,7 @@ async function startTurn(
 		};
 	});
 	if (!turn) return null;
+	const openChange = await openChangeContext(projectId, cwd, threadId).catch(() => []);
 
 	// The conversation so far goes in a file eds reads (--input): it can be long.
 	const input = path.join(studioHome(), "tmp", `ask-${randomUUID()}.json`);
@@ -479,7 +484,8 @@ async function startTurn(
 			JSON.stringify({
 				message: turn.message,
 				history: turn.history,
-				attachments: turn.attachments,
+				attachments: [...turn.attachments, ...openChange],
+				actions: ["change"],
 				...(turn.pending ? { pending: turn.pending } : {}),
 			}),
 		);
