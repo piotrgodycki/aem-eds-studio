@@ -521,6 +521,12 @@ export interface ElementOn {
 	variant?: string;
 }
 
+/** Something to test after a bug's fix (eds issue tests). */
+export interface TestCase {
+	kind: "scenario" | "edge";
+	text: string;
+}
+
 /** An element's computed values, as the preview's Select reads them. */
 export interface ElementStyle {
 	width: number;
@@ -842,11 +848,18 @@ export const api = {
 		b: { kind: "feature" | "bug" | "task"; title: string; body: string; filesId?: string },
 	) => call<{ label: string; url: string }>("POST", `${p(id)}/issues`, b),
 	/** A QA report on a picked element: its screenshot and values as a GitHub issue or a tracker's Bug. */
-	report: (id: string, on: ElementOn, b: PickedElement & { text: string; preview?: string }) =>
+	report: (
+		id: string,
+		on: ElementOn,
+		b: PickedElement & { text: string; tests: TestCase[]; preview?: string },
+	) =>
 		call<{ label: string; url: string }>("POST", `${elementUrl(id, on)}/report`, {
 			...b,
 			variant: on.variant,
 		}),
+	/** What to test after the fix, suggested by the agent for the problem in `text`. */
+	suggestTests: (id: string, on: ElementOn, b: PickedElement & { text: string }) =>
+		call<TestCase[]>("POST", `${elementUrl(id, on)}/tests`, { ...b, variant: on.variant }),
 	/** The agent changes a page as asked; nothing is written yet (eds content propose). */
 	proposeContent: (id: string, path: string, change: string) =>
 		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change }),

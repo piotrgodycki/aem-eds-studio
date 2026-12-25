@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- What to test, in the box of an element picked with Select. Add your own scenarios and edge cases, or press Suggest and the agent reads the block and proposes some for the problem you described. The ticked ones go into the GitHub issue, or the Bug in Jira or Azure DevOps, as a list to check after the fix. Needs aem-eds-kit 0.4.150 (STUDIO-434)
 - Select on the Blocks screen: click an element of a block to see its size, font, colours, margin and padding, as in DevTools, save its picture or report what's wrong, in the variant and on the device shown. Needs aem-eds-kit 0.4.149 (STUDIO-432)
 - The template builder is easier to use. The page's preview stays in sight and is larger, and a desktop one is laid out 1280px wide, so it no longer shows the phone layout. A block opens to its starting content and variant right under it. The block list has a search and groups blocks that share a first word. Undo and Redo (Ctrl+Z) take a change back, and a line says when everything is saved. A menu on each template renames, duplicates or deletes it (STUDIO-436)
 - Click a block on the Blocks screen to see it next to the list, in every variant at once or one of them, on desktop, tablet and mobile, with sample text and a placeholder where a picture is missing. New window opens it alone, Code opens its file. A block that needs the store, belongs to the whole page or shows nothing says why, with a link to a page that has it. Needs aem-eds-kit 0.4.148 (STUDIO-427)
@@ -38,6 +39,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
+- The studio writes a project's chats only when something in them changed (STUDIO-434)
 - In development, the web server no longer passes the page's own `api.ts` on to the studio server, which left the page blank (STUDIO-436)
 - A new template with a name that is taken no longer replaces the old one: the dialog says the name exists (STUDIO-426)
 - The desktop app builds on macOS and Windows again (STUDIO-429)

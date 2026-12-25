@@ -111,6 +111,7 @@ import {
 	jiraBody,
 	previewLink,
 	type QaReport,
+	reportTests,
 	reportText,
 	reportValues,
 } from "./qa-report.js";
@@ -1556,6 +1557,7 @@ export function createApp(
 			selector: pickedSelector(b),
 			device: v.pickedElement({ selector: "x", device: b.device })?.device ?? "the preview",
 			text: reportText(b.text),
+			tests: reportTests(b.tests),
 			values: reportValues(b.style),
 			preview: previewLink(b.preview),
 		};
@@ -1577,6 +1579,32 @@ export function createApp(
 		const image = await saveQaFile(repo, `qa/${name}/${stamp}.png`, png);
 		const issue = await openIssue(repo, issueTitle(report), issueBody(report, image));
 		return c.json({ label: `Issue #${issue.number}`, url: issue.url });
+	});
+
+	// What to test after the fix (eds issue tests, read-only), for the person to pick from.
+	app.post("/api/projects/:id/:kind{drafts|blocks}/:name/tests", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const { name, variant } = elementOn(c.req.param("kind"), c.req.param("name"), b);
+		const problem = reportText(b.text);
+		const element = pickedSelector(b);
+		const device = v.pickedElement({ selector: element, device: b.device })?.device;
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: [
+				...["issue", "tests", "--block", name],
+				`--problem=${variant ? `${problem} (variant: ${variant})` : problem}`,
+				`--element=${element}`,
+				`--device=${device}`,
+				...modelArgs(p, {}),
+			],
+		});
+		const done = await waitForJob(job.id);
+		const found = done.events.find((e) => e.type === "test-cases");
+		if (!found) return c.json({ error: jobError(done) }, 500);
+		return c.json(reportTests(found.cases));
 	});
 
 	app.post("/api/projects/:id/drafts/:name/accept", async (c) => {

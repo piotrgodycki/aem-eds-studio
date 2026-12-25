@@ -18,12 +18,25 @@ const VALUES: Array<[key: string, label: string]> = [
 	["radius", "Radius"],
 ];
 
+/** Something to test after the fix, picked by the reporter. */
+interface TestCase {
+	kind: "scenario" | "edge";
+	text: string;
+}
+
+/** The report's lists of what to test, in the order the issue shows them. */
+const TEST_LISTS: Array<[kind: TestCase["kind"], title: string]> = [
+	["scenario", "Test scenarios"],
+	["edge", "Edge cases"],
+];
+
 export interface QaReport {
 	block: string;
 	selector: string;
 	device: string;
 	/** What's wrong, in the reporter's words. */
 	text: string;
+	tests: TestCase[];
 	values: Record<string, string>;
 	/** The draft's aem.page preview, when it has one. */
 	preview?: string;
@@ -81,6 +94,23 @@ export function reportText(v: unknown): string {
 	return text;
 }
 
+/** What to test, each on one line. Anything that isn't a case is left out. */
+export function reportTests(v: unknown): TestCase[] {
+	if (!Array.isArray(v)) return [];
+	return v.slice(0, 30).flatMap((raw) => {
+		const { kind, text } = (raw ?? {}) as Record<string, unknown>;
+		const line = typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+		return line ? [{ kind: kind === "edge" ? "edge" : "scenario", text: line }] : [];
+	});
+}
+
+/** The lists that have something in them, as a title and its lines. */
+const testLists = (r: QaReport) =>
+	TEST_LISTS.map(([kind, title]) => ({
+		title,
+		lines: r.tests.filter((t) => t.kind === kind).map((t) => t.text),
+	})).filter((list) => list.lines.length);
+
 export function issueTitle(r: QaReport): string {
 	const element = cell(r.selector.split(" > ").at(-1), 40);
 	return `QA: ${r.block} ${element} on ${cell(r.device, 40)}: ${cell(r.text, 70)}`;
@@ -96,6 +126,11 @@ export function issueBody(r: QaReport, screenshot: string): string {
 		`**Block:** \`${cell(r.block)}\` · **Element:** \`${selectorText(r.selector)}\` · **Device:** ${cell(r.device)}`,
 		...(r.preview ? [`**Draft:** ${r.preview}`] : []),
 		"",
+		...testLists(r).flatMap((list) => [
+			`### ${list.title}`,
+			...list.lines.map((line) => `- [ ] ${line}`),
+			"",
+		]),
 		...(rows.length ? ["| | Value |", "|---|---|", ...rows, ""] : []),
 		`![${cell(r.selector.split(" > ").at(-1), 40)} in ${cell(r.block)}](${screenshot})`,
 		"",
@@ -116,6 +151,11 @@ export function jiraBody(r: QaReport): string {
 		`*Block:* {{${jira(cell(r.block))}}} *Element:* {{${jira(selectorText(r.selector))}}} *Device:* ${jira(cell(r.device))}`,
 		...(r.preview ? [`*Draft:* ${r.preview}`] : []),
 		"",
+		...testLists(r).flatMap((list) => [
+			`h3. ${list.title}`,
+			...list.lines.map((line) => `* ${jira(line)}`),
+			"",
+		]),
 		...(rows.length ? ["||Value||Setting||", ...rows, ""] : []),
 		"_Reported from aem-eds-studio's review (Select). The screenshot is attached._",
 	].join("\n");
@@ -135,6 +175,10 @@ export function htmlBody(r: QaReport): string {
 		r.preview
 			? `<p><b>Draft:</b> <a href="${escapeHtml(r.preview)}">${escapeHtml(r.preview)}</a></p>`
 			: "",
+		...testLists(r).map(
+			(list) =>
+				`<h3>${list.title}</h3><ul>${list.lines.map((line) => `<li>☐ ${escapeHtml(line)}</li>`).join("")}</ul>`,
+		),
 		rows ? `<table>${rows}</table>` : "",
 		"<p><i>Reported from aem-eds-studio's review (Select).</i></p>",
 	].join("");
