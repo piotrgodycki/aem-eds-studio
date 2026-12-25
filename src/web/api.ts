@@ -732,6 +732,9 @@ export const api = {
 	templates: (id: string) => call<TemplateSpec[]>("GET", `${p(id)}/templates`),
 	saveTemplate: (id: string, spec: TemplateSpec) =>
 		call<TemplateSpec>("PUT", `${p(id)}/templates/${encodeURIComponent(spec.name)}`, spec),
+	/** The address of a template's picture. `visit` keeps the page from showing the one it loaded before a change. */
+	templatePicture: (id: string, name: string, visit: number) =>
+		`${p(id)}/templates/${encodeURIComponent(name)}/picture?visit=${visit}`,
 	templatePreview: (id: string, name: string) =>
 		call<{ jobId: string; url: string }>(
 			"POST",

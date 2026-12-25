@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { TemplateSpec } from "./validate.js";
 
@@ -30,6 +30,46 @@ export async function listTemplates(projectPath: string): Promise<TemplateSpec[]
 export async function saveTemplate(projectPath: string, spec: TemplateSpec): Promise<void> {
 	await mkdir(dir(projectPath), { recursive: true });
 	await writeFile(specFile(projectPath, spec.name), `${JSON.stringify(spec, null, 2)}\n`);
+}
+
+const pictureFile = (projectPath: string, name: string) =>
+	path.join(dir(projectPath), `${name}.png`);
+
+const changedAt = (file: string) =>
+	stat(file).then(
+		(s) => s.mtimeMs,
+		() => 0,
+	);
+
+/**
+ * The picture of a template's page. `take` runs `eds template shot`, which saves
+ * it next to the spec, only when the spec or one of its blocks changed since the
+ * last one. Null when there is no such template or it has no blocks yet.
+ */
+export async function templatePicture(
+	projectPath: string,
+	name: string,
+	take: (spec: string) => Promise<void>,
+): Promise<Buffer | null> {
+	const spec = (await listTemplates(projectPath)).find((t) => t.name === name);
+	const blocks = [...new Set(spec?.sections.flatMap((s) => s.blocks.map((b) => b.name)))];
+	if (!blocks.length) return null;
+	const picture = pictureFile(projectPath, name);
+	const sources = [
+		specFile(projectPath, name),
+		...blocks.flatMap((b) => [
+			path.join(projectPath, "blocks", b, `${b}.js`),
+			path.join(projectPath, "blocks", b, `${b}.css`),
+		]),
+	];
+	const newest = Math.max(...(await Promise.all(sources.map(changedAt))));
+	if ((await changedAt(picture)) < newest) {
+		const started = new Date();
+		await take(specFile(projectPath, name));
+		// Dated from the start, so a change made while it was taken makes it old.
+		await utimes(picture, started, started);
+	}
+	return readFile(picture);
 }
 
 /** A block's fields from its UE model, in order, for the builder's starting content. */
