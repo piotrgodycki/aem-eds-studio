@@ -39,10 +39,6 @@ export function StudioLogs() {
 		.join("\n");
 	return (
 		<div className="stack">
-			<p className="muted small">
-				What the studio did since it started, and what went wrong: agent runs, GitHub, updates,
-				errors. Tokens are masked. Older lines are in the log files.
-			</p>
 			<div className="row logs-bar">
 				<select
 					aria-label="Which lines"

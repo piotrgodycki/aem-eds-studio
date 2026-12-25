@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { api, type Project, type TokenStatus, type Tracker } from "./api.js";
+import { api, type Project, type TokenStatus } from "./api.js";
+import type { TrackerDraft } from "./projectDraft.js";
+import { Row } from "./SettingsShell.js";
 
 const NAMES = { github: "GitHub", jira: "Jira", ado: "Azure DevOps" } as const;
 
@@ -36,58 +38,30 @@ export function useProject(id: string): Project | null {
 	return project;
 }
 
-type Kind = "github" | Tracker["kind"];
-
-/** Project settings: Jira or Azure DevOps for QA reports and ticket links, with its token. */
-export function TrackerSetting(props: { project: Project; onSaved: (p: Project) => void }) {
-	const t = props.project.tracker;
-	const [kind, setKind] = useState<Kind>(t?.kind ?? "github");
-	const [site, setSite] = useState(t?.kind === "jira" ? t.site : "");
-	const [email, setEmail] = useState(t?.kind === "jira" ? t.email : "");
-	const [org, setOrg] = useState(t?.kind === "ado" ? t.org : "");
-	const [adoProject, setAdoProject] = useState(t?.kind === "ado" ? t.project : "");
-	const [token, setToken] = useState("");
+/**
+ * Project settings: Jira or Azure DevOps for QA reports and ticket links, with
+ * its token. The values are saved with the rest by Save changes. `tokenCheck`
+ * changes when a token was saved, so its state is read again.
+ */
+export function TrackerRows(props: {
+	projectId: string;
+	value: TrackerDraft;
+	onChange: (t: TrackerDraft) => void;
+	tokenCheck: number;
+}) {
+	const { value: t, tokenCheck } = props;
+	const set = (patch: Partial<TrackerDraft>) => props.onChange({ ...t, ...patch });
 	const [status, setStatus] = useState<TokenStatus | null>(null);
-	const [note, setNote] = useState("");
-	const [error, setError] = useState("");
 	useEffect(() => {
-		api.trackerToken(props.project.id).then(setStatus, () => setStatus(null));
-	}, [props.project.id]);
-
-	const save = async () => {
-		setError("");
-		setNote("");
-		try {
-			const tracker: Tracker | null =
-				kind === "jira"
-					? { kind, site, email }
-					: kind === "ado"
-						? { kind, org, project: adoProject }
-						: null;
-			props.onSaved(await api.setTracker(props.project.id, tracker));
-			if (tracker && token) {
-				setStatus(await api.saveTrackerToken(props.project.id, token));
-				setToken("");
-			}
-			setNote("Saved.");
-		} catch (e) {
-			setError((e as Error).message);
-		}
-	};
+		void tokenCheck;
+		api.trackerToken(props.projectId).then(setStatus, () => setStatus(null));
+	}, [props.projectId, tokenCheck]);
 
 	return (
-		<section className="settings-section">
-			<h3>Tracker</h3>
-			<p className="muted small">
-				Where QA reports from review go, and where a draft's ticket links to. Jira uses the ticket
-				key above as its project.
-			</p>
-			<form
-				className="tracker-setting"
-				onSubmit={(e) => {
-					e.preventDefault();
-					void save();
-				}}
+		<>
+			<Row
+				label="Tracker"
+				hint="Where QA reports from review go, and where a draft's ticket links to. Jira uses the ticket key as its project."
 			>
 				<fieldset className="seg">
 					<legend className="sr-only">Tracker</legend>
@@ -95,77 +69,78 @@ export function TrackerSetting(props: { project: Project; onSaved: (p: Project) 
 						<button
 							key={k}
 							type="button"
-							className={kind === k ? "on" : ""}
-							aria-pressed={kind === k}
-							onClick={() => setKind(k)}
+							className={t.kind === k ? "on" : ""}
+							aria-pressed={t.kind === k}
+							onClick={() => set({ kind: k })}
 						>
 							{k === "github" ? "GitHub Issues" : NAMES[k]}
 						</button>
 					))}
 				</fieldset>
-				{kind === "jira" && (
-					<>
-						<input
-							className="mono"
-							aria-label="Jira site"
-							placeholder="https://acme.atlassian.net"
-							value={site}
-							onChange={(e) => setSite(e.target.value.trim())}
-						/>
-						<input
-							aria-label="Email of the token's account"
-							placeholder="Email of the token's account"
-							value={email}
-							onChange={(e) => setEmail(e.target.value.trim())}
-						/>
-					</>
-				)}
-				{kind === "ado" && (
-					<>
-						<input
-							className="mono"
-							aria-label="Azure DevOps organization"
-							placeholder="https://dev.azure.com/acme"
-							value={org}
-							onChange={(e) => setOrg(e.target.value.trim())}
-						/>
-						<input
-							aria-label="Azure DevOps project"
-							placeholder="Project"
-							value={adoProject}
-							onChange={(e) => setAdoProject(e.target.value)}
-						/>
-					</>
-				)}
-				{kind !== "github" && status?.canSave && (
-					<input
-						type="password"
-						autoComplete="off"
-						aria-label="API token"
-						placeholder={
-							status.saved
-								? "Token saved in the keychain. Paste a new one to replace it"
-								: kind === "jira"
-									? "API token (id.atlassian.com, Security)"
-									: "Personal access token with Work Items read and write"
-						}
-						value={token}
-						onChange={(e) => setToken(e.target.value.trim())}
-					/>
-				)}
-				<div className="row">
-					<button type="submit" className="btn btn-outline btn-sm">
-						Save
-					</button>
-					{kind !== "github" && status && !status.canSave && (
-						<span className="muted small">
-							{status.env ? "Using EDS_TRACKER_TOKEN." : "Set EDS_TRACKER_TOKEN for the token."}
-						</span>
+			</Row>
+			{t.kind !== "github" && (
+				<Row
+					label={`${NAMES[t.kind]} account`}
+					stacked
+					hint={
+						status && !status.canSave
+							? status.env
+								? "The token comes from EDS_TRACKER_TOKEN."
+								: "Set EDS_TRACKER_TOKEN for the token."
+							: "The token is kept in the keychain."
+					}
+				>
+					{t.kind === "jira" ? (
+						<>
+							<input
+								className="mono"
+								aria-label="Jira site"
+								placeholder="https://acme.atlassian.net"
+								value={t.site}
+								onChange={(e) => set({ site: e.target.value.trim() })}
+							/>
+							<input
+								aria-label="Email of the token's account"
+								placeholder="Email of the token's account"
+								value={t.email}
+								onChange={(e) => set({ email: e.target.value.trim() })}
+							/>
+						</>
+					) : (
+						<>
+							<input
+								className="mono"
+								aria-label="Azure DevOps organization"
+								placeholder="https://dev.azure.com/acme"
+								value={t.org}
+								onChange={(e) => set({ org: e.target.value.trim() })}
+							/>
+							<input
+								aria-label="Azure DevOps project"
+								placeholder="Project"
+								value={t.project}
+								onChange={(e) => set({ project: e.target.value })}
+							/>
+						</>
 					)}
-				</div>
-			</form>
-			{note && !error && <p className="muted small">{note}</p>}
-			{error && <p className="error small">{error}</p>}
-		</section>
+					{status?.canSave && (
+						<input
+							type="password"
+							autoComplete="off"
+							aria-label="API token"
+							placeholder={
+								status.saved
+									? "Token saved in the keychain. Paste a new one to replace it"
+									: t.kind === "jira"
+										? "API token (id.atlassian.com, Security)"
+										: "Personal access token with Work Items read and write"
+							}
+							value={t.token}
+							onChange={(e) => set({ token: e.target.value.trim() })}
+						/>
+					)}
+				</Row>
+			)}
+		</>
 	);
 }

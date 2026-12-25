@@ -184,7 +184,7 @@ export function App() {
 									icon="settings"
 									title={setupIssues ? `Settings: ${setupIssues} to set up` : "Settings"}
 									dot={setupIssues > 0}
-									onClick={() => setSettingsOpen(setupIssues ? "setup" : "settings")}
+									onClick={() => setSettingsOpen(setupIssues ? "setup" : "general")}
 								/>
 								<FootButton
 									icon="help"

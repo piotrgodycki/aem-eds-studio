@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import type { Project } from "../src/web/api.js";
+import { changedParts, contentOf, draftOf, rebase, trackerOf } from "../src/web/projectDraft.js";
+
+const project: Project = {
+	id: "p1",
+	name: "site",
+	path: "/tmp/site",
+	source: { type: "local" },
+};
+
+describe("the Project settings draft", () => {
+	it("starts with nothing to save", () => {
+		const base = draftOf(project, null);
+		expect(changedParts(base, base)).toEqual([]);
+	});
+
+	it("takes the content link found in the repository as the saved one", () => {
+		const link = { source: "ue" as const, url: "https://experience.adobe.com/x" };
+		const base = draftOf(project, { link, saved: false, detected: "ue" });
+		expect(base.content).toEqual(link);
+	});
+
+	it("names each part that changed", () => {
+		const base = draftOf(project, null);
+		const draft = {
+			...base,
+			ticketKey: "STUDIO",
+			agent: { agent: "claude" as const, model: "opus" },
+		};
+		expect(changedParts(draft, base)).toEqual(["agent", "ticketKey"]);
+	});
+
+	it("doesn't count a Jira address typed and then left for GitHub Issues", () => {
+		const base = draftOf(project, null);
+		const draft = { ...base, tracker: { ...base.tracker, site: "https://acme.atlassian.net" } };
+		expect(changedParts(draft, base)).toEqual([]);
+		expect(trackerOf({ ...draft.tracker, kind: "jira" })).toEqual({
+			kind: "jira",
+			site: "https://acme.atlassian.net",
+			email: "",
+		});
+	});
+
+	it("counts a new tracker token as a change", () => {
+		const saved = {
+			...project,
+			tracker: { kind: "ado" as const, org: "https://dev.azure.com/acme", project: "Site" },
+		};
+		const base = draftOf(saved, null);
+		const draft = { ...base, tracker: { ...base.tracker, token: "secret" } };
+		expect(changedParts(draft, base)).toEqual(["tracker"]);
+	});
+
+	it("doesn't count the editor picked while the link is empty", () => {
+		const base = draftOf(project, null);
+		const draft = { ...base, content: { source: "ue" as const, url: " " } };
+		expect(contentOf(draft.content)).toBeNull();
+		expect(changedParts(draft, base)).toEqual([]);
+	});
+
+	it("keeps what is being edited when the saved settings change", () => {
+		const base = draftOf(project, null);
+		const draft = { ...base, ticketKey: "STUDIO" };
+		const next = draftOf({ ...project, model: { agent: "claude" } }, null);
+		const merged = rebase(draft, next, new Set(["ticketKey"]));
+		expect(merged.ticketKey).toBe("STUDIO");
+		expect(merged.agent).toEqual({ agent: "claude" });
+	});
+});

@@ -1,0 +1,83 @@
+import type { ContentInfo, ContentLink, ModelChoice, Project, Tracker } from "./api.js";
+
+/** The tracker as Project settings edits it: every field kept while the kind is switched. */
+export interface TrackerDraft {
+	kind: "github" | Tracker["kind"];
+	site: string;
+	email: string;
+	org: string;
+	project: string;
+	/** A new API token to save; never read back. */
+	token: string;
+}
+
+/** What Project settings saves with one Save changes. */
+export interface ProjectDraft {
+	agent: ModelChoice;
+	ticketKey: string;
+	tracker: TrackerDraft;
+	content: ContentLink;
+}
+
+export type DraftPart = keyof ProjectDraft;
+
+const PARTS: DraftPart[] = ["agent", "ticketKey", "tracker", "content"];
+
+/** The project's saved settings as a draft. The content link is the saved one, else the one found. */
+export function draftOf(project: Project, content: ContentInfo | null): ProjectDraft {
+	const t = project.tracker;
+	return {
+		agent: project.model ?? {},
+		ticketKey: project.ticketKey ?? "",
+		tracker: {
+			kind: t?.kind ?? "github",
+			site: t?.kind === "jira" ? t.site : "",
+			email: t?.kind === "jira" ? t.email : "",
+			org: t?.kind === "ado" ? t.org : "",
+			project: t?.kind === "ado" ? t.project : "",
+			token: "",
+		},
+		content: content?.link ?? { source: content?.detected === "ue" ? "ue" : "da", url: "" },
+	};
+}
+
+/** The tracker a draft stands for: none when the team uses GitHub Issues. */
+export function trackerOf(d: TrackerDraft): Tracker | null {
+	if (d.kind === "jira") return { kind: "jira", site: d.site, email: d.email };
+	if (d.kind === "ado") return { kind: "ado", org: d.org, project: d.project };
+	return null;
+}
+
+/** The content link a draft stands for: none while the address is empty. */
+export function contentOf(d: ContentLink): ContentLink | null {
+	const url = d.url.trim();
+	return url ? { source: d.source, url } : null;
+}
+
+/** What saving a part would send, so fields that don't count (another tracker's address) never read as a change. */
+function saved(d: ProjectDraft, part: DraftPart): unknown {
+	if (part === "tracker")
+		return [trackerOf(d.tracker), d.tracker.kind === "github" ? "" : d.tracker.token];
+	if (part === "content") return contentOf(d.content);
+	if (part === "agent") return [d.agent.agent ?? "", d.agent.model ?? ""];
+	return d.ticketKey;
+}
+
+/** The parts of the draft that differ from what is saved. */
+export function changedParts(draft: ProjectDraft, base: ProjectDraft): DraftPart[] {
+	return PARTS.filter((p) => JSON.stringify(saved(draft, p)) !== JSON.stringify(saved(base, p)));
+}
+
+/**
+ * The draft after the saved settings changed under it (a save, or the content
+ * link arriving): the parts the person is editing stay, the rest follow.
+ */
+export function rebase(
+	draft: ProjectDraft,
+	base: ProjectDraft,
+	editing: ReadonlySet<DraftPart>,
+): ProjectDraft {
+	const next = { ...base };
+	for (const p of PARTS) if (editing.has(p)) Object.assign(next, { [p]: draft[p] });
+	return next;
+}
