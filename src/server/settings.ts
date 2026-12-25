@@ -11,6 +11,13 @@ import { previewPort } from "./validate.js";
 export interface Settings {
 	/** The first-run tutorial was finished or skipped. */
 	tutorialDone?: boolean;
+	/**
+	 * What the studio remembers about the person at the computer: the role, the roles
+	 * whose tour was shown and the first steps done.
+	 */
+	workRole?: WorkRole;
+	toursSeen?: WorkRole[];
+	firstSteps?: string[];
 	/** The side menu folded to icons. */
 	sidebarCollapsed?: boolean;
 	/** The switches in Settings: each is on unless turned off. */
@@ -22,6 +29,18 @@ export interface Settings {
 	previewPort?: number;
 	/** Where the desktop app shows the agents palette on the desktop, or off. */
 	desktopPalette?: PaletteCorner;
+}
+
+const WORK_ROLES = ["manager", "qa", "developer", "content"] as const;
+type WorkRole = (typeof WORK_ROLES)[number];
+const isRole = (v: unknown): v is WorkRole => WORK_ROLES.some((r) => r === v);
+/** A first step's id, as the page names them: lower case words joined by hyphens. */
+const isStep = (v: unknown): v is string => typeof v === "string" && /^[a-z-]{1,40}$/.test(v);
+
+/** The valid, distinct values of a list from the page; undefined when it sent no list. */
+function listOf<T>(value: unknown, valid: (v: unknown) => v is T): T[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	return [...new Set(value.filter(valid))].slice(0, 50);
 }
 
 const PALETTE_CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left", "off"] as const;
@@ -51,6 +70,9 @@ export async function updateSettings(patch: unknown): Promise<Settings> {
 	const next = { ...(await readSettings()) };
 	const p = (patch && typeof patch === "object" ? patch : {}) as Record<string, unknown>;
 	for (const key of FLAGS) if (typeof p[key] === "boolean") next[key] = p[key];
+	if (isRole(p.workRole)) next.workRole = p.workRole;
+	next.toursSeen = listOf(p.toursSeen, isRole) ?? next.toursSeen;
+	next.firstSteps = listOf(p.firstSteps, isStep) ?? next.firstSteps;
 	const corner = PALETTE_CORNERS.find((c) => c === p.desktopPalette);
 	if (corner) next.desktopPalette = corner;
 	if ("previewPort" in p) {

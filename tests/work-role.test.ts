@@ -5,7 +5,8 @@ import { HOME_LEAD, SECTION_GROUPS, SECTIONS } from "../src/web/sections.js";
 import { ROLES } from "../src/web/workRole.js";
 
 describe("roles", () => {
-	it("opens a project on Home, whatever the role", () => {
+	it("opens a project on its chat, with the role's Home next to it", () => {
+		expect(parseRoute(href.project("abc"))).toEqual({ page: "project", id: "abc", tab: "chat" });
 		expect(parseRoute(href.home("abc"))).toEqual({ page: "project", id: "abc", tab: "home" });
 	});
 
@@ -27,9 +28,9 @@ describe("roles", () => {
 });
 
 describe("the project's screens", () => {
-	it("starts with Home and the chat, then Work, Site and Studio", () => {
+	it("starts with the chat and Home, then Work, Site and Studio", () => {
 		expect(SECTION_GROUPS.map((g) => g.label)).toEqual([undefined, "Work", "Site", "Studio"]);
-		expect(SECTIONS.slice(0, 2).map((s) => s.tab)).toEqual(["home", "chat"]);
+		expect(SECTIONS.slice(0, 2).map((s) => s.tab)).toEqual(["chat", "home"]);
 	});
 
 	it("routes to every screen, each listed once", () => {

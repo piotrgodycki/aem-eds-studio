@@ -74,7 +74,7 @@ export const href = {
 	agents: (id: string, job?: string) =>
 		`#/p/${encodeURIComponent(id)}/agents${job ? `/${encodeURIComponent(job)}` : ""}`,
 	board: (id: string) => `#/p/${encodeURIComponent(id)}/board`,
-	/** Where a project opens: the screen of the role picked on this device. */
+	/** The screen of the role picked on this device. A project opens on its chat, `project`. */
 	home: (id: string) => `#/p/${encodeURIComponent(id)}/home`,
 	draft: (id: string, name: string) =>
 		`#/p/${encodeURIComponent(id)}/d/${encodeURIComponent(name)}`,
