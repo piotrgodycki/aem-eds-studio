@@ -82,6 +82,17 @@ async function detect(
 	return { kind: "other", mount };
 }
 
+/** The AEM author of a site edited in the Universal Editor, when it is known. Null for any other site. */
+export async function aemSite(
+	root: string,
+	saved: ContentLink | undefined,
+): Promise<{ author: string | null } | null> {
+	const { kind, mount } = await detect(root);
+	if ((saved?.source ?? kind) !== "ue") return null;
+	const author = /author-[a-z0-9-]+\.adobeaemcloud\.com/i;
+	return { author: saved?.url.match(author)?.[0] ?? mount?.match(author)?.[0] ?? null };
+}
+
 /** The DA editor for a site: from its content.da.live mountpoint, else from its GitHub repository. */
 function daLink(mount: string | null, repo: string | null): string | null {
 	const m = mount?.match(/content\.da\.live\/([\w.-]+)\/([\w.-]+)/);

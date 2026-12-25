@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { AemAccounts } from "./AemAccount.js";
 import { api, type ContentProposal, type Project } from "./api.js";
 import { Icon } from "./Icon.js";
 
 /**
  * A page change the chat's agent proposes, for a content author: "Show the
  * change" has the agent make it (nothing is written yet), the sections that
- * differ show before and after, Accept writes the page to DA and previews it,
- * and Publish puts it live. Each step waits for the person. When the person's
+ * differ show before and after, Accept writes the page to DA or AEM and previews it,
+ * and Publish puts it live. A page in AEM asks for the Adobe sign-in first. Each step waits for the person. When the person's
  * AEM role doesn't allow publishing, the card asks a developer instead.
  */
 export function ContentChange(props: {
@@ -28,14 +29,17 @@ export function ContentChange(props: {
 	const [asked, setAsked] = useState<{ number: number; url: string } | null>(null);
 	const [discarded, setDiscarded] = useState(false);
 	const [error, setError] = useState("");
+	const [signIn, setSignIn] = useState(false);
 	const run = async (what: typeof step, fn: () => Promise<void>) => {
 		setStep(what);
 		setError("");
+		setSignIn(false);
 		try {
 			await fn();
 		} catch (e) {
 			setError((e as Error).message);
 			if ((e as { refused?: boolean }).refused) setRefused(true);
+			setSignIn(!!(e as { signIn?: boolean }).signIn);
 		} finally {
 			setStep("");
 		}
@@ -93,6 +97,11 @@ export function ContentChange(props: {
 							</p>
 						</div>
 					))}
+					{proposal.editor && (
+						<a href={proposal.editor} target="_blank" rel="noreferrer" className="small">
+							Open {path} in the Universal Editor ↗
+						</a>
+					)}
 					{preview === undefined ? (
 						<div className="row">
 							<button
@@ -125,7 +134,9 @@ export function ContentChange(props: {
 								</a>
 							) : (
 								<span className="muted small">
-									Saved in DA. The preview didn't run, so preview it in DA.
+									{proposal.editor === undefined
+										? "Saved in DA. The preview didn't run, so preview it in DA."
+										: "Saved in AEM. The preview didn't run."}
 								</span>
 							)}
 							{live ? (
@@ -169,7 +180,8 @@ export function ContentChange(props: {
 				</div>
 			)}
 			{discarded && <p className="muted small">Discarded. The page stays as it was.</p>}
-			{error && <p className="error small">{error}</p>}
+			{error && <p className={signIn ? "small" : "error small"}>{error}</p>}
+			{signIn && <AemAccounts />}
 		</div>
 	);
 }

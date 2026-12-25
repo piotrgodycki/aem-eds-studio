@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { FirstSteps } from "./FirstSteps.js";
+import { FirstStepsList } from "./FirstStepsList.js";
 import { Icon } from "./Icon.js";
 import { startTour } from "./roleTours.js";
 import { href } from "./router.js";
@@ -62,7 +62,7 @@ export function HelpDialog(props: {
 				{props.projectId && role && (
 					<>
 						<h3>Your first steps</h3>
-						<FirstSteps role={role} projectId={props.projectId} onOpen={props.onClose} />
+						<FirstStepsList role={role} projectId={props.projectId} onOpen={props.onClose} />
 					</>
 				)}
 				<button type="button" className="btn btn-ghost dialog-close" onClick={props.onClose}>

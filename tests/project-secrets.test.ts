@@ -107,6 +107,9 @@ describe("a page change from the chat", () => {
 	});
 
 	it("takes only a changed page eds kept in tmp/eds-cli/content/", () => {
+		expect(contentFile("tmp/eds-cli/content/index-1700000000.json")).toBe(
+			"tmp/eds-cli/content/index-1700000000.json",
+		);
 		expect(contentFile("tmp/eds-cli/content/index-1700000000.html")).toBe(
 			"tmp/eds-cli/content/index-1700000000.html",
 		);
