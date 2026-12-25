@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AemAccount } from "./AemAccount.js";
+import { AemAccounts } from "./AemAccount.js";
 import {
 	api,
 	type Device,
@@ -472,7 +472,7 @@ export function SettingsDialog(props: {
 							))}
 					</Group>
 					<Group title="Adobe Experience Manager">
-						<AemAccount />
+						<AemAccounts />
 					</Group>
 					<Group title="Figma">
 						<FigmaToken />

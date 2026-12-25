@@ -3,43 +3,56 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aemConnection, connectAem, disconnectAem } from "../src/server/aem-connection.js";
+import { aemConnections, connectAem, disconnectAem } from "../src/server/aem-connection.js";
 import { cancelAuth } from "../src/server/agent-auth.js";
 
 const bin = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "bin");
+const signIn = async (agent: string) => (await aemConnections()).find((c) => c.agent === agent);
 
-// The sign-in runs in the terminal `script` makes, which Windows doesn't have.
+// Claude Code's sign-in runs in the terminal `script` makes, which Windows doesn't have.
 describe.skipIf(process.platform === "win32")("the AEM sign-in", () => {
 	let dir: string;
 	beforeEach(async () => {
 		dir = await mkdtemp(path.join(tmpdir(), "aem-"));
 		vi.stubEnv("PATH", `${bin}${path.delimiter}${process.env.PATH}`);
-		vi.stubEnv("FAKE_CLAUDE", path.join(dir, "state"));
+		vi.stubEnv("FAKE_AGENTS", dir);
 	});
 	afterEach(async () => {
-		cancelAuth("aem");
+		cancelAuth("aem-claude");
+		cancelAuth("aem-codex");
 		vi.unstubAllEnvs();
 		await rm(dir, { recursive: true, force: true });
 	});
 
-	it("adds the connection, signs in without a terminal of the person's, and signs out", async () => {
-		expect((await aemConnection()).status).toBe("signed-out");
-		expect((await connectAem()).status).toBe("waiting");
+	it.each(["claude", "codex"])("signs %s in and out, each on its own", async (agent) => {
+		expect((await signIn(agent))?.status).toBe("signed-out");
+		await connectAem(agent);
 		await vi.waitFor(async () =>
-			expect((await aemConnection()).url).toBe("https://ims.example.com/authorize?a=1"),
+			expect(await signIn(agent)).toMatchObject({
+				status: "waiting",
+				url: "https://ims.example.com/authorize?a=1",
+			}),
 		);
-		await vi.waitFor(async () => expect((await aemConnection()).status).toBe("signed-in"), 5000);
-		expect((await disconnectAem()).status).toBe("signed-out");
+		await vi.waitFor(async () => expect((await signIn(agent))?.status).toBe("signed-in"), 5000);
+		const other = agent === "claude" ? "codex" : "claude";
+		expect((await signIn(other))?.status).toBe("signed-out");
+		await disconnectAem(agent);
+		expect((await signIn(agent))?.status).toBe("signed-out");
+		// The connection stays, so signing in again is the login alone.
+		await connectAem(agent);
+		await vi.waitFor(async () => expect((await signIn(agent))?.status).toBe("signed-in"), 5000);
 	});
 
 	it("cancels a sign-in that waits", async () => {
-		await connectAem();
-		expect(await disconnectAem()).toEqual({ status: "signed-out" });
+		await connectAem("claude");
+		await disconnectAem("claude");
+		expect((await signIn("claude"))?.status).toBe("signed-out");
 	});
 
-	it("says what is missing when it can't run", async () => {
-		expect((await aemConnection("win32")).status).toBe("unavailable");
+	it("lists no agent when none can sign in, and knows only its own", async () => {
+		expect(await aemConnections("win32")).toEqual([]);
 		vi.stubEnv("PATH", dir);
-		expect((await aemConnection()).reason).toMatch(/Claude Code/);
+		expect(await aemConnections()).toEqual([]);
+		await expect(connectAem("ollama")).rejects.toThrow("Unknown agent.");
 	});
 });
