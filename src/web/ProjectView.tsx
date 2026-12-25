@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Agents, isLive, useProjectJobs } from "./Agents.js";
 import {
 	api,
@@ -16,7 +15,7 @@ import { BlockAnalytics } from "./BlockAnalytics.js";
 import { Board } from "./Board.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
-import { ContentSetting, EditContent, useContent } from "./ContentLink.js";
+import { EditContent, useContent } from "./ContentLink.js";
 import { changeCount, changesLabel } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
 import { HistoryDialog } from "./HistoryDialog.js";
@@ -27,9 +26,8 @@ import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
 import { Overview } from "./Overview.js";
 import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
-import { ProjectTokenSetting } from "./ProjectToken.js";
+import { ProjectSettings } from "./ProjectSettings.js";
 import { useOpenMenu } from "./phone.js";
-import { RepoCheckSetting } from "./RepoCheck.js";
 import { RoleDialog } from "./RoleDialog.js";
 import { RoleTour } from "./RoleTour.js";
 import { startTour } from "./roleTours.js";
@@ -38,7 +36,6 @@ import { providerOf, SourcePicker } from "./SourcePicker.js";
 import { HOME_LEAD, SECTIONS } from "./sections.js";
 import { Templates } from "./Templates.js";
 import { TicketField, usesTickets } from "./TicketField.js";
-import { TrackerSetting } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
 import { useWorkRole, type WorkRole } from "./workRole.js";
 
@@ -676,166 +673,5 @@ export function NewDraft(props: {
 			</div>
 			{error && <p className="error">{error}</p>}
 		</form>
-	);
-}
-
-/** The team's ticket key: with one, drafts start on feature/<KEY>-<n> or bug/<KEY>-<n>. */
-function TicketKeySetting(props: { project: Project; onSaved: (p: Project) => void }) {
-	const [key, setKey] = useState(props.project.ticketKey ?? "");
-	const [error, setError] = useState("");
-	const changed = key !== (props.project.ticketKey ?? "");
-	return (
-		<section className="settings-section">
-			<h3>Ticket branches</h3>
-			<p className="muted small">
-				Your tickets' key, e.g. STUDIO: each draft then asks for its ticket and goes on
-				feature/STUDIO-1 or bug/STUDIO-2. Empty: drafts go on draft/&lt;name&gt;.
-			</p>
-			<form
-				className="row"
-				onSubmit={async (e) => {
-					e.preventDefault();
-					setError("");
-					try {
-						props.onSaved(await api.setTicketKey(props.project.id, key));
-					} catch (err) {
-						setError((err as Error).message);
-					}
-				}}
-			>
-				<input
-					className="mono port-input"
-					aria-label="Ticket key"
-					placeholder="STUDIO"
-					value={key}
-					onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-				/>
-				<button type="submit" className="btn btn-outline btn-sm" disabled={!changed}>
-					Save
-				</button>
-			</form>
-			{error && <p className="error small">{error}</p>}
-		</section>
-	);
-}
-
-/** The project's settings in a dialog: its default agent and model, sharing, removing it. */
-function ProjectSettings(props: {
-	project: Project;
-	onSaved: (p: Project) => void;
-	onClose: () => void;
-}) {
-	const { onClose } = props;
-	const [model, setModel] = useState<ModelChoice>(props.project.model ?? {});
-	const [saved, setSaved] = useState(false);
-	const [error, setError] = useState("");
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
-
-	const exportSettings = async () => {
-		const settings = await api.exportSettings(props.project.id);
-		const blob = new Blob([`${JSON.stringify(settings, null, 2)}\n`], {
-			type: "application/json",
-		});
-		const a = document.createElement("a");
-		a.href = URL.createObjectURL(blob);
-		a.download = `${props.project.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
-		a.click();
-		URL.revokeObjectURL(a.href);
-	};
-	const remove = async () => {
-		const ok = await confirmAction({
-			title: "Remove this project?",
-			item: props.project.name,
-			detail: "The studio forgets it. Its folder and repository stay as they are.",
-			action: "Remove project",
-			icon: "folder",
-		});
-		if (!ok) return;
-		try {
-			await api.removeProject(props.project.id);
-			location.hash = href.projects();
-		} catch (e) {
-			setError((e as Error).message);
-		}
-	};
-
-	return createPortal(
-		<div className="dialog-backdrop">
-			<dialog
-				open
-				className="dialog panel settings"
-				aria-modal="true"
-				aria-labelledby="project-settings-title"
-			>
-				<span className="eyebrow">
-					<Icon name="settings" size={13} /> Project settings
-				</span>
-				<h2 id="project-settings-title">{props.project.name}</h2>
-				<section className="settings-section">
-					<h3>Default agent</h3>
-					<p className="muted small">Used for every job in this project; a job can pick another.</p>
-					<ModelPicker
-						value={model}
-						onChange={(m) => {
-							setModel(m);
-							setSaved(false);
-						}}
-					/>
-					<div className="row">
-						<button
-							type="button"
-							className="btn btn-outline btn-sm"
-							onClick={() =>
-								api.setModel(props.project.id, model).then(
-									(p) => {
-										props.onSaved(p);
-										setSaved(true);
-									},
-									(e: Error) => setError(e.message),
-								)
-							}
-						>
-							Save
-						</button>
-						{saved && <span className="muted small">Saved.</span>}
-					</div>
-				</section>
-				<TicketKeySetting project={props.project} onSaved={props.onSaved} />
-				<TrackerSetting project={props.project} onSaved={props.onSaved} />
-				<ContentSetting project={props.project} onSaved={props.onSaved} />
-				<ProjectTokenSetting project={props.project} kind="da" />
-				<ProjectTokenSetting project={props.project} kind="aem" />
-				{props.project.source.type === "github" && <RepoCheckSetting project={props.project} />}
-				<section className="settings-section">
-					<h3>Share</h3>
-					<p className="muted small">
-						The project's settings as a file a teammate can import. It holds no secrets.
-					</p>
-					<button type="button" className="btn btn-outline btn-sm" onClick={exportSettings}>
-						Export settings
-					</button>
-				</section>
-				<section className="settings-section">
-					<h3>Remove</h3>
-					<p className="muted small">
-						Takes the project out of the studio. Its folder and repository stay as they are.
-					</p>
-					<button type="button" className="btn btn-ghost btn-danger btn-sm" onClick={remove}>
-						<Icon name="trash" size={14} /> Remove from studio
-					</button>
-				</section>
-				{error && <p className="error">{error}</p>}
-				<div className="row setup-foot">
-					<button type="button" className="btn btn-accent push-right" onClick={onClose}>
-						Done
-					</button>
-				</div>
-			</dialog>
-		</div>,
-		document.body,
 	);
 }

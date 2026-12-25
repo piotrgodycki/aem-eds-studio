@@ -2346,20 +2346,8 @@ ul.tour-list {
 }
 
 /* An on/off switch in Settings: the label and hint, then the switch. */
-.switch-row {
-	width: 100%;
-	display: flex;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: 16px;
-	cursor: pointer;
-}
-.switch-row > .stack {
-	gap: 2px;
-}
 .switch {
 	flex: none;
-	margin-top: 2px;
 	width: 36px;
 	height: 20px;
 	padding: 2px;
@@ -2392,10 +2380,6 @@ ul.tour-list {
 	outline-offset: 2px;
 }
 
-/* Settings: its tabs, and the dot on the corner icon while something needs setting up. */
-.settings-tabs {
-	width: 100%;
-}
 .btn-icon {
 	position: relative;
 }
@@ -3874,11 +3858,6 @@ ul.tour-list {
 .review-all .device-stage {
 	padding: 8px 6px;
 }
-.corner-select,
-.port-input {
-	flex: 0 0 160px;
-	max-width: 160px;
-}
 .draft-talk-made {
 	display: flex;
 	align-items: center;
@@ -4548,27 +4527,11 @@ ul.tour-list {
 	}
 }
 
-/* Project settings → Content: DA or the Universal Editor, and the link (STUDIO-302). */
-.content-setting {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	/* The whole link stays readable: the field takes the dialog's width. */
-	width: 100%;
-}
-.content-setting .seg {
-	align-self: flex-start;
-}
-/* The link wraps rather than hide its end, as long as it is. */
-.content-setting textarea {
-	flex: 1;
-	min-width: 0;
+/* Project settings → Content: the link wraps rather than hide its end, as long as it is (STUDIO-302). */
+.content-link {
 	resize: none;
 	field-sizing: content;
 	word-break: break-all;
-}
-.content-setting .row {
-	align-items: flex-start;
 }
 .warn-text {
 	color: var(--warn);
@@ -4930,15 +4893,6 @@ ul.tour-list {
 	top: 50%;
 	right: 4px;
 	transform: translateY(-50%);
-}
-
-/* The tracker setting: its kind, then the address, account and token one under another (STUDIO-317). */
-.tracker-setting {
-	display: grid;
-	gap: 8px;
-}
-.tracker-setting .seg {
-	justify-self: start;
 }
 
 /* Overview: where GTM's container ID comes from (STUDIO-319). */
@@ -5860,5 +5814,260 @@ ul.tour-list {
 		max-height: 38%;
 		border-right: 0;
 		border-bottom: 1px solid var(--line);
+	}
+}
+
+/* Settings and Project settings (STUDIO-414): a title, a menu on the left and one pane of cards. */
+.set {
+	width: min(900px, 100%);
+	height: min(640px, calc(100vh - 32px));
+	padding: 0;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 0;
+	align-items: stretch;
+	overflow: hidden;
+}
+.set-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 18px 20px 16px 24px;
+	border-bottom: 1px solid var(--line);
+}
+.set-head h2 {
+	font-size: 18px;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+}
+.set-body {
+	display: grid;
+	grid-template-columns: 208px minmax(0, 1fr);
+	min-height: 0;
+}
+.set-body:has(> :only-child) {
+	grid-template-columns: minmax(0, 1fr);
+}
+.set-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 14px 10px;
+	border-right: 1px solid var(--line);
+	background: var(--ink);
+	overflow-y: auto;
+}
+.set-nav button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	border: 0;
+	border-left: 2px solid transparent;
+	border-radius: 8px;
+	background: none;
+	color: var(--text-2);
+	font: 14px var(--sans);
+	text-align: left;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.set-nav button:hover {
+	color: var(--paper);
+}
+.set-nav button.on {
+	background: var(--surface);
+	color: var(--paper);
+	border-left-color: var(--accent);
+}
+.set-nav button.danger {
+	color: var(--bad);
+}
+/* The second group starts under a line. */
+.set-nav button.divided {
+	margin-top: 17px;
+	position: relative;
+}
+.set-nav button.divided::before {
+	content: "";
+	position: absolute;
+	inset: -9px 6px auto;
+	border-top: 1px solid var(--line);
+}
+.set-pane {
+	overflow-y: auto;
+	padding: 22px 28px 28px;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+.set-pane-head h3 {
+	margin: 0;
+	font-size: 16px;
+}
+.set-group-title {
+	margin: 0 0 8px 2px;
+	font: 500 11px var(--mono);
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.set-group {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface-2);
+}
+.set-group.danger {
+	border-color: rgba(255, 107, 90, 0.35);
+}
+.set-row {
+	display: flex;
+	align-items: center;
+	gap: 12px 20px;
+	padding: 14px 16px;
+}
+.set-row + .set-row {
+	border-top: 1px solid var(--line);
+}
+.set-text {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+}
+.set-text strong {
+	font-weight: 500;
+	font-size: 14px;
+}
+.set-control {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.set-control input,
+.set-control select {
+	width: 170px;
+}
+.set-control > form {
+	display: flex;
+	flex: 1;
+}
+/* A wide field or a list sits under its text and takes the card's width. */
+.set-row.stacked {
+	flex-direction: column;
+	align-items: stretch;
+}
+.set-row.stacked .set-control {
+	flex-direction: column;
+	align-items: stretch;
+}
+.set-row.stacked .set-control input,
+.set-row.stacked .set-control select {
+	width: 100%;
+}
+.set-row.stacked .row {
+	flex-wrap: nowrap;
+	align-items: center;
+}
+.set-row.stacked .row > input,
+.set-row.stacked .row > .hidden-field {
+	flex: 1;
+}
+.set-state {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font: 12px var(--mono);
+	color: var(--muted);
+}
+.set-state i {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--muted);
+}
+.set-state.ok {
+	color: var(--text-2);
+}
+.set-state.ok i {
+	background: var(--ok);
+}
+.set-state.warn i {
+	background: var(--warn);
+}
+/* What isn't a card (the setup list, the paired devices) keeps the pane's width. */
+.set-loose {
+	align-items: stretch;
+}
+.set-loose > .btn {
+	align-self: flex-start;
+}
+.set-foot {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 20px 12px 24px;
+	border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+	.set {
+		height: calc(100vh - 32px);
+	}
+	.set-head {
+		padding: 14px 12px 12px 16px;
+	}
+	.set-body {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	/* The menu is a strip of tabs that scrolls sideways. */
+	.set-nav {
+		flex-direction: row;
+		padding: 8px 10px;
+		border-right: 0;
+		border-bottom: 1px solid var(--line);
+		overflow: auto hidden;
+	}
+	.set-nav button {
+		border-left: 0;
+		padding: 7px 10px;
+	}
+	.set-nav button.on {
+		box-shadow: inset 0 -2px 0 var(--accent);
+	}
+	.set-nav button > .icon,
+	.set-nav button.divided::before {
+		display: none;
+	}
+	.set-nav button.divided {
+		margin-top: 0;
+	}
+	.set-pane {
+		padding: 16px;
+	}
+	.set-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	/* A switch or one button stays beside its text. */
+	.set-row:has(> .set-control > :is(.switch, .btn, a):only-child) {
+		flex-direction: row;
+		align-items: center;
+	}
+	.set-control input,
+	.set-control select,
+	.set-control .seg {
+		width: 100%;
+	}
+	.set-control .seg button {
+		flex: 1;
+		padding-inline: 6px;
+	}
+	.set-foot {
+		padding: 10px 12px 10px 16px;
 	}
 }

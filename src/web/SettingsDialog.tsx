@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import {
 	api,
 	type Device,
@@ -11,39 +10,25 @@ import {
 	type SetupCheck,
 	type Status,
 } from "./api.js";
-import { ChooseRepos, GitHubPill } from "./GitHubConnect.js";
+import { ChooseRepos, ConnectGitHubButton } from "./GitHubConnect.js";
 import { Icon } from "./Icon.js";
 import { NetworkSection } from "./Pairing.js";
+import {
+	Group,
+	PaneHead,
+	Row,
+	type SettingsSection,
+	SettingsShell,
+	State,
+	SwitchRow,
+} from "./SettingsShell.js";
 import { SetupPanel } from "./SetupPanel.js";
 import { StudioLogs } from "./StudioLogs.js";
+import { ROLES, useWorkRole } from "./workRole.js";
 
 type SwitchName = "autoUpdates" | "github";
 
-/** An on/off switch with what it does; the whole row toggles it. */
-function Switch(props: {
-	label: string;
-	hint: string;
-	on: boolean;
-	onChange: (on: boolean) => void;
-}) {
-	return (
-		<label className="switch-row">
-			<span className="stack">
-				<strong>{props.label}</strong>
-				<span className="muted small">{props.hint}</span>
-			</span>
-			<button
-				type="button"
-				role="switch"
-				aria-checked={props.on}
-				className={`switch ${props.on ? "on" : ""}`}
-				onClick={() => props.onChange(!props.on)}
-			>
-				<span />
-			</button>
-		</label>
-	);
-}
+const GITHUB_SOURCE = { pasted: "a pasted token", env: "GITHUB_TOKEN", signin: "GitHub sign-in" };
 
 /** Who is signed in, and signing out (the token is forgotten on this computer). */
 function GithubAccount(props: {
@@ -52,44 +37,45 @@ function GithubAccount(props: {
 }) {
 	const g = props.github;
 	const [busy, setBusy] = useState(false);
-	if (!g.connected) return <GitHubPill github={g} onChange={props.onChange} />;
+	if (!g.connected)
+		return (
+			<>
+				<Row label="Account" hint={<State ok={false}>Not connected</State>}>
+					{g.canSignIn && <ConnectGitHubButton onConnected={props.onChange} />}
+				</Row>
+				{g.canSaveToken && <TokenFallback canSignIn={g.canSignIn} onSaved={props.onChange} />}
+			</>
+		);
 	return (
-		<div className="stack">
-			<div className="row">
-				<span>
-					<Icon name="github" size={14} /> Signed in as <strong>{g.login}</strong>
-					<span className="muted small">
-						{" "}
-						·{" "}
-						{g.source === "pasted"
-							? "a pasted token"
-							: g.source === "env"
-								? "GITHUB_TOKEN"
-								: "GitHub sign-in"}
-					</span>
-				</span>
-				{g.source !== "env" && (
-					<button
-						type="button"
-						className="btn btn-outline btn-sm push-right"
-						disabled={busy}
-						onClick={async () => {
-							setBusy(true);
-							props.onChange(await api.disconnectGithub());
-							setBusy(false);
-						}}
-					>
-						Sign out
-					</button>
-				)}
-			</div>
-			{g.installUrl && <ChooseRepos href={g.installUrl} />}
-			<p className="muted small">
-				{g.source === "env"
-					? "Set through GITHUB_TOKEN: unset it to sign out."
-					: "Signing out forgets the token on this computer. To withdraw the studio's access on GitHub too: github.com → Settings → Applications."}
-			</p>
-		</div>
+		<Row
+			label="Account"
+			hint={
+				<>
+					<State ok>
+						Signed in as {g.login} · {GITHUB_SOURCE[g.source ?? "signin"]}
+					</State>
+					{g.source === "env"
+						? "Set through GITHUB_TOKEN: unset it to sign out."
+						: "Signing out forgets the token on this computer. To withdraw the studio's access on GitHub too: github.com → Settings → Applications."}
+					{g.installUrl && <ChooseRepos href={g.installUrl} />}
+				</>
+			}
+		>
+			{g.source !== "env" && (
+				<button
+					type="button"
+					className="btn btn-outline btn-sm"
+					disabled={busy}
+					onClick={async () => {
+						setBusy(true);
+						props.onChange(await api.disconnectGithub());
+						setBusy(false);
+					}}
+				>
+					Sign out
+				</button>
+			)}
+		</Row>
 	);
 }
 
@@ -97,27 +83,35 @@ function GithubAccount(props: {
 function CheckNow() {
 	const [asked, setAsked] = useState(false);
 	return (
-		<button
-			type="button"
-			className="btn btn-ghost btn-sm"
-			disabled={asked}
-			onClick={async () => {
-				setAsked(true);
-				await desktop?.update?.check();
-			}}
+		<Row
+			label="Check for updates"
+			hint={asked ? "Checked: a new version shows at the top." : "Looks for a new version now."}
 		>
-			{asked ? "Checked: a new version shows at the top" : "Check for updates now"}
-		</button>
+			<button
+				type="button"
+				className="btn btn-outline btn-sm"
+				disabled={asked}
+				onClick={async () => {
+					setAsked(true);
+					await desktop?.update?.check();
+				}}
+			>
+				Check now
+			</button>
+		</Row>
 	);
 }
 
-/** The Figma token: saved to the system keychain, never shown again. */
-/** The review preview's port: a fixed one keeps its address the same between reviews. */
+/**
+ * The review preview's port: a fixed one keeps its address the same between
+ * reviews. It is saved on Enter or when the field is left.
+ */
 function PreviewPort(props: { port?: number; onSaved: (s: Settings) => void }) {
-	const [value, setValue] = useState(props.port ? String(props.port) : "");
+	const saved = props.port ? String(props.port) : "";
+	const [value, setValue] = useState(saved);
 	const [error, setError] = useState("");
-	const changed = value !== (props.port ? String(props.port) : "");
 	const save = async () => {
+		if (value === saved) return;
 		setError("");
 		try {
 			props.onSaved(await api.updateSettings({ previewPort: value ? Number(value) : null }));
@@ -126,13 +120,16 @@ function PreviewPort(props: { port?: number; onSaved: (s: Settings) => void }) {
 		}
 	};
 	return (
-		<div className="stack">
-			<p className="muted small">
-				The review's preview runs at 127.0.0.1 on this port. When it's taken, or left empty, any
-				free port is used.
-			</p>
+		<Row
+			label="Preview port"
+			hint={
+				<>
+					The review's preview runs at 127.0.0.1 on this port. Empty or taken: any free port.
+					{error && <span className="error">{error}</span>}
+				</>
+			}
+		>
 			<form
-				className="row"
 				onSubmit={(e) => {
 					e.preventDefault();
 					void save();
@@ -142,21 +139,18 @@ function PreviewPort(props: { port?: number; onSaved: (s: Settings) => void }) {
 					type="number"
 					min={1024}
 					max={65535}
-					className="port-input"
 					placeholder="Any free port"
 					aria-label="Preview port"
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
+					onBlur={() => void save()}
 				/>
-				<button type="submit" className="btn btn-outline" disabled={!changed}>
-					Save
-				</button>
 			</form>
-			{error && <p className="error small">{error}</p>}
-		</div>
+		</Row>
 	);
 }
 
+/** The Figma token: saved to the system keychain, never shown again. */
 function FigmaToken() {
 	const [status, setStatus] = useState<FigmaTokenStatus | null>(null);
 	const [token, setToken] = useState("");
@@ -175,16 +169,27 @@ function FigmaToken() {
 		}
 	};
 
-	if (!status) return <p className="muted small">{error || "Checking…"}</p>;
+	if (!status) return <Row label="Figma token" hint={error || "Checking…"} />;
+	const set = status.saved || status.env;
 	return (
-		<div className="stack">
-			<p className="muted small">
-				{status.saved
-					? "Saved in the system keychain. Figma designs are read through REST."
-					: status.env
-						? "Set through FIGMA_TOKEN. Figma designs are read through REST."
-						: "None yet: Figma is read through your agent's MCP or from an export."}
-			</p>
+		<Row
+			label="Figma token"
+			stacked
+			hint={
+				<>
+					<State ok={set}>
+						{status.saved
+							? "Saved in the system keychain"
+							: status.env
+								? "Set through FIGMA_TOKEN"
+								: "None yet"}
+					</State>
+					{set
+						? "Figma designs are read through REST."
+						: "Figma is read through your agent's MCP or from an export."}
+				</>
+			}
+		>
 			{status.canSave ? (
 				<div className="row">
 					<input
@@ -225,7 +230,7 @@ function FigmaToken() {
 				How to create a Figma token <Icon name="external" size={12} />
 			</a>
 			{error && <p className="error">{error}</p>}
-		</div>
+		</Row>
 	);
 }
 
@@ -247,11 +252,11 @@ function GithubToken(props: { onSaved: (github: Status["github"]) => void }) {
 		}
 	};
 	return (
-		<div className="stack">
-			<p className="muted small">
-				A fine-grained token with access to your project repositories (Contents and Pull requests:
-				read and write; Issues: read).
-			</p>
+		<Row
+			label="GitHub token"
+			stacked
+			hint="A fine-grained token with access to your project repositories (Contents and Pull requests: read and write, Issues: read)."
+		>
 			<div className="row">
 				<input
 					type="password"
@@ -279,42 +284,72 @@ function GithubToken(props: { onSaved: (github: Status["github"]) => void }) {
 				Create a token on GitHub <Icon name="external" size={12} />
 			</a>
 			{error && <p className="error">{error}</p>}
-		</div>
+		</Row>
 	);
 }
 
 /**
- * Connect GitHub is the way in; a pasted token is the fallback for an
+ * Connect GitHub is the way in. A pasted token is the fallback for an
  * organization that blocks OAuth Apps until an admin approves them.
  */
 function TokenFallback(props: { canSignIn: boolean; onSaved: (g: Status["github"]) => void }) {
 	const [open, setOpen] = useState(!props.canSignIn);
-	if (!open)
-		return (
+	if (open) return <GithubToken onSaved={props.onSaved} />;
+	return (
+		<Row label="Sign-in blocked?" hint="A token works where an organization blocks the sign-in.">
 			<button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>
 				Use a token instead
 			</button>
-		);
-	return <GithubToken onSaved={props.onSaved} />;
+		</Row>
+	);
 }
 
-/** Settings for the whole studio: GitHub, the Figma token, the engine. */
-export type SettingsTab = "settings" | "setup" | "logs";
+/** "You work as": the role of the person at this device, kept in this browser. */
+function RoleRow() {
+	const [role, setRole] = useWorkRole();
+	return (
+		<Row
+			label="You work as"
+			hint="Shapes your Home and the chat's welcome. Nothing is locked by it."
+		>
+			<fieldset className="seg">
+				<legend className="sr-only">You work as</legend>
+				{ROLES.map(([r, label]) => (
+					<button
+						key={r}
+						type="button"
+						className={role === r ? "on" : ""}
+						aria-pressed={role === r}
+						onClick={() => setRole(r)}
+					>
+						{label}
+					</button>
+				))}
+			</fieldset>
+		</Row>
+	);
+}
 
+const cornerLabel = (c: PaletteCorner) =>
+	c === "off" ? "Off" : `${c[0].toUpperCase()}${c.slice(1).replace("-", " ")}`;
+
+export type SettingsTab = "general" | "connections" | "network" | "setup" | "logs" | "about";
+
+/** Settings for the whole studio, one pane for each part of the menu. */
 export function SettingsDialog(props: {
 	/** Set when the page runs on a paired device: its settings live on the computer. */
 	device: Device | null;
 	status: Status | null;
-	/** Which tab opens first: a missing requirement opens Setup. */
+	/** Which pane opens first: a missing requirement opens Setup. */
 	tab: SettingsTab;
-	/** Requirements still to fix, shown on the Setup tab. */
+	/** Requirements still to fix, counted on Setup. */
 	setupIssues: number;
 	onGithub: (github: Status["github"]) => void;
 	onChecked: (checks: SetupCheck[]) => void;
 	onClose: () => void;
 }) {
-	const { onClose, status } = props;
-	const [tab, setTab] = useState(props.tab);
+	const { status, device } = props;
+	const [tab, setTab] = useState<SettingsTab>(device ? "general" : props.tab);
 	const [settings, setSettings] = useState<Settings | null>(null);
 	useEffect(() => {
 		api.settings().then(setSettings, () => setSettings({}));
@@ -325,110 +360,65 @@ export function SettingsDialog(props: {
 		if (name === "github") props.onGithub((await api.status()).github);
 	};
 	const network = settings?.networkAccess === true;
-	const flipNetwork = async (value: boolean) => {
-		setSettings(await api.updateSettings({ networkAccess: value }));
-	};
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
 
-	return createPortal(
-		<div className="dialog-backdrop">
-			<dialog
-				open
-				className="dialog panel settings"
-				aria-modal="true"
-				aria-labelledby="settings-title"
-			>
-				<span className="eyebrow">
-					<Icon name="settings" size={13} /> Settings
-				</span>
-				<h2 id="settings-title">Studio settings</h2>
-				{props.device ? (
-					<section className="settings-section">
-						<h3>This device</h3>
-						<p className="muted small">
-							Paired as <strong>{props.device.name}</strong>. Settings, sign-ins and tokens live on
-							the computer running the studio; change them there. To unpair, revoke this device in
-							its Settings → Network access.
-						</p>
-					</section>
-				) : (
-					<>
-						<div className="tabs settings-tabs" role="tablist">
-							<button
-								type="button"
-								role="tab"
-								aria-selected={tab === "settings"}
-								className={tab === "settings" ? "on" : ""}
-								onClick={() => setTab("settings")}
-							>
-								Settings
-							</button>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={tab === "setup"}
-								className={tab === "setup" ? "on" : ""}
-								onClick={() => setTab("setup")}
-							>
-								Setup
-								{props.setupIssues > 0 && (
-									<span className="side-count bad">{props.setupIssues}</span>
-								)}
-							</button>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={tab === "logs"}
-								className={tab === "logs" ? "on" : ""}
-								onClick={() => setTab("logs")}
-							>
-								Logs
-							</button>
-						</div>
-						{tab === "setup" && <SetupPanel onChecked={props.onChecked} />}
-						{tab === "logs" && <StudioLogs />}
-						{tab === "settings" && (
-							<>
-								<section className="settings-section">
-									<h3>GitHub</h3>
-									<Switch
-										label="Use GitHub"
-										hint="Projects from GitHub, the work board and accepting onto a branch. Off: local folders only, and nothing goes to GitHub; the sign-in stays saved."
-										on={on("github")}
-										onChange={(v) => flip("github", v)}
-									/>
-									{!on("github") ? null : status ? (
-										<>
-											<GithubAccount github={status.github} onChange={props.onGithub} />
-											{!status.github.connected && status.github.canSaveToken && (
-												<TokenFallback
-													canSignIn={status.github.canSignIn}
-													onSaved={props.onGithub}
-												/>
-											)}
-										</>
-									) : (
-										<p className="muted small">Checking…</p>
-									)}
-								</section>
-								<section className="settings-section">
-									<h3>Figma token</h3>
-									<FigmaToken />
-								</section>
-								{desktop?.palette && settings && (
-									<section className="settings-section">
-										<h3>Agents on the desktop</h3>
-										<p className="muted small">
-											A small palette with the agents at work, over other apps, also while this
-											window is closed. Click an agent to come back here.
-										</p>
+	// A paired device only has what is kept in its own browser: the role.
+	const sections: SettingsSection<SettingsTab>[] = device
+		? [{ id: "general", label: "General", icon: "settings" }]
+		: [
+				{ id: "general", label: "General", icon: "settings" },
+				{ id: "connections", label: "Connections", icon: "github" },
+				{ id: "network", label: "Network access", icon: "devices" },
+				{ id: "setup", label: "Setup", icon: "check", count: props.setupIssues, divided: true },
+				{ id: "logs", label: "Logs", icon: "agent" },
+				{ id: "about", label: "About", icon: "help" },
+			];
+
+	return (
+		<SettingsShell
+			eyebrow="Settings"
+			title="Studio settings"
+			sections={sections}
+			active={tab}
+			onSelect={setTab}
+			onClose={props.onClose}
+		>
+			{tab === "general" && (
+				<>
+					<PaneHead
+						title="General"
+						lead={
+							device
+								? "What this device keeps for itself."
+								: "How the studio behaves on this computer."
+						}
+					/>
+					<Group>
+						<RoleRow />
+					</Group>
+					{device ? (
+						<Group>
+							<Row
+								label="This device"
+								hint={
+									<>
+										Paired as <strong>{device.name}</strong>. Settings, sign-ins and tokens live on
+										the computer running the studio. Change them there. To unpair, revoke this
+										device in its Settings, Network access.
+									</>
+								}
+							/>
+						</Group>
+					) : (
+						settings && (
+							<Group>
+								<PreviewPort port={settings.previewPort} onSaved={setSettings} />
+								{desktop?.palette && (
+									<Row
+										label="Agents on the desktop"
+										hint="A small palette with the agents at work, over other apps, also while this window is closed. Click an agent to come back here."
+									>
 										<select
 											aria-label="Where the agents palette sits"
-											className="corner-select"
 											value={settings.desktopPalette ?? "bottom-right"}
 											onChange={async (e) =>
 												setSettings(
@@ -440,72 +430,112 @@ export function SettingsDialog(props: {
 										>
 											{PALETTE_CORNERS.map((c) => (
 												<option key={c} value={c}>
-													{c === "off"
-														? "Off"
-														: `${c[0].toUpperCase()}${c.slice(1).replace("-", " ")}`}
+													{cornerLabel(c)}
 												</option>
 											))}
 										</select>
-									</section>
+									</Row>
 								)}
-								<section className="settings-section">
-									<h3>Preview port</h3>
-									{settings && <PreviewPort port={settings.previewPort} onSaved={setSettings} />}
-								</section>
-								<section className="settings-section">
-									<h3>Network access</h3>
-									<Switch
-										label="Reach the studio from other devices"
-										hint="Your phone or another computer on the same Wi-Fi or Tailscale, once paired. Off: this computer only."
-										on={network}
-										onChange={(v) => void flipNetwork(v)}
-									/>
-									<NetworkSection on={network} />
-								</section>
 								{desktop?.update && (
-									<section className="settings-section">
-										<h3>Updates</h3>
-										<Switch
-											label="Automatic updates"
-											hint="Look for a new version at start and every 4 hours, and download it. Off: only when you check."
-											on={on("autoUpdates")}
-											onChange={(v) => flip("autoUpdates", v)}
-										/>
-										{!on("autoUpdates") && <CheckNow />}
-									</section>
+									<SwitchRow
+										label="Automatic updates"
+										hint="Looks for a new version at start and every 4 hours, and downloads it. Off: only when you check."
+										on={on("autoUpdates")}
+										onChange={(v) => flip("autoUpdates", v)}
+									/>
 								)}
-								<section className="settings-section">
-									<h3>Engine</h3>
-									<p className="muted small">
-										{status?.eds.ok
-											? `aem-eds-kit ${status.eds.version}`
-											: (status?.eds.error ?? "Checking…")}
-									</p>
-								</section>
-								<section className="settings-section">
-									<h3>License</h3>
-									<p className="muted small">
-										MIT License · © 2026 Piotr Godycki ·{" "}
-										<a
-											href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/LICENSE"
-											target="_blank"
-											rel="noreferrer"
-										>
-											Read it
-										</a>
-									</p>
-								</section>
-							</>
-						)}
-					</>
-				)}
-				<div className="row setup-foot">
-					<button type="button" className="btn btn-accent push-right" onClick={onClose}>
-						Done
-					</button>
-				</div>
-			</dialog>
-		</div>,
-		document.body,
+								{desktop?.update && !on("autoUpdates") && <CheckNow />}
+							</Group>
+						)
+					)}
+				</>
+			)}
+			{tab === "connections" && (
+				<>
+					<PaneHead
+						title="Connections"
+						lead="The accounts and tokens the studio works with. Tokens stay in the system keychain."
+					/>
+					<Group title="GitHub">
+						<SwitchRow
+							label="Use GitHub"
+							hint="Projects from GitHub, the work board and accepting onto a branch. Off: local folders only, and nothing goes to GitHub. The sign-in stays saved."
+							on={on("github")}
+							onChange={(v) => flip("github", v)}
+						/>
+						{on("github") &&
+							(status ? (
+								<GithubAccount github={status.github} onChange={props.onGithub} />
+							) : (
+								<Row label="Account" hint="Checking…" />
+							))}
+					</Group>
+					<Group title="Figma">
+						<FigmaToken />
+					</Group>
+				</>
+			)}
+			{tab === "network" && (
+				<>
+					<PaneHead
+						title="Network access"
+						lead="Open the studio on your phone or another computer, once it is paired."
+					/>
+					<Group>
+						<SwitchRow
+							label="Reach the studio from other devices"
+							hint="Your phone or another computer on the same Wi-Fi or Tailscale. Off: this computer only."
+							on={network}
+							onChange={async (v) => setSettings(await api.updateSettings({ networkAccess: v }))}
+						/>
+					</Group>
+					<div className="stack set-loose">
+						<NetworkSection on={network} />
+					</div>
+				</>
+			)}
+			{tab === "setup" && (
+				<>
+					<PaneHead title="Setup" lead="What the studio needs to work, each with its fix." />
+					<SetupPanel onChecked={props.onChecked} />
+				</>
+			)}
+			{tab === "logs" && (
+				<>
+					<PaneHead
+						title="Logs"
+						lead="What the studio did since it started, and what went wrong: agent runs, GitHub, updates, errors. Tokens are masked. Older lines are in the log files."
+					/>
+					<StudioLogs />
+				</>
+			)}
+			{tab === "about" && (
+				<>
+					<PaneHead title="About" lead="What is running here." />
+					<Group>
+						<Row
+							label="Engine"
+							hint="The eds command line from aem-eds-kit does the work: generation, drafts, checks."
+						>
+							<span className="mono small">
+								{status?.eds.ok
+									? `aem-eds-kit ${status.eds.version}`
+									: (status?.eds.error ?? "Checking…")}
+							</span>
+						</Row>
+						<Row label="License" hint="MIT License · © 2026 Piotr Godycki">
+							<a
+								className="btn btn-outline btn-sm"
+								href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/LICENSE"
+								target="_blank"
+								rel="noreferrer"
+							>
+								Read it <Icon name="external" size={12} />
+							</a>
+						</Row>
+					</Group>
+				</>
+			)}
+		</SettingsShell>
 	);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Project, type ProjectTokenKind, type TokenStatus } from "./api.js";
 import { Hidden } from "./Performance.js";
+import { Row } from "./SettingsShell.js";
 
 const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: string }> = {
 	da: {
@@ -31,9 +32,7 @@ export function ProjectTokenSetting(props: { project: Project; kind: ProjectToke
 	}, [project.id, kind]);
 	if (!state) return null;
 	return (
-		<section className="settings-section">
-			<h3>{info.title}</h3>
-			<p className="muted small">{info.text}</p>
+		<Row label={info.title} stacked hint={info.text}>
 			{state.canSave ? (
 				<form
 					className="row"
@@ -56,7 +55,7 @@ export function ProjectTokenSetting(props: { project: Project; kind: ProjectToke
 						value={token}
 						onChange={setToken}
 					/>
-					<button type="submit" className="btn btn-accent btn-sm" disabled={!token}>
+					<button type="submit" className="btn btn-outline btn-sm" disabled={!token}>
 						Save
 					</button>
 					{state.saved && (
@@ -78,6 +77,6 @@ export function ProjectTokenSetting(props: { project: Project; kind: ProjectToke
 				</p>
 			)}
 			{error && <p className="error small">{error}</p>}
-		</section>
+		</Row>
 	);
 }

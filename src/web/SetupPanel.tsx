@@ -69,14 +69,14 @@ export function SetupPanel(props: { onChecked?: (checks: SetupCheck[]) => void }
 
 	const issues = checks ? openIssues(checks).length : 0;
 	return (
-		<div className="settings-section">
-			<h3>
+		<div className="stack set-loose">
+			<strong>
 				{!checks
 					? "Checking…"
 					: issues
 						? `${issues} thing${issues === 1 ? "" : "s"} to set up`
 						: "All set"}
-			</h3>
+			</strong>
 			<ul className="setup-list">
 				{checks?.map((c) => (
 					<li key={c.id} className={`setup-row ${c.ok ? "ok" : c.need}`}>

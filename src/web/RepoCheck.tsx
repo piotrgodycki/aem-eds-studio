@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Project, type RepoCheck } from "./api.js";
 import { MARK, TONE } from "./Performance.js";
+import { Row } from "./SettingsShell.js";
 
 /**
  * Who can merge into the default branch: the GitHub rules that let everyone
@@ -24,12 +25,11 @@ export function RepoCheckSetting(props: { project: Project }) {
 	};
 	const open = result?.checks.some((c) => c.status !== "pass");
 	return (
-		<section className="settings-section">
-			<h3>Who can merge</h3>
-			<p className="muted small">
-				Everyone can open a pull request. Only developers should approve and merge it, and GitHub's
-				rules on the default branch decide that.
-			</p>
+		<Row
+			label="Who can merge"
+			stacked
+			hint="Everyone can open a pull request. Only developers should approve and merge it, and GitHub's rules on the default branch decide that."
+		>
 			{result && (
 				<ul className="cdn-checks">
 					{result.checks.map((c) => (
@@ -66,6 +66,6 @@ export function RepoCheckSetting(props: { project: Project }) {
 				)}
 			</div>
 			{error && <p className="error small">{error}</p>}
-		</section>
+		</Row>
 	);
 }
