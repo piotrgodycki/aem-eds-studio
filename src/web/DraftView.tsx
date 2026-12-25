@@ -21,6 +21,7 @@ import { useJobLines } from "./JobLog.js";
 import { useOnComputer } from "./Pairing.js";
 import { usePhone } from "./phone.js";
 import { href } from "./router.js";
+import { type TestCase, TestScenarios } from "./TestScenarios.js";
 import { reportsTo, ticketLink, useProject } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
 
@@ -344,6 +345,9 @@ function PickBox(props: {
 }) {
 	const [text, setText] = useState("");
 	const [error, setError] = useState("");
+	const [testing, setTesting] = useState(false);
+	const [cases, setCases] = useState<TestCase[]>([]);
+	const picked = cases.filter((c) => c.picked).length;
 	const { element } = props;
 	return (
 		<form
@@ -372,7 +376,7 @@ function PickBox(props: {
 					<Icon name="close" size={14} />
 				</button>
 			</div>
-			{element.style && <ElementValues style={element.style} />}
+			{element.style && !testing && <ElementValues style={element.style} />}
 			<div className="pick-ask">
 				<input
 					aria-label="What should change in it"
@@ -392,9 +396,26 @@ function PickBox(props: {
 					<Icon name="arrowUp" size={16} />
 				</button>
 			</div>
+			{testing && (
+				<TestScenarios
+					cases={cases}
+					onChange={setCases}
+					canSuggest={!!text.trim()}
+					onSuggest={async () => (await fetch("/api/mock/suggest", { method: "POST" })).json()}
+				/>
+			)}
 			<div className="pick-foot">
 				<span className="muted small">Enter sends it to the agent as a change</span>
 				<ScreenshotButton id={props.id} name={props.name} element={element} />
+				<button
+					type="button"
+					className="btn btn-outline btn-sm"
+					aria-expanded={testing}
+					title="Scenarios and edge cases to check after the fix, for the bug"
+					onClick={() => setTesting(!testing)}
+				>
+					<Icon name="check" size={14} /> What to test{picked ? ` (${picked})` : ""}
+				</button>
 				<ReportButton
 					id={props.id}
 					name={props.name}
