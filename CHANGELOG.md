@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- The Blocks screen lists the blocks that need a look first, each with the reason (on no page, on many pages, rarely clicked, sends no events), then the ones that need nothing. Every block's numbers fold below the list. The Blocks card is gone from Analytics and setup, so blocks are listed in one place (STUDIO-409)
+- New block from a design opens from a button next to the Blocks title, and from Home. The form asks for the block name, the agent and the model first, with the design link under them (STUDIO-409)
 - A draft reads the same wherever it is listed. Home, Drafts in review, the Work board and a manager's list all say its version, how long ago and the changes asked, e.g. "v2 · 3 days ago · 1 change", with the same in review, issues and behind main tags. A row in Drafts in review has a Review button, and the square with the change count is gone (STUDIO-406)
 - The side menu's foot is one line: the role, Settings and Help. Settings shows a dot when something waits to be set up. Every screen now fits a window 800px tall, and a phone shows more of the list (STUDIO-404)
 - Usage is in the Studio group, under Agents, with its own icon. Project history is next to Project settings, and in the project's menu on a phone (STUDIO-404)
