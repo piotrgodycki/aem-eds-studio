@@ -18,6 +18,16 @@ import {
 	runProposal,
 	sendMessage,
 } from "./chat.js";
+import {
+	codeSources,
+	codeState,
+	commitCode,
+	commitRequest,
+	FileChanged,
+	pushCode,
+	readCode,
+	writeCode,
+} from "./code.js";
 import { contentInfo, contentLink } from "./content-link.js";
 import {
 	createPairCode,
@@ -345,6 +355,7 @@ export function createApp(
 
 	app.onError((err, c) => {
 		const where = `${c.req.method} ${c.req.path}`;
+		if (err instanceof FileChanged) return c.json({ error: err.message }, 409);
 		if (err instanceof v.InputError) {
 			log.warn(`${where}: ${err.message}`);
 			// The page asks for the ticket when this is why.
@@ -815,6 +826,36 @@ export function createApp(
 		const markdown = typeof scope?.markdown === "string" ? scope.markdown : "";
 		return openPull(repo, branch, title, markdown ? `${body}\n\n${markdown}` : body, reviewers);
 	};
+
+	// ── the Code screen (code.ts), on the computer only ──
+	app.get("/api/projects/:id/code", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json({ ...(await codeState(p.path)), pulls: !!(await repoOf(p)) });
+	});
+	app.get("/api/projects/:id/code/sources", async (c) =>
+		c.json(await codeSources((await project(c.req.param("id"))).path)),
+	);
+	app.get("/api/projects/:id/code/file", async (c) =>
+		c.json(await readCode((await project(c.req.param("id"))).path, c.req.query("path"))),
+	);
+	app.put("/api/projects/:id/code/file", async (c) =>
+		c.json(await writeCode((await project(c.req.param("id"))).path, await body(c))),
+	);
+	/** Commit the picked files; with `pull`, push the branch and open its pull request too. */
+	app.post("/api/projects/:id/code/commit", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const repo = b.pull ? await repoOf(p) : null;
+		if (b.pull && !repo) return c.json({ error: "This project has no GitHub repository." }, 400);
+		const commit = commitRequest(b);
+		if (b.ticket) commit.branch = v.ticketBranch(b.ticket, p.ticketKey);
+		const branch = await commitCode(p.path, commit);
+		if (!repo) return c.json({ branch });
+		await pushCode(p.path, branch);
+		const [title, ...rest] = commit.message.split("\n");
+		const pull = await openPullWithScope(p, repo, branch, title, rest.join("\n").trim());
+		return c.json({ branch, pull });
+	});
 
 	app.post("/api/projects/:id/events/:name/pull", async (c) => {
 		const p = await project(c.req.param("id"));
@@ -1771,6 +1812,7 @@ const MIME: Record<string, string> = {
 	".png": "image/png",
 	".json": "application/json",
 	".ico": "image/x-icon",
+	".ttf": "font/ttf",
 };
 
 /** `file` is `dir` itself or under it (a sibling such as `web-other/` is not). */

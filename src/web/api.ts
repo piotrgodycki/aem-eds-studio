@@ -586,8 +586,41 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 			ticket: data.ticket,
 			// AEM refused: the person's role doesn't allow it, so someone else has to.
 			refused: data.refused,
+			status: res.status,
 		});
 	return data as T;
+}
+
+export interface CodeChange {
+	path: string;
+	status: "added" | "changed" | "deleted";
+}
+
+/** The project's folder as git sees it (code.ts on the server). */
+export interface CodeState {
+	/** Null when no branch is checked out. */
+	branch: string | null;
+	/** Pull requests go into this branch, so a commit needs one of its own. */
+	onDefault: boolean;
+	files: string[];
+	changes: CodeChange[];
+	/** The project is on GitHub, so a pull request can be opened. */
+	pulls: boolean;
+}
+
+export interface CodeFile {
+	path: string;
+	/** On disk; null when it isn't there. */
+	text: string | null;
+	/** In the last commit; null when it isn't there. */
+	head: string | null;
+	version: string | null;
+	unreadable?: true;
+}
+
+export interface CodeSource {
+	path: string;
+	text: string;
 }
 
 /** An agent's sign-in with its provider (the studio runs the agent's own login). */
@@ -626,6 +659,18 @@ export const api = {
 	saveFigmaToken: (token: string) =>
 		call<FigmaTokenStatus>("PUT", "/api/settings/figma", { token }),
 	removeFigmaToken: () => call<FigmaTokenStatus>("DELETE", "/api/settings/figma"),
+	/** The Code screen: the project's own files and what git says about them. */
+	code: (id: string) => call<CodeState>("GET", `${p(id)}/code`),
+	codeSources: (id: string) => call<CodeSource[]>("GET", `${p(id)}/code/sources`),
+	codeFile: (id: string, path: string) =>
+		call<CodeFile>("GET", `${p(id)}/code/file?path=${encodeURIComponent(path)}`),
+	/** A null text deletes the file; `version` is the one it was read as, null for a new file. */
+	saveCode: (id: string, path: string, text: string | null, version: string | null) =>
+		call<{ version: string | null }>("PUT", `${p(id)}/code/file`, { path, text, version }),
+	commitCode: (
+		id: string,
+		b: { message: string; paths: string[]; pull: boolean; branch?: string; ticket?: Ticket },
+	) => call<{ branch: string; pull?: OpenedPull }>("POST", `${p(id)}/code/commit`, b),
 	history: (id: string) => call<Commit[]>("GET", `${p(id)}/history`),
 	/** Developer or contributor in the project's GitHub repository; null for a local folder. */
 	role: (id: string) => call<{ role: Role | null }>("GET", `${p(id)}/role`),

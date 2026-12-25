@@ -15,7 +15,7 @@ import { GitHubPill } from "./GitHubConnect.js";
 import { HelpDialog } from "./HelpDialog.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
-import { PairedDevice, PairScreen, Unpaired } from "./Pairing.js";
+import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
 import { PullsPanel } from "./PullsPanel.js";
@@ -405,10 +405,35 @@ function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) 
 	);
 }
 
+/**
+ * A group of screens that folds under its label. The links stay in the page when
+ * it is folded, so the styles can keep the open screen in view, and all of them
+ * in the menu of icons, which has no labels to unfold.
+ */
+function SideGroup(props: { label?: string; children: React.ReactNode }) {
+	const [open, toggle] = useFold(`group.${props.label}`, true);
+	if (!props.label) return <div className="side-group">{props.children}</div>;
+	return (
+		<div className={`side-group${open ? "" : " folded"}`}>
+			<button
+				type="button"
+				className="side-label side-label-sub"
+				aria-expanded={open}
+				onClick={toggle}
+			>
+				{props.label}
+				<Icon name="chevron" size={14} />
+			</button>
+			{props.children}
+		</div>
+	);
+}
+
 /** The open project's screens, with what waits in two of them: drafts in review and agents at work. */
 function ProjectNav(props: { project: Project; route: Route }) {
 	const { project: p, route } = props;
 	const [drafts, setDrafts] = useState(0);
+	const onComputer = useOnComputer();
 	const working = useProjectJobs(p.id)?.filter(isLive).length ?? 0;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: count again on every navigation
 	useEffect(() => {
@@ -423,29 +448,30 @@ function ProjectNav(props: { project: Project; route: Route }) {
 	return (
 		<>
 			{SECTION_GROUPS.map((group) => (
-				<div key={group.label ?? "top"} className="side-group">
-					{group.label && <div className="side-label side-label-sub">{group.label}</div>}
-					{group.sections.map((s) =>
-						s.tab === "chat" ? (
-							<ChatLinks
-								key={s.tab}
-								projectId={p.id}
-								on={tab === "chat" && !thread}
-								thread={thread}
-							/>
-						) : (
-							<SideLink
-								key={s.tab}
-								href={s.link(p.id)}
-								icon={s.icon}
-								label={s.label}
-								on={tab === s.tab && route.page === "project"}
-								count={count(s)}
-								tour={`nav-${s.tab}`}
-								sub
-							/>
-						),
-					)}
+				<SideGroup key={group.label ?? "top"} label={group.label}>
+					{group.sections
+						.filter((s) => onComputer || !s.computerOnly)
+						.map((s) =>
+							s.tab === "chat" ? (
+								<ChatLinks
+									key={s.tab}
+									projectId={p.id}
+									on={tab === "chat" && !thread}
+									thread={thread}
+								/>
+							) : (
+								<SideLink
+									key={s.tab}
+									href={s.link(p.id)}
+									icon={s.icon}
+									label={s.label}
+									on={tab === s.tab && route.page === "project"}
+									count={count(s)}
+									tour={`nav-${s.tab}`}
+									sub
+								/>
+							),
+						)}
 					{group.label === "Work" && route.page === "draft" && (
 						<SideLink
 							href={href.draft(p.id, route.name)}
@@ -455,7 +481,7 @@ function ProjectNav(props: { project: Project; route: Route }) {
 							sub
 						/>
 					)}
-				</div>
+				</SideGroup>
 			))}
 		</>
 	);

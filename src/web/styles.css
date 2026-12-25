@@ -1542,6 +1542,33 @@ label.btn {
 	padding: 10px 10px 2px 30px;
 	font-size: 10px;
 }
+button.side-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+}
+button.side-label:hover {
+	color: var(--paper);
+}
+.side-group.folded > .side-label svg {
+	transform: rotate(-90deg);
+}
+/* Folded: only the open screen stays. */
+.side-group.folded > .side-link:not(.on) {
+	display: none;
+}
+/* The menu of icons has no labels to unfold, so it shows every screen. */
+@media (min-width: 761px) {
+	.shell-collapsed .side-group.folded > .side-link:not(.on) {
+		display: flex;
+	}
+}
 /* A screen's title and what it is for, under the project's line. */
 .screen-head h2 {
 	margin: 0;
@@ -1953,7 +1980,8 @@ ul.tour-list {
 	left: 0;
 	right: auto;
 }
-.main {
+/* Only the shell's own: the code editor has a .main inside too. */
+.shell > .main {
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
@@ -1962,7 +1990,7 @@ ul.tour-list {
 	height: 100vh;
 	overflow: hidden;
 }
-.app-review .main {
+.app-review > .main {
 	height: 100vh;
 	overflow: hidden;
 }
@@ -2040,6 +2068,9 @@ ul.tour-list {
 	.shell-collapsed .side-top .wordmark {
 		display: revert;
 	}
+	.shell-collapsed button.side-label {
+		display: flex;
+	}
 	.shell-collapsed .side-link {
 		justify-content: flex-start;
 		padding: 8px 10px;
@@ -2048,7 +2079,7 @@ ul.tour-list {
 		padding-left: 30px;
 	}
 	.app.shell.app-review,
-	.app-review .main {
+	.app-review > .main {
 		height: auto;
 		overflow: visible;
 	}
@@ -5685,4 +5716,241 @@ ul.tour-list {
 .help-list button:disabled {
 	opacity: 0.5;
 	cursor: default;
+}
+
+/* ── Code: the project's files in an editor, and what isn't committed (STUDIO-398) ── */
+.page.page-code {
+	height: 100vh;
+	padding-bottom: 0;
+	gap: 14px;
+	overflow: hidden;
+}
+/* The page doesn't scroll, and sticky would push its top line down by the padding. */
+.page-code > .project-top {
+	position: static;
+}
+.code-screen {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	margin: 0 -40px;
+	border-top: 1px solid var(--line);
+}
+.code-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 20px;
+	border-bottom: 1px solid var(--line);
+}
+.code-bar h2 {
+	margin: 0;
+	font-size: 17px;
+}
+.code-bar > .device-switch {
+	margin-left: auto;
+}
+.code-tab .icon-btn,
+.code-change .icon-btn {
+	border: 0;
+	background: none;
+}
+.code-branch,
+.code-new {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-family: var(--mono);
+}
+.code-new input {
+	width: 280px;
+	padding: 5px 10px;
+	font-size: 13px;
+}
+.code-body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+}
+.code-side {
+	width: 272px;
+	flex: none;
+	overflow-y: auto;
+	padding: 12px 8px;
+	border-right: 1px solid var(--line);
+}
+.code-search {
+	margin-bottom: 8px;
+	padding: 6px 10px;
+	font-size: 13px;
+}
+.code-tree,
+.code-tree ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.code-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--text-2);
+	font: 12.5px / 1.5 var(--mono);
+	text-align: left;
+	cursor: pointer;
+}
+.code-row:hover,
+.code-row.on,
+.code-change.on {
+	background: var(--surface);
+	color: var(--paper);
+}
+.code-row.changed,
+.code-status {
+	color: var(--warn);
+}
+.code-folder::before {
+	content: "▸";
+	width: 8px;
+	font-size: 10px;
+}
+.code-folder.open::before {
+	content: "▾";
+}
+.code-name,
+.code-dir {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.code-dir {
+	flex: 1;
+	font-size: 11px;
+}
+.code-status {
+	margin-left: auto;
+}
+.code-status.added {
+	color: var(--ok);
+}
+.code-status.deleted {
+	color: var(--bad);
+}
+.code-change {
+	display: flex;
+	align-items: center;
+	border-radius: 6px;
+}
+.code-change > input {
+	flex: none;
+	width: auto;
+	margin-left: 8px;
+	accent-color: var(--accent);
+}
+.code-change > .code-row {
+	flex: 1;
+	background: none;
+}
+.code-commit {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 14px 2px 0;
+	padding-top: 14px;
+	border-top: 1px solid var(--line);
+}
+.code-commit textarea,
+.code-commit > input {
+	font-size: 13px;
+}
+.code-commit .btn {
+	justify-content: center;
+}
+.code-note {
+	padding: 8px 10px;
+}
+/* A git hook's output is many lines. */
+.code-error {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.code-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.code-tabs {
+	display: flex;
+	flex: none;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--line);
+}
+.code-tab {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	padding-right: 6px;
+	border-right: 1px solid var(--line);
+}
+.code-tab > button:first-child {
+	padding: 9px 6px 9px 14px;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	font: 12.5px var(--mono);
+	cursor: pointer;
+}
+.code-tab.on {
+	box-shadow: inset 0 -2px var(--accent);
+}
+.code-tab.on > button:first-child {
+	color: var(--paper);
+}
+.code-clash {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 16px;
+	background: var(--surface-2);
+	border-bottom: 1px solid var(--line);
+}
+.code-editor {
+	flex: 1;
+	min-height: 0;
+}
+.code-empty {
+	flex: 1;
+	display: grid;
+	place-items: center;
+}
+.code-foot {
+	display: flex;
+	gap: 16px;
+	padding: 6px 16px;
+	border-top: 1px solid var(--line);
+	font-size: 12px;
+}
+@media (max-width: 760px) {
+	.code-screen {
+		margin: 0 -16px;
+	}
+	.code-body {
+		flex-direction: column;
+	}
+	.code-side {
+		width: auto;
+		max-height: 38%;
+		border-right: 0;
+		border-bottom: 1px solid var(--line);
+	}
 }
