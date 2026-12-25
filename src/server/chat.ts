@@ -90,8 +90,10 @@ const queues = new Map<string, Promise<unknown>>();
 function update<T>(projectId: string, change: (threads: Thread[]) => T): Promise<T> {
 	const next = (queues.get(projectId) ?? Promise.resolve()).then(async () => {
 		const threads = await readThreads(projectId);
+		const before = JSON.stringify(threads);
 		const result = change(threads);
-		await writeThreads(projectId, threads);
+		// A turn that ends with nothing waiting changes nothing, so it leaves the file alone.
+		if (JSON.stringify(threads) !== before) await writeThreads(projectId, threads);
 		return result;
 	});
 	queues.set(

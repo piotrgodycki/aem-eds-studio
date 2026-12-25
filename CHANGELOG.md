@@ -37,6 +37,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
+- The studio writes a project's chats only when something in them changed (STUDIO-434)
 - The desktop app builds on macOS and Windows again (STUDIO-429)
 - The Work board, or typing @ in the chat, no longer replaces the whole studio with "This device isn't paired" when GitHub is not connected. The board says to connect GitHub in Settings, and the rest of the studio keeps working (STUDIO-424)
 - The desktop app no longer asks for your role and runs its tour at every launch. The role, the tours shown and the first steps done are kept in the studio's settings on the computer, so a restart, an update or another project doesn't ask again. A tour still opens by hand from Help (STUDIO-407)
