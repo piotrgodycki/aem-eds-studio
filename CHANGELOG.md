@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The chat can change any project file: a new block from a description or a script, styles, scripts, Universal Editor models. After your yes the agent works on a copy, and a card shows the changed files with their diff. Write in the chat to change it further, accept it as a pull request, or discard it. Your own files are never touched. Works with Claude Code and Codex, needs aem-eds-kit 0.4.140 (STUDIO-396)
+- `.mjs` and `.cjs` files can be attached to a message (STUDIO-396)
 - Code, a screen for developers in the Site group: the project's own files (the ones open in your editor) in a tree with what git says changed, and VS Code's editor with completions from the project's modules and custom properties, Find, and F12 to a definition. Edits are saved as you type. A file changed in another editor is read again, and a clash asks which version to keep (STUDIO-398)
 - Changes on that screen show every file that isn't committed yet next to the last commit, also what was changed outside the studio. Pick the files, say what they do, and commit them on a branch or open the pull request. Undo puts a file back to the last commit (STUDIO-398)
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
@@ -19,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Usage is in the Studio group, under Agents, with its own icon. Project history is next to Project settings, and in the project's menu on a phone (STUDIO-404)
 - The engine's version and the GitHub connection are no longer repeated in the side menu. Both are in Settings, under Setup, and a missing engine still shows its banner (STUDIO-404)
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
+
+### Fixed
+- A yes written after a proposal already ran with its check no longer runs it a second time (STUDIO-396)
 
 ## [0.4.11] - 2026-12-23
 

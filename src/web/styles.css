@@ -5482,6 +5482,85 @@ ul.tour-list {
 	padding-left: 8px;
 }
 
+/* A change to project files from the chat: the files, each unfolding to its diff (STUDIO-396). */
+.files-change {
+	min-width: 0;
+}
+.files-change .content-diff,
+.files-change p {
+	margin: 0;
+}
+.files-change .files-request {
+	max-height: 160px;
+	overflow-y: auto;
+	white-space: pre-line;
+}
+.files-note {
+	white-space: pre-line;
+}
+.files-warn {
+	color: var(--warn);
+}
+.files-end {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.file-diff {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--ink);
+}
+.file-diff summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: baseline;
+	padding: 8px 10px;
+	cursor: pointer;
+}
+.file-diff summary code {
+	overflow-wrap: anywhere;
+}
+.file-counts {
+	margin-left: auto;
+}
+.count-add {
+	color: var(--ok);
+}
+.count-del {
+	color: var(--bad);
+}
+.file-diff pre {
+	max-height: 360px;
+	margin: 0;
+	padding: 6px 0;
+	overflow: auto;
+	border-top: 1px solid var(--line);
+	font: 12px / 1.55 var(--mono);
+}
+.file-diff pre span {
+	display: block;
+	width: max-content;
+	min-width: 100%;
+	padding: 0 10px;
+	white-space: pre;
+}
+.file-diff > p {
+	padding: 0 10px 8px;
+}
+.diff-add {
+	background: rgba(63, 196, 106, 0.13);
+}
+.diff-del {
+	background: rgba(255, 107, 90, 0.13);
+}
+.diff-hunk {
+	color: var(--muted);
+}
+
 /* A publish request on the work board: a developer publishes the page from the card (STUDIO-365). */
 .board-publish {
 	display: flex;
