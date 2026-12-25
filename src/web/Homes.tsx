@@ -51,7 +51,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 			<div className="row">
 				<a
 					className="btn btn-accent btn-sm"
-					href={href.blocks(project.id)}
+					href={href.newBlock(project.id)}
 					data-tour="home-new-block"
 				>
 					<Icon name="design" size={14} /> New block from a design

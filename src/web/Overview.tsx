@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Found, type Inventory, type Project, type ProjectMetrics } from "./api.js";
-import { BlockAnalytics } from "./BlockAnalytics.js";
-import { BlockUsage } from "./BlockUsage.js";
 import { useContent } from "./ContentLink.js";
 import { EventsCard } from "./Events.js";
 import { Icon } from "./Icon.js";
@@ -9,14 +7,12 @@ import { PageMetaCard } from "./PageMeta.js";
 
 /**
  * The Overview tab: what the project already has, from `eds inspect`, in
- * groups of folding cards (Code, Integrations, Analytics). Each card shows its
+ * groups of folding cards (Integrations, Analytics). Each card shows its
  * count and a one-line summary when folded; each finding opens to its files.
  */
 export function Overview(props: { project: Project }) {
 	const projectId = props.project.id;
 	const [inv, setInv] = useState<Inventory | null>(null);
-	const [tracking, setTracking] = useState<string | null>(null);
-	const [usageOpened, setUsageOpened] = useState(false);
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const read = useCallback(async () => {
@@ -73,20 +69,6 @@ export function Overview(props: { project: Project }) {
 			{error && <p className="error small">{error}</p>}
 			<ProjectReport projectId={projectId} />
 
-			<Group title="Code" />
-			<Section
-				title="Blocks"
-				count={inv.blocks.length}
-				summary="which are unused, rarely clicked or send no events"
-				onOpen={() => setUsageOpened(true)}
-			>
-				<BlockUsage
-					project={props.project}
-					inventory={inv}
-					load={usageOpened}
-					onAnalytics={setTracking}
-				/>
-			</Section>
 			{(inv.thirdParties.length > 0 || a.ids.length > 0 || a.gtmSheet) && (
 				<Group title="Integrations" />
 			)}
@@ -100,13 +82,6 @@ export function Overview(props: { project: Project }) {
 			<Findings title="Custom events" list={a.events} />
 			<Findings title="Page metadata read" list={a.metadata} />
 			<Findings title="RUM checkpoints" list={a.rum} />
-			{tracking && (
-				<BlockAnalytics
-					project={props.project}
-					block={tracking}
-					onClose={() => setTracking(null)}
-				/>
-			)}
 		</div>
 	);
 }
@@ -152,17 +127,12 @@ function Section(props: {
 	count: number;
 	summary: string;
 	children: React.ReactNode;
-	/** Called when the card opens, also when it starts open: for a body that loads on demand. */
-	onOpen?: () => void;
 }) {
 	return (
 		<details
 			className="overview-card"
 			open={openCards().includes(props.title)}
-			onToggle={(e) => {
-				remember(props.title, e.currentTarget.open);
-				if (e.currentTarget.open) props.onOpen?.();
-			}}
+			onToggle={(e) => remember(props.title, e.currentTarget.open)}
 		>
 			<summary>
 				<Icon name="chevron" size={14} />

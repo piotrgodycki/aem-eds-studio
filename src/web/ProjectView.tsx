@@ -12,7 +12,7 @@ import {
 	type Ticket,
 	useRole,
 } from "./api.js";
-import { BlockAnalytics } from "./BlockAnalytics.js";
+import { Blocks } from "./Blocks.js";
 import { Board } from "./Board.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
@@ -128,7 +128,13 @@ function PhoneBar(props: {
 	);
 }
 
-export function ProjectView(props: { id: string; tab: ProjectTab; thread?: string; job?: string }) {
+export function ProjectView(props: {
+	id: string;
+	tab: ProjectTab;
+	thread?: string;
+	job?: string;
+	newBlock?: boolean;
+}) {
 	const onComputer = useOnComputer();
 	const role = useRole(props.id);
 	const [project, setProject] = useState<Project | null>(null);
@@ -231,10 +237,17 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 
 				{section && tab !== "chat" && tab !== "code" && (
 					<div className="screen-head">
-						<h2>{section.label}</h2>
-						<p className="muted">
-							{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
-						</p>
+						<div>
+							<h2>{section.label}</h2>
+							<p className="muted">
+								{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
+							</p>
+						</div>
+						{tab === "blocks" && !props.newBlock && (
+							<a className="btn btn-accent btn-sm" href={href.newBlock(project.id)}>
+								<Icon name="plus" size={14} /> New block from a design
+							</a>
+						)}
 					</div>
 				)}
 			</div>
@@ -260,11 +273,19 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 			{tab === "board" && <Board projectId={project.id} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}
 
-			{tab === "blocks" && (
+			{/* The form opens from the button by the title, and stays while its job runs. */}
+			{tab === "blocks" && (props.newBlock || job) && (
 				<section className="panel">
-					<span className="eyebrow">
-						<Icon name="design" size={13} /> New block from a design
-					</span>
+					<div className="row">
+						<span className="eyebrow">
+							<Icon name="design" size={13} /> New block from a design
+						</span>
+						{props.newBlock && (
+							<a className="btn btn-ghost btn-sm push-right" href={href.blocks(project.id)}>
+								Close
+							</a>
+						)}
+					</div>
 					<NewDraft
 						project={project}
 						onStarted={(started) => {
@@ -285,7 +306,7 @@ export function ProjectView(props: { id: string; tab: ProjectTab; thread?: strin
 					)}
 				</section>
 			)}
-			{tab === "blocks" && <ProjectBlocks project={project} drafts={drafts} />}
+			{tab === "blocks" && <Blocks project={project} drafts={drafts} />}
 			{tab === "templates" && <Templates project={project} />}
 
 			{tab === "drafts" && (
@@ -398,54 +419,6 @@ function PathButton(props: { path: string }) {
 				</span>
 			)}
 		</span>
-	);
-}
-
-/** Under the New block form: the blocks already in blocks/, and whether a draft of one waits. */
-function ProjectBlocks(props: { project: Project; drafts: Draft[] | null }) {
-	const { project } = props;
-	const [blocks, setBlocks] = useState<string[] | null>(null);
-	const [tracking, setTracking] = useState<string | null>(null);
-	useEffect(() => {
-		api.blocks(project.id).then(setBlocks, () => setBlocks([]));
-	}, [project.id]);
-	return (
-		<section className="project-blocks">
-			<span className="eyebrow">
-				In blocks/{blocks && blocks.length > 0 && <span className="count">{blocks.length}</span>}
-			</span>
-			{!blocks && <p className="muted small">Loading…</p>}
-			{blocks?.length === 0 && (
-				<p className="muted small">No blocks yet. The first one you accept lands here.</p>
-			)}
-			<ul className="list-rows">
-				{blocks?.map((name) => {
-					const draft = props.drafts?.find((d) => d.name === name && d.status === "open");
-					return (
-						<li key={name}>
-							<Icon name="design" size={14} />
-							<strong className="mono">{name}</strong>
-							<span className="muted small">blocks/{name}/</span>
-							{draft && (
-								<a className="push-right small" href={href.draft(project.id, name)}>
-									A draft waits for review
-								</a>
-							)}
-							<button
-								type="button"
-								className={`btn btn-ghost btn-sm${draft ? "" : " push-right"}`}
-								onClick={() => setTracking(name)}
-							>
-								<Icon name="usage" size={13} /> Analytics
-							</button>
-						</li>
-					);
-				})}
-			</ul>
-			{tracking && (
-				<BlockAnalytics project={project} block={tracking} onClose={() => setTracking(null)} />
-			)}
-		</section>
 	);
 }
 
@@ -620,6 +593,18 @@ export function NewDraft(props: {
 				void submit();
 			}}
 		>
+			<div className="draft-fields">
+				<label className="field">
+					<span>Block name</span>
+					<input
+						className="mono"
+						placeholder="hero"
+						value={name}
+						onChange={(e) => setName(e.target.value.toLowerCase())}
+					/>
+				</label>
+				<ModelPicker value={model} onChange={setModel} projectAgent={props.project.model?.agent} />
+			</div>
 			<label className="field">
 				<span>Design link</span>
 				<input
@@ -639,18 +624,6 @@ export function NewDraft(props: {
 				figmaToken={figmaToken}
 				onExportFile={setExportFile}
 			/>
-			<div className="draft-fields">
-				<label className="field">
-					<span>Block name</span>
-					<input
-						className="mono"
-						placeholder="hero"
-						value={name}
-						onChange={(e) => setName(e.target.value.toLowerCase())}
-					/>
-				</label>
-				<ModelPicker value={model} onChange={setModel} projectAgent={props.project.model?.agent} />
-			</div>
 			{tickets && props.project.ticketKey && (
 				<div className="field">
 					<span>Ticket</span>
