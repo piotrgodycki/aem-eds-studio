@@ -137,11 +137,7 @@ export function TestScenarios(props: {
 				</select>
 				<input
 					aria-label="Add your own"
-					placeholder={
-						kind === "scenario"
-							? "Add a scenario, Enter adds it"
-							: "Add an edge case, Enter adds it"
-					}
+					placeholder={kind === "scenario" ? "Add your own" : "Add your own"}
 					value={text}
 					onChange={(e) => setText(e.target.value)}
 					onKeyDown={(e) => {
