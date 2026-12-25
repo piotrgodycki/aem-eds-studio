@@ -4,6 +4,7 @@ import { notesFor } from "../src/web/blockNotes.js";
 const block = (over: Partial<Parameters<typeof notesFor>[0]>) => ({
 	name: "cards",
 	pages: 5,
+	page: "/",
 	views: null,
 	clickRate: null,
 	lastChange: null,

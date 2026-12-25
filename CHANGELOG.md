@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Click a block on the Blocks screen to see it next to the list, in every variant at once or one of them, on desktop, tablet and mobile, with sample text and a placeholder where a picture is missing. New window opens it alone, Code opens its file. A block that needs the store, belongs to the whole page or shows nothing says why, with a link to a page that has it. Needs aem-eds-kit 0.4.148 (STUDIO-427)
 - Ask in the chat for a new text on a page kept in AEM. The card shows it before and after, Accept saves it in AEM with your own Adobe ID and previews the page, and Publish puts it live. Nothing is saved when someone changed the text meanwhile. The card opens the page in the Universal Editor and offers Sign in with Adobe when it is needed. Works with Claude Code and Codex on macOS, needs aem-eds-kit 0.4.145 and the Universal Editor link in Project settings (STUDIO-418)
 - A note at the bottom of the side menu says when a new version is out, with a button to restart into it and a link to what's new. Closing it leaves a small Restart to update button. When an agent is working, the restart asks first, since it stops the work (STUDIO-422)
 - Settings, Connections has Adobe Experience Manager with a Sign in with Adobe button. Adobe's own page opens in the browser, with no terminal, and the agent keeps the sign-in on this computer. It is the person's own Adobe ID, so AEM decides which pages they can change. Works with Claude Code and Codex, the agents Adobe accepts, on macOS (STUDIO-416)
@@ -17,6 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- The Blocks list is names only, with Find a block above it. What to do with a block, its open draft and Analytics are above its preview (STUDIO-427)
 - Templates is a list with a picture of the page each template makes, taken again when the template or its blocks change, and an icon until there is one. New template is a button by the title and asks for the name only when pressed. Needs aem-eds-kit 0.4.146 (STUDIO-426)
 - Usage says agent instead of Claude Code when no plan limits are reported yet (STUDIO-420)
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)

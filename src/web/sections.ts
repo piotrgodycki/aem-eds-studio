@@ -61,7 +61,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Blocks",
 				icon: "design",
 				link: href.blocks,
-				lead: "The blocks the site has, the ones that need a look first. Build a new one from a design.",
+				lead: "The blocks the site has, the ones that need a look first. Click one to see it in every variant.",
 			},
 			{
 				tab: "templates",
