@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.149" },
+			eds: { ok: true, version: "0.4.150" },
 			github: { connected: false },
 		});
 	});
@@ -529,6 +529,27 @@ describe("studio API", () => {
 			...["block", "shot", "hero", "--element", ".hero h1"],
 			...["--variant", "dark", "--width", "390"],
 		]);
+	});
+
+	it("asks the agent what to test for a problem with an element", async () => {
+		const suggest = (on: string, b: object) =>
+			req("POST", `/api/projects/${id}/${on}/hero/tests`, {
+				selector: ".hero h1",
+				device: "iPhone 12 Pro",
+				...b,
+			});
+		expect((await suggest("drafts", { text: "--cut off" })).json).toEqual([
+			{ kind: "scenario", text: "The title shows in full" },
+			{ kind: "edge", text: "A very long word" },
+		]);
+		await suggest("blocks", { text: "Cut off", variant: "dark" });
+		expect((await suggest("drafts", { text: " " })).status).toBe(400);
+		const [draft, block] = (await edsCalls()).map((args) => args.slice(2));
+		expect(draft.slice(0, 7)).toEqual([
+			...["issue", "tests", "--block", "hero"],
+			...["--problem=--cut off", "--element=.hero h1", "--device=iPhone 12 Pro"],
+		]);
+		expect(block).toContain("--problem=Cut off (variant: dark)");
 	});
 
 	it("accepts onto a branch and discards", async () => {

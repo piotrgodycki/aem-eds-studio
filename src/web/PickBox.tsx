@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type ElementOn, type ElementStyle, type PickedElement } from "./api.js";
 import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
+import { type ListedCase, TestScenarios } from "./TestScenarios.js";
 import { reportsTo, useProject } from "./Tracker.js";
 
 /** An element's values, as QA compares them with the design (DevTools' Computed tab). */
@@ -117,6 +118,7 @@ function ReportButton(props: {
 	on: ElementOn;
 	element: PickedElement;
 	text: string;
+	tests: ListedCase[];
 	preview?: string;
 }) {
 	const [busy, setBusy] = useState(false);
@@ -148,6 +150,7 @@ function ReportButton(props: {
 							await api.report(props.id, props.on, {
 								...props.element,
 								text: props.text,
+								tests: props.tests,
 								preview: props.preview,
 							}),
 						);
@@ -183,6 +186,9 @@ export function PickBox(props: {
 }) {
 	const [text, setText] = useState("");
 	const [error, setError] = useState("");
+	const [testing, setTesting] = useState(false);
+	const [cases, setCases] = useState<ListedCase[]>([]);
+	const picked = cases.filter((c) => c.picked && c.text.trim());
 	const { element } = props;
 	return (
 		<form
@@ -211,7 +217,7 @@ export function PickBox(props: {
 					<Icon name="close" size={14} />
 				</button>
 			</div>
-			{element.style && <ElementValues style={element.style} />}
+			{element.style && !testing && <ElementValues style={element.style} />}
 			<div className="pick-ask">
 				<input
 					aria-label={props.onAdd ? "What should change in it" : "What's wrong with it"}
@@ -235,6 +241,14 @@ export function PickBox(props: {
 					</button>
 				)}
 			</div>
+			{testing && (
+				<TestScenarios
+					cases={cases}
+					onChange={setCases}
+					canSuggest={!!text.trim()}
+					onSuggest={() => api.suggestTests(props.id, props.on, { ...element, text })}
+				/>
+			)}
 			<div className="pick-foot">
 				<span className="muted small">
 					{props.onAdd
@@ -242,11 +256,21 @@ export function PickBox(props: {
 						: "Fonts, colours and spacing are the block's own. Its height depends on the sample text."}
 				</span>
 				<ScreenshotButton id={props.id} on={props.on} element={element} />
+				<button
+					type="button"
+					className="btn btn-outline btn-sm"
+					aria-expanded={testing}
+					title="Scenarios and edge cases to check after the fix, for the bug"
+					onClick={() => setTesting(!testing)}
+				>
+					<Icon name="check" size={14} /> What to test{picked.length ? ` (${picked.length})` : ""}
+				</button>
 				<ReportButton
 					id={props.id}
 					on={props.on}
 					element={element}
 					text={text}
+					tests={picked}
 					preview={props.preview}
 				/>
 			</div>

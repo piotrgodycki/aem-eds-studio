@@ -7,6 +7,7 @@ const report: QaReport = {
 	selector: "div.hero > h1",
 	device: "Phone",
 	text: "The title <wraps> too early",
+	tests: [],
 	values: { color: "rgb(0, 0, 0)" },
 };
 const bug = {

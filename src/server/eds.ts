@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 /** The first aem-eds-kit release with everything the studio runs, the last being changes to any project file (eds change). */
-export const MIN_EDS_VERSION = "0.4.149";
+export const MIN_EDS_VERSION = "0.4.150";
 
 export interface EdsCommand {
 	/** The executable to spawn and the arguments that come before the command's own. */
