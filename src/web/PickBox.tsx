@@ -1,0 +1,256 @@
+import { useState } from "react";
+import { api, type ElementOn, type ElementStyle, type PickedElement } from "./api.js";
+import { markStep } from "./firstSteps.js";
+import { Icon } from "./Icon.js";
+import { reportsTo, useProject } from "./Tracker.js";
+
+/** An element's values, as QA compares them with the design (DevTools' Computed tab). */
+function ElementValues(props: { style: ElementStyle }) {
+	const s = props.style;
+	const swatch = (c: string) => (
+		<span className="swatch" style={{ background: c.split(" ")[0] }} aria-hidden="true" />
+	);
+	const groups: Array<[string, Array<[string, React.ReactNode]>]> = [
+		[
+			"Box",
+			[
+				["Size", `${s.width} × ${s.height}`],
+				["Margin", s.margin],
+				["Padding", s.padding],
+				...(s.radius !== "0px" ? [["Radius", s.radius] as [string, string]] : []),
+			],
+		],
+		[
+			"Type",
+			[
+				["Font", s.font],
+				["Size", `${s.fontSize} / ${s.lineHeight}`],
+				["Weight", s.fontWeight],
+				...(s.letterSpacing !== "normal" ? [["Spacing", s.letterSpacing] as [string, string]] : []),
+			],
+		],
+		[
+			"Colour",
+			[
+				[
+					"Text",
+					<>
+						{swatch(s.color)}
+						{s.color}
+					</>,
+				],
+				[
+					"Background",
+					<>
+						{swatch(s.background)}
+						{s.background}
+					</>,
+				],
+			],
+		],
+	];
+	return (
+		<div className="element-values">
+			{groups.map(([title, rows]) => (
+				<section key={title}>
+					<h4>{title}</h4>
+					<dl>
+						{rows.map(([k, val]) => (
+							<div key={k}>
+								<dt>{k}</dt>
+								<dd>{val}</dd>
+							</div>
+						))}
+					</dl>
+				</section>
+			))}
+		</div>
+	);
+}
+
+/** Save a screenshot of the element with its box and values drawn on, for a bug report. */
+function ScreenshotButton(props: { id: string; on: ElementOn; element: PickedElement }) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	const save = async () => {
+		setBusy(true);
+		setError("");
+		try {
+			const png = await api.elementShot(
+				props.id,
+				props.on,
+				props.element.selector,
+				props.element.width,
+			);
+			const a = document.createElement("a");
+			a.href = URL.createObjectURL(png);
+			a.download = `${props.on.name}-${props.element.selector
+				.split(" > ")
+				.at(-1)
+				?.replace(/[^a-z0-9-]+/gi, "-")}.png`;
+			a.click();
+			URL.revokeObjectURL(a.href);
+		} catch (e) {
+			setError((e as Error).message);
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<>
+			<button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={save}>
+				{busy ? (
+					<span className="spinner spinner-sm" aria-hidden="true" />
+				) : (
+					<Icon name="download" size={14} />
+				)}{" "}
+				Screenshot
+			</button>
+			{error && <p className="error small">{error}</p>}
+		</>
+	);
+}
+
+/** Report the element to GitHub or the project's tracker: what's wrong (the box's text), its values and a screenshot. */
+function ReportButton(props: {
+	id: string;
+	on: ElementOn;
+	element: PickedElement;
+	text: string;
+	preview?: string;
+}) {
+	const [busy, setBusy] = useState(false);
+	const [issue, setIssue] = useState<{ label: string; url: string } | null>(null);
+	const [error, setError] = useState("");
+	const to = reportsTo(useProject(props.id));
+	if (issue)
+		return (
+			<a className="btn btn-ghost btn-sm" href={issue.url} target="_blank" rel="noreferrer">
+				{issue.label} ↗
+			</a>
+		);
+	return (
+		<>
+			<button
+				type="button"
+				className="btn btn-outline btn-sm"
+				disabled={busy || !props.text.trim()}
+				title={
+					props.text.trim()
+						? `Open ${to === "GitHub" ? "an issue" : "a Bug"} in ${to} with what's wrong, the values and a screenshot`
+						: "Say what's wrong first"
+				}
+				onClick={async () => {
+					setBusy(true);
+					setError("");
+					try {
+						setIssue(
+							await api.report(props.id, props.on, {
+								...props.element,
+								text: props.text,
+								preview: props.preview,
+							}),
+						);
+						markStep("problem-reported");
+					} catch (e) {
+						setError((e as Error).message);
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				{busy ? (
+					<span className="spinner spinner-sm" aria-hidden="true" />
+				) : (
+					to === "GitHub" && <Icon name="github" size={14} />
+				)}{" "}
+				Report to {to}
+			</button>
+			{error && <p className="error small">{error}</p>}
+		</>
+	);
+}
+
+/** The element just picked on the preview: its values, a screenshot, and what to change in it. */
+export function PickBox(props: {
+	id: string;
+	on: ElementOn;
+	preview?: string;
+	element: PickedElement;
+	/** Sends the text to the agent as a change; left out where nothing can be changed. */
+	onAdd?: (text: string) => Promise<void>;
+	onCancel: () => void;
+}) {
+	const [text, setText] = useState("");
+	const [error, setError] = useState("");
+	const { element } = props;
+	return (
+		<form
+			className="pick-box"
+			onSubmit={async (e) => {
+				e.preventDefault();
+				if (!text.trim() || !props.onAdd) return;
+				try {
+					await props.onAdd(text.trim());
+				} catch (err) {
+					setError((err as Error).message);
+				}
+			}}
+		>
+			<div className="pick-head small">
+				<code>{element.selector.split(" > ").at(-1)}</code>
+				{element.text && <span>“{element.text}”</span>}
+				<span className="muted">· {element.device}</span>
+				<button
+					type="button"
+					className="icon-btn icon-btn-sm push-right"
+					aria-label="Close"
+					title="Close"
+					onClick={props.onCancel}
+				>
+					<Icon name="close" size={14} />
+				</button>
+			</div>
+			{element.style && <ElementValues style={element.style} />}
+			<div className="pick-ask">
+				<input
+					aria-label={props.onAdd ? "What should change in it" : "What's wrong with it"}
+					placeholder={
+						props.onAdd ? "What should change here, or what's wrong?" : "What's wrong here?"
+					}
+					value={text}
+					onChange={(e) => setText(e.target.value)}
+					// biome-ignore lint/a11y/noAutofocus: the box opens because you just picked this element
+					autoFocus
+				/>
+				{props.onAdd && (
+					<button
+						type="submit"
+						className="send-btn"
+						aria-label="Send to the agent as a change"
+						title="Send to the agent as a change (Enter)"
+						disabled={!text.trim()}
+					>
+						<Icon name="arrowUp" size={16} />
+					</button>
+				)}
+			</div>
+			<div className="pick-foot">
+				<span className="muted small">
+					{props.onAdd
+						? "Enter sends it to the agent as a change"
+						: "Fonts, colours and spacing are the block's own. Its height depends on the sample text."}
+				</span>
+				<ScreenshotButton id={props.id} on={props.on} element={element} />
+				<ReportButton
+					id={props.id}
+					on={props.on}
+					element={element}
+					text={text}
+					preview={props.preview}
+				/>
+			</div>
+			{error && <p className="error small">{error}</p>}
+		</form>
+	);
+}

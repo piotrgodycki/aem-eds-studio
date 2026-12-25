@@ -275,6 +275,7 @@ function BlockPane(props: {
 			</header>
 			{gallery && block ? (
 				<BlockPreview
+					projectId={project.id}
 					gallery={gallery}
 					block={block}
 					page={usage?.site && used?.page ? usage.site + used.page : null}

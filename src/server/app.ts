@@ -1409,8 +1409,10 @@ export function createApp(
 		return c.json({ jobId: job.id, url: ev.url, version: ev.version });
 	});
 
-	/** One element as Select shows it, its box and values drawn on (eds draft shot --element). */
-	const shootElement = async (p: Project, name: string, selector: string, width: unknown) => {
+	/** What Select picked an element on: a draft, or a block in blocks/ in one of its variants. */
+	type ElementOn = { kind: "drafts" | "blocks"; name: string; variant?: string };
+	/** One element as Select shows it, its box and values drawn on (eds draft shot, eds block shot). */
+	const shootElement = async (p: Project, on: ElementOn, selector: string, width: unknown) => {
 		const px = Math.min(3840, Math.max(320, Math.round(Number(width) || 1280)));
 		const port = await freePort();
 		const job = await startJob({
@@ -1418,11 +1420,12 @@ export function createApp(
 			cwd: p.path,
 			kind: "list",
 			args: [
-				"draft",
+				on.kind === "drafts" ? "draft" : "block",
 				"shot",
-				name,
+				on.name,
 				"--element",
 				selector,
+				...(on.variant ? ["--variant", on.variant] : []),
 				"--width",
 				String(px),
 				"--port",
@@ -1434,15 +1437,19 @@ export function createApp(
 		if (!ev || typeof ev.file !== "string") throw new Error(jobError(getJob(job.id) ?? job));
 		return readFile(ev.file);
 	};
+	const elementOn = (kind: string, name: string, b: Record<string, unknown>): ElementOn =>
+		kind === "blocks"
+			? { kind, name: v.blockName(name), variant: v.variant(b.variant) }
+			: { kind: "drafts", name: v.blockName(name) };
 	const pickedSelector = (b: Record<string, unknown>) =>
 		v.pickedElement({ selector: b.selector })?.selector ?? "";
 
 	// The picked element as a PNG, for QA to save.
-	app.post("/api/projects/:id/drafts/:name/element-shot", async (c) => {
+	app.post("/api/projects/:id/:kind{drafts|blocks}/:name/element-shot", async (c) => {
 		const p = await project(c.req.param("id"));
-		const name = v.blockName(c.req.param("name"));
 		const b = await body(c);
-		const png = await shootElement(p, name, pickedSelector(b), b.width);
+		const on = elementOn(c.req.param("kind"), c.req.param("name"), b);
+		const png = await shootElement(p, on, pickedSelector(b), b.width);
 		return c.body(png, 200, { "content-type": "image/png" });
 	});
 
@@ -1530,9 +1537,8 @@ export function createApp(
 		return c.json({ label: `Issue #${opened.number}`, url: opened.url });
 	});
 
-	app.post("/api/projects/:id/drafts/:name/report", async (c) => {
+	app.post("/api/projects/:id/:kind{drafts|blocks}/:name/report", async (c) => {
 		const p = await project(c.req.param("id"));
-		const name = v.blockName(c.req.param("name"));
 		const repo = p.tracker ? undefined : await repoOf(p);
 		if (!p.tracker && !repo)
 			return c.json(
@@ -1543,15 +1549,17 @@ export function createApp(
 		if (p.tracker && !token)
 			return c.json({ error: "Add the tracker's token in the project's settings." }, 400);
 		const b = await body(c);
+		const on = elementOn(c.req.param("kind"), c.req.param("name"), b);
+		const { name, variant } = on;
 		const report: QaReport = {
-			block: name,
+			block: variant ? `${name} (${variant})` : name,
 			selector: pickedSelector(b),
 			device: v.pickedElement({ selector: "x", device: b.device })?.device ?? "the preview",
 			text: reportText(b.text),
 			values: reportValues(b.style),
 			preview: previewLink(b.preview),
 		};
-		const png = await shootElement(p, name, report.selector, b.width);
+		const png = await shootElement(p, on, report.selector, b.width);
 		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 		if (p.tracker && token) {
 			const body = p.tracker.kind === "jira" ? jiraBody(report) : htmlBody(report);

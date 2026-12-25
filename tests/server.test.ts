@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.148" },
+			eds: { ok: true, version: "0.4.149" },
 			github: { connected: false },
 		});
 	});
@@ -515,6 +515,20 @@ describe("studio API", () => {
 			blocks: [{ name: "hero", variants: ["dark"], frame: "/__eds_frame/hero" }],
 		});
 		expect((await edsCalls())[0].slice(2, 5)).toEqual(["block", "preview", "--no-open"]);
+	});
+
+	it("takes a picture of an element of a draft, or of a block in one of its variants", async () => {
+		const shot = (on: string, b: object) =>
+			req("POST", `/api/projects/${id}/${on}/hero/element-shot`, { selector: ".hero h1", ...b });
+		expect((await shot("drafts", { width: 390 })).json).toBe("a picture");
+		expect((await shot("blocks", { width: 390, variant: "dark" })).json).toBe("a picture");
+		expect((await shot("blocks", { variant: "--port" })).status).toBe(400);
+		const [draft, block] = (await edsCalls()).map((args) => args.slice(2, -2));
+		expect(draft).toEqual(["draft", "shot", "hero", "--element", ".hero h1", "--width", "390"]);
+		expect(block).toEqual([
+			...["block", "shot", "hero", "--element", ".hero h1"],
+			...["--variant", "dark", "--width", "390"],
+		]);
 	});
 
 	it("accepts onto a branch and discards", async () => {
