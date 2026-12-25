@@ -15,7 +15,7 @@ import { GitHubPill } from "./GitHubConnect.js";
 import { HelpDialog } from "./HelpDialog.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
-import { PairedDevice, PairScreen, Unpaired } from "./Pairing.js";
+import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
 import { PullsPanel } from "./PullsPanel.js";
@@ -433,6 +433,7 @@ function SideGroup(props: { label?: string; children: React.ReactNode }) {
 function ProjectNav(props: { project: Project; route: Route }) {
 	const { project: p, route } = props;
 	const [drafts, setDrafts] = useState(0);
+	const onComputer = useOnComputer();
 	const working = useProjectJobs(p.id)?.filter(isLive).length ?? 0;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: count again on every navigation
 	useEffect(() => {
@@ -448,27 +449,29 @@ function ProjectNav(props: { project: Project; route: Route }) {
 		<>
 			{SECTION_GROUPS.map((group) => (
 				<SideGroup key={group.label ?? "top"} label={group.label}>
-					{group.sections.map((s) =>
-						s.tab === "chat" ? (
-							<ChatLinks
-								key={s.tab}
-								projectId={p.id}
-								on={tab === "chat" && !thread}
-								thread={thread}
-							/>
-						) : (
-							<SideLink
-								key={s.tab}
-								href={s.link(p.id)}
-								icon={s.icon}
-								label={s.label}
-								on={tab === s.tab && route.page === "project"}
-								count={count(s)}
-								tour={`nav-${s.tab}`}
-								sub
-							/>
-						),
-					)}
+					{group.sections
+						.filter((s) => onComputer || !s.computerOnly)
+						.map((s) =>
+							s.tab === "chat" ? (
+								<ChatLinks
+									key={s.tab}
+									projectId={p.id}
+									on={tab === "chat" && !thread}
+									thread={thread}
+								/>
+							) : (
+								<SideLink
+									key={s.tab}
+									href={s.link(p.id)}
+									icon={s.icon}
+									label={s.label}
+									on={tab === s.tab && route.page === "project"}
+									count={count(s)}
+									tour={`nav-${s.tab}`}
+									sub
+								/>
+							),
+						)}
 					{group.label === "Work" && route.page === "draft" && (
 						<SideLink
 							href={href.draft(p.id, route.name)}

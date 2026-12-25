@@ -6,6 +6,7 @@ const PATHS = {
 	chat: "M4 5h16v11H9l-5 4z",
 	home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
 	trend: "M3 17l5-5 4 4 8-8M14 8h6v6",
+	code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
 	pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
 	back: "M19 12H5M11 18l-6-6 6-6",
 	globe:

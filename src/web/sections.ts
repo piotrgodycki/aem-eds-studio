@@ -10,6 +10,8 @@ export interface Section {
 	link: (id: string) => string;
 	/** What the screen is for, in one sentence. The chat has its own welcome instead. */
 	lead: string;
+	/** Works on this computer's own files, so a paired phone doesn't get it. */
+	computerOnly?: true;
 }
 
 /**
@@ -45,6 +47,14 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 	{
 		label: "Site",
 		sections: [
+			{
+				tab: "code",
+				label: "Code",
+				icon: "code",
+				link: href.code,
+				lead: "The project's files, with completions, what isn't committed yet and the way to a pull request.",
+				computerOnly: true,
+			},
 			{
 				tab: "blocks",
 				label: "Blocks",
