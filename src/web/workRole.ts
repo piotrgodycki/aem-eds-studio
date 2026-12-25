@@ -8,11 +8,12 @@ import { KEPT_EVENT, keepRole, keptRole } from "./kept.js";
  */
 export type WorkRole = "manager" | "qa" | "developer" | "content";
 
+/** The roles in the one order and under the short names every screen uses. The ids are what each device saved. */
 export const ROLES: Array<[role: WorkRole, label: string]> = [
 	["manager", "Manager"],
+	["developer", "DEV"],
 	["qa", "QA"],
-	["developer", "Developer"],
-	["content", "Content author"],
+	["content", "Author"],
 ];
 
 /** The role kept for this device; null when none is picked yet. */

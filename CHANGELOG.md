@@ -22,6 +22,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The side menu's foot is one line: the role, Settings and Help. Settings shows a dot when something waits to be set up. Every screen now fits a window 800px tall, and a phone shows more of the list (STUDIO-404)
 - Usage is in the Studio group, under Agents, with its own icon. Project history is next to Project settings, and in the project's menu on a phone (STUDIO-404)
 - The engine's version and the GitHub connection are no longer repeated in the side menu. Both are in Settings, under Setup, and a missing engine still shows its banner (STUDIO-404)
+- The roles are Manager, DEV, QA and Author, in that order on every screen: the side menu, the first-run question, Help and the tours. A role picked in an earlier version stays picked (STUDIO-412)
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
