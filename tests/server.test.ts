@@ -152,6 +152,24 @@ describe("studio API", () => {
 		expect(await edsCalls()).toEqual([["--json", "--no-color", "agents"]]);
 	});
 
+	it("keeps the role, the tours shown and the first steps done, so a new launch doesn't ask again", async () => {
+		const kept = { workRole: "qa", toursSeen: ["qa"], firstSteps: ["draft-opened"] };
+		expect((await req("PATCH", "/api/settings", kept)).json).toMatchObject(kept);
+		// Another change leaves them alone, and what isn't a role or a step is dropped.
+		const next = await req("PATCH", "/api/settings", {
+			sidebarCollapsed: true,
+			workRole: "owner",
+			toursSeen: ["qa", "qa", "owner", "manager"],
+			firstSteps: ["draft-opened", "Not A Step", 7],
+		});
+		expect(next.json).toMatchObject({
+			...kept,
+			sidebarCollapsed: true,
+			toursSeen: ["qa", "manager"],
+		});
+		expect((await req("GET", "/api/settings")).json).toEqual(next.json);
+	});
+
 	it("keeps a preview port in settings, and the preview asks for it first", async () => {
 		expect((await req("PATCH", "/api/settings", { previewPort: 80 })).status).toBe(400);
 		expect((await req("PATCH", "/api/settings", { previewPort: 4655 })).json).toMatchObject({

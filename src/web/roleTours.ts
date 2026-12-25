@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { keepInList, keptList } from "./kept.js";
 import type { WorkRole } from "./workRole.js";
 
 /**
@@ -104,27 +105,13 @@ export const ROLE_TOURS: Record<WorkRole, TourStep[]> = {
 	],
 };
 
-const SEEN_KEY = "studio.toursSeen";
 const EVENT = "studio-role-tour";
 let running: WorkRole | null = null;
 
-function seen(): string[] {
-	try {
-		const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
-		return Array.isArray(v) ? v : [];
-	} catch {
-		return [];
-	}
-}
-
-/** Start a role's tour. `once` starts it only if this browser has not shown it yet. */
+/** Start a role's tour. `once` starts it only if this device has not shown it yet (kept.ts remembers). */
 export function startTour(role: WorkRole, once = false): void {
-	if (once && seen().includes(role)) return;
-	try {
-		localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen(), role])]));
-	} catch {
-		// Storage closed (a private window): the tour may show again after a reload.
-	}
+	if (once && keptList("toursSeen").includes(role)) return;
+	keepInList("toursSeen", role);
 	running = role;
 	window.dispatchEvent(new Event(EVENT));
 }

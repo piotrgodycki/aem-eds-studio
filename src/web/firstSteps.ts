@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { KEPT_EVENT, keepInList, keptList } from "./kept.js";
 import { href } from "./router.js";
 import type { WorkRole } from "./workRole.js";
 
 /**
- * Getting started: each role's first steps on Home. A step ticks itself when
+ * First steps: what each role can try first, listed in Help. A step ticks itself when
  * the person does the thing (`markStep` at the place it happens), so the list
- * shows what they have really tried. Kept in this browser, like the role.
+ * shows what they have really tried. Kept per device, like the role (kept.ts).
  */
 export type StepId =
 	| "draft-started"
@@ -110,48 +111,16 @@ export const FIRST_STEPS: Record<WorkRole, FirstStep[]> = {
 	],
 };
 
-const DONE_KEY = "studio.firstSteps";
-const HIDDEN_KEY = "studio.firstSteps.hidden";
-const EVENT = "studio-first-steps";
-
-function readList(key: string): string[] {
-	try {
-		const v = JSON.parse(localStorage.getItem(key) ?? "[]");
-		return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-	} catch {
-		return [];
-	}
-}
-
-function add(key: string, value: string): void {
-	const list = readList(key);
-	if (list.includes(value)) return;
-	try {
-		localStorage.setItem(key, JSON.stringify([...list, value]));
-	} catch {
-		// Storage closed (a private window): the step is not remembered.
-	}
-	window.dispatchEvent(new Event(EVENT));
-}
-
 /** The person did this step: call it where the step happens. */
-export const markStep = (id: StepId) => add(DONE_KEY, id);
+export const markStep = (id: StepId) => keepInList("firstSteps", id);
 
-/** The steps done so far, whether the role's list is hidden, and a way to hide it. */
-export function useFirstSteps(role: WorkRole): {
-	done: Set<string>;
-	hidden: boolean;
-	hide: () => void;
-} {
+/** The steps done so far on this device. */
+export function useStepsDone(): Set<string> {
 	const [, redraw] = useState(0);
 	useEffect(() => {
 		const on = () => redraw((n) => n + 1);
-		window.addEventListener(EVENT, on);
-		return () => window.removeEventListener(EVENT, on);
+		window.addEventListener(KEPT_EVENT, on);
+		return () => window.removeEventListener(KEPT_EVENT, on);
 	}, []);
-	return {
-		done: new Set(readList(DONE_KEY)),
-		hidden: readList(HIDDEN_KEY).includes(role),
-		hide: () => add(HIDDEN_KEY, role),
-	};
+	return new Set(keptList("firstSteps"));
 }

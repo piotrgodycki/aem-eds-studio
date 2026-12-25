@@ -12,7 +12,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
+- Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
+
+### Fixed
+- The desktop app no longer asks for your role and runs its tour at every launch. The role, the tours shown and the first steps done are kept in the studio's settings on the computer, so a restart, an update or another project doesn't ask again. A tour still opens by hand from Help (STUDIO-407)
 
 ## [0.4.11] - 2026-12-23
 

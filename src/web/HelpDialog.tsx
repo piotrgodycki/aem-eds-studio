@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { FirstSteps } from "./FirstSteps.js";
 import { Icon } from "./Icon.js";
 import { startTour } from "./roleTours.js";
 import { href } from "./router.js";
 import { ROLES, useWorkRole, type WorkRole } from "./workRole.js";
 
 /**
- * Help: every role's tour, to open again or to see how a colleague works, and
- * the studio's setup guide. A tour runs on a project's Home, so it needs a project.
+ * Help: every role's tour, to open again or to see how a colleague works, the
+ * studio's setup guide, and the first steps of the person's own role. A tour runs on a project's Home, so it needs a project.
  */
 export function HelpDialog(props: {
 	/** The project on screen, else the first one, else none yet. */
@@ -58,6 +59,12 @@ export function HelpDialog(props: {
 					</li>
 				</ul>
 				{!props.projectId && <p className="muted small">Add a project to take a role's tour.</p>}
+				{props.projectId && role && (
+					<>
+						<h3>Your first steps</h3>
+						<FirstSteps role={role} projectId={props.projectId} onOpen={props.onClose} />
+					</>
+				)}
 				<button type="button" className="btn btn-ghost dialog-close" onClick={props.onClose}>
 					Close
 				</button>

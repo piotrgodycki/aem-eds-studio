@@ -135,6 +135,10 @@ export interface UsageSummary {
 
 export interface Settings {
 	tutorialDone?: boolean;
+	/** The role, the tours taken and the first steps done on the computer (kept.ts). */
+	workRole?: string;
+	toursSeen?: string[];
+	firstSteps?: string[];
 	sidebarCollapsed?: boolean;
 	/** The switches in Settings: each is on unless turned off. */
 	autoUpdates?: boolean;
