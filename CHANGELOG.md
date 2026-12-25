@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Click a block on the Blocks screen to see it next to the list, in every variant at once or one of them, on desktop, tablet and mobile, with sample text and a placeholder where a picture is missing. New window opens it alone, Code opens its file. A block that needs the store, belongs to the whole page or shows nothing says why, with a link to a page that has it. Needs aem-eds-kit 0.4.148 (STUDIO-427)
 - A note at the bottom of the side menu says when a new version is out, with a button to restart into it and a link to what's new. Closing it leaves a small Restart to update button. When an agent is working, the restart asks first, since it stops the work (STUDIO-422)
 - Settings, Connections has Adobe Experience Manager with a Sign in with Adobe button. Adobe's own page opens in the browser, with no terminal, and the agent keeps the sign-in on this computer. It is the person's own Adobe ID, so AEM decides which pages they can change. Works with Claude Code and Codex, the agents Adobe accepts, on macOS (STUDIO-416)
 - The chat can change any project file: a new block from a description or a script, styles, scripts, Universal Editor models. After your yes the agent works on a copy, and a card shows the changed files with their diff. Write in the chat to change it further, accept it as a pull request, or discard it. Your own files are never touched. Works with Claude Code and Codex, needs aem-eds-kit 0.4.140 (STUDIO-396)
@@ -16,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Work, Site and Studio fold in the side menu, and stay as you left them. The open screen stays in view when its group is folded (STUDIO-399)
 
 ### Changed
+- The Blocks list is names only, with Find a block above it. What to do with a block, its open draft and Analytics are above its preview (STUDIO-427)
 - Usage says agent instead of Claude Code when no plan limits are reported yet (STUDIO-420)
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)

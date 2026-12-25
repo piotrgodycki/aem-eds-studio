@@ -7,14 +7,14 @@ import http from "node:http";
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.140");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.148");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.140" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.148" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -282,6 +282,22 @@ if (cmd === "agents") {
 	const srv = http.createServer((_req, res) => res.end(`preview of ${rest[2]} v${version}`));
 	srv.listen(port, "127.0.0.1", () => {
 		out({ type: "preview", name: rest[2], url: `http://127.0.0.1:${port}/`, version });
+	});
+	process.on("SIGTERM", () => {
+		srv.close();
+		end();
+	});
+} else if (cmd === "block" && sub === "preview") {
+	const port = Number(rest[rest.indexOf("--port") + 1]);
+	const srv = http.createServer((_req, res) => res.end("a block"));
+	const hero = { name: "hero", variants: ["dark"], sample: true };
+	srv.listen(port, "127.0.0.1", () => {
+		out({
+			type: "preview",
+			name: "gallery",
+			url: `http://127.0.0.1:${port}/`,
+			blocks: [{ ...hero, frame: "/__eds_frame/hero", page: "/__eds_block/hero" }],
+		});
 	});
 	process.on("SIGTERM", () => {
 		srv.close();

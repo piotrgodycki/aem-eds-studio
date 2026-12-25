@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
-import { api, type BlockUsageResult, type Draft, type Inventory, type Project } from "./api.js";
+import {
+	api,
+	type BlockGallery,
+	type BlockUsageResult,
+	type Draft,
+	type Inventory,
+	type Project,
+} from "./api.js";
 import { BlockAnalytics } from "./BlockAnalytics.js";
+import { BlockPreview } from "./BlockPreview.js";
 import { count, notesFor } from "./blockNotes.js";
 import { useProjectEvents } from "./Events.js";
 import { Icon } from "./Icon.js";
+import { useOnComputer } from "./Pairing.js";
+import { usePhone } from "./phone.js";
 import { href } from "./router.js";
 
 type Usage = BlockUsageResult["blocks"][number];
@@ -34,20 +44,34 @@ function since(iso: string | null): string {
 	return `${Math.round(days / 30)} months ago`;
 }
 
+/** Starts the preview of the project's blocks once per visit. It runs on this computer, for this computer. */
+function useGallery(projectId: string, onComputer: boolean) {
+	const [gallery, setGallery] = useState<BlockGallery | null>(null);
+	const [error, setError] = useState("");
+	useEffect(() => {
+		if (!onComputer) return;
+		api.previewBlocks(projectId).then(setGallery, (e: Error) => setError(e.message));
+	}, [projectId, onComputer]);
+	return { gallery, error };
+}
+
 /**
- * The Blocks screen's list: the blocks in blocks/, the ones that need a look first
- * with the reason, then the rest, and every block's numbers folded below. The
- * names show at once. Reading the site's pages and RUM takes a while, so the
- * notes arrive after them.
+ * The Blocks screen: the blocks in blocks/ on the left, the ones that need a look
+ * first, and the one picked on the right in every variant. Every block's numbers fold
+ * below. The names show at once. Reading the site's pages and RUM takes a while, so
+ * the notes arrive after them.
  */
-export function Blocks(props: { project: Project; drafts: Draft[] | null }) {
+export function Blocks(props: { project: Project; drafts: Draft[] | null; block?: string }) {
 	const { project } = props;
+	const phone = usePhone();
 	const [names, setNames] = useState<string[] | null>(null);
 	const [usage, setUsage] = useState<BlockUsageResult | null>(null);
 	const [inventory, setInventory] = useState<Inventory | null>(null);
 	const [usageError, setUsageError] = useState("");
 	const [tracking, setTracking] = useState<string | null>(null);
+	const [find, setFind] = useState("");
 	const [projectEvents] = useProjectEvents(project.id);
+	const preview = useGallery(project.id, useOnComputer());
 	useEffect(() => {
 		api.blocks(project.id).then(setNames, () => setNames([]));
 		api.inventory(project.id).then(setInventory, () => {});
@@ -66,35 +90,68 @@ export function Blocks(props: { project: Project; drafts: Draft[] | null }) {
 		const u = usageOf.get(name);
 		return checked && usage && u ? notesFor(u, usage.pagesRead, events.get(name) ?? []) : [];
 	};
-	const look = names.filter((n) => notes(n).length > 0);
-	const fine = names.filter((n) => notes(n).length === 0);
-	const row = (name: string) => (
-		<BlockRow
-			key={name}
-			project={project}
-			name={name}
-			notes={notes(name)}
-			draft={props.drafts?.some((d) => d.name === name && d.status === "open") ?? false}
-			onAnalytics={() => setTracking(name)}
-		/>
-	);
+	// A phone has room for the list or a block, so there it opens on the list.
+	const picked = props.block ?? (phone ? undefined : names[0]);
+	const found = names.filter((n) => n.includes(find.trim().toLowerCase()));
+	const look = found.filter((n) => notes(n).length > 0);
+	const fine = found.filter((n) => notes(n).length === 0);
+	const links = (list: string[]) =>
+		list.map((name) => (
+			<a
+				key={name}
+				href={href.block(project.id, name)}
+				className={name === picked ? "on" : ""}
+				aria-current={name === picked ? "true" : undefined}
+			>
+				{name}
+			</a>
+		));
 
 	return (
 		<section className="project-blocks">
 			<UsageNote project={project} usage={usage} error={usageError} checked={checked} />
-			{look.length > 0 && (
-				<>
-					<span className="eyebrow">
-						Need a look<span className="count">{look.length}</span>
-					</span>
-					<ul className="list-rows">{look.map(row)}</ul>
-				</>
-			)}
-			<span className="eyebrow">
-				{checked ? "Need nothing" : "In blocks/"}
-				<span className="count">{fine.length}</span>
-			</span>
-			<ul className="list-rows">{fine.map(row)}</ul>
+			<div className="block-browser">
+				{!(phone && picked) && (
+					<nav className="block-list" aria-label="Blocks">
+						<input
+							type="search"
+							placeholder="Find a block"
+							aria-label="Find a block"
+							value={find}
+							onChange={(e) => setFind(e.target.value)}
+						/>
+						<div className="block-names">
+							{look.length > 0 && (
+								<span className="eyebrow">
+									Need a look<span className="count">{look.length}</span>
+								</span>
+							)}
+							{links(look)}
+							{fine.length > 0 && (
+								<span className="eyebrow">
+									{checked ? "Need nothing" : "In blocks/"}
+									<span className="count">{fine.length}</span>
+								</span>
+							)}
+							{links(fine)}
+							{found.length === 0 && <p className="muted small">No block has that in its name.</p>}
+						</div>
+					</nav>
+				)}
+				{picked && (
+					<BlockPane
+						key={picked}
+						project={project}
+						name={picked}
+						usage={usage}
+						notes={notes(picked)}
+						code={inventory?.blocks.find((b) => b.name === picked)}
+						draft={props.drafts?.some((d) => d.name === picked && d.status === "open") ?? false}
+						preview={preview}
+						onAnalytics={() => setTracking(picked)}
+					/>
+				)}
+			</div>
 			{usage && (
 				<details className="block-all">
 					<summary className="muted small">
@@ -150,37 +207,91 @@ function UsageNote(props: {
 	);
 }
 
-function BlockRow(props: {
+/** The picked block: what to know about it, what to do with it, and its preview. */
+function BlockPane(props: {
 	project: Project;
 	name: string;
+	usage: BlockUsageResult | null;
 	notes: ReturnType<typeof notesFor>;
+	code?: Inventory["blocks"][number];
 	draft: boolean;
+	preview: { gallery: BlockGallery | null; error: string };
 	onAnalytics: () => void;
 }) {
-	const { name, notes } = props;
+	const { project, name, usage, notes, code } = props;
+	const phone = usePhone();
+	const onComputer = useOnComputer();
+	const { gallery, error } = props.preview;
+	const block = gallery?.blocks.find((b) => b.name === name);
+	const used = usage?.blocks.find((u) => u.name === name);
+	const file = code?.js ? `${name}.js` : code?.css ? `${name}.css` : null;
 	return (
-		<li>
-			<Icon name="design" size={14} />
-			<strong className="mono">{name}</strong>
-			{notes.length > 0 ? (
-				<span className={`block-note small ${notes[0].kind === "unused" ? "poor" : ""}`}>
-					{notes.map((n) => n.text).join(" · ")}
-				</span>
-			) : (
-				<span className="muted small">blocks/{name}/</span>
-			)}
-			<span className="block-row-end">
+		<div className="block-pane">
+			<header className="block-head">
+				{phone && (
+					<a className="icon-btn" aria-label="All blocks" href={href.blocks(project.id)}>
+						<Icon name="back" />
+					</a>
+				)}
+				<h3 className="mono">{name}</h3>
+				{notes.length > 0 ? (
+					<span className={`block-note small ${notes[0].kind === "unused" ? "poor" : ""}`}>
+						{notes.map((n) => n.text).join(" · ")}
+					</span>
+				) : (
+					<span className="block-note muted small">
+						{used?.pages ? `on ${used.pages} ${used.pages === 1 ? "page" : "pages"}` : ""}
+					</span>
+				)}
 				{props.draft && (
-					<a className="small" href={href.draft(props.project.id, name)}>
+					<a className="small" href={href.draft(project.id, name)}>
 						A draft waits for review
 					</a>
 				)}
-				<button type="button" className="btn btn-ghost btn-sm" onClick={props.onAnalytics}>
-					<Icon name="usage" size={13} />{" "}
-					{notes.some((n) => n.kind === "blind") ? "Add analytics" : "Analytics"}
-				</button>
-			</span>
-		</li>
+				<div className="block-actions">
+					<button type="button" className="btn btn-ghost btn-sm" onClick={props.onAnalytics}>
+						<Icon name="usage" size={13} />{" "}
+						{notes.some((n) => n.kind === "blind") ? "Add analytics" : "Analytics"}
+					</button>
+					{onComputer && file && (
+						<a
+							className="btn btn-ghost btn-sm"
+							href={href.code(project.id, `blocks/${name}/${file}`)}
+						>
+							<Icon name="code" size={13} /> Code
+						</a>
+					)}
+					{gallery && block && !block.needs && (
+						<a
+							className="btn btn-ghost btn-sm"
+							href={gallery.url.replace(/\/$/, "") + block.page}
+							target="_blank"
+							rel="noreferrer"
+						>
+							<Icon name="external" size={13} /> New window
+						</a>
+					)}
+				</div>
+			</header>
+			{gallery && block ? (
+				<BlockPreview
+					gallery={gallery}
+					block={block}
+					page={usage?.site && used?.page ? usage.site + used.page : null}
+				/>
+			) : (
+				<div className="block-stage">
+					<p className={`block-problem ${error ? "error" : "muted"}`}>
+						{!onComputer
+							? "The preview shows on the computer the studio runs on."
+							: error ||
+								(gallery
+									? `blocks/${name}/ has no ${name}.js or ${name}.css to show.`
+									: "Starting the preview…")}
+					</p>
+				</div>
+			)}
+		</div>
 	);
 }
 

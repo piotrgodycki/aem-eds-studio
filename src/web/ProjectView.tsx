@@ -132,6 +132,10 @@ export function ProjectView(props: {
 	thread?: string;
 	job?: string;
 	newBlock?: boolean;
+	/** The block shown on the Blocks screen. */
+	block?: string;
+	/** The file to open on the Code screen. */
+	file?: string;
 }) {
 	const onComputer = useOnComputer();
 	const role = useRole(props.id);
@@ -261,7 +265,7 @@ export function ProjectView(props: {
 			{tab === "code" &&
 				(onComputer ? (
 					<Suspense fallback={<p className="muted">Loading the editor…</p>}>
-						<Code project={project} />
+						<Code project={project} file={props.file} />
 					</Suspense>
 				) : (
 					<p className="muted">Code opens on the computer the studio runs on.</p>
@@ -304,7 +308,7 @@ export function ProjectView(props: {
 					)}
 				</section>
 			)}
-			{tab === "blocks" && <Blocks project={project} drafts={drafts} />}
+			{tab === "blocks" && <Blocks project={project} drafts={drafts} block={props.block} />}
 			{tab === "templates" && <Templates project={project} />}
 
 			{tab === "drafts" && (

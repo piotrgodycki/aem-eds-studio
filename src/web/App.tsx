@@ -233,6 +233,8 @@ export function App() {
 								thread={route.thread}
 								job={route.job}
 								newBlock={route.newBlock}
+								block={route.block}
+								file={route.file}
 							/>
 						)}
 						{route.page === "draft" && (
