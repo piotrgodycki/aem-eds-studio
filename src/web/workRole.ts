@@ -7,11 +7,12 @@ import { useEffect, useState } from "react";
  */
 export type WorkRole = "manager" | "qa" | "developer" | "content";
 
+/** The roles in the one order and under the short names every screen uses. The ids are what a browser saved. */
 export const ROLES: Array<[role: WorkRole, label: string]> = [
 	["manager", "Manager"],
+	["developer", "DEV"],
 	["qa", "QA"],
-	["developer", "Developer"],
-	["content", "Content author"],
+	["content", "Author"],
 ];
 
 const KEY = "studio.workRole";

@@ -474,7 +474,7 @@ export type WorkRole = "manager" | "qa" | "developer" | "content";
 export function workRole(v: unknown): WorkRole | undefined {
 	if (v === undefined || v === null || v === "") return undefined;
 	const role = (["manager", "qa", "developer", "content"] as const).find((r) => r === v);
-	if (!role) throw new InputError("The role is Manager, QA, Developer or Content author.");
+	if (!role) throw new InputError("The role is Manager, DEV, QA or Author.");
 	return role;
 }
 

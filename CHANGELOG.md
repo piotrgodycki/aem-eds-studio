@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings and Project settings open with a menu on the left (a strip of tabs on a phone) and one pane at a time, each setting a row in a card with its control on the right. Settings: General, Connections, Network access, Setup, Logs, About. Project settings: General, Content, Repository, Share, Remove. A close button in the corner replaces Done (STUDIO-414)
 - Settings, General has "You work as", the same role as in the side menu. The preview port is saved when you leave the field (STUDIO-414)
 - Project settings saves the agent, ticket key, tracker and content link with one Save changes, which says how many changes wait. Discard puts them back, and closing with changes asks first. Tokens keep their own Save (STUDIO-414)
+- The roles are Manager, DEV, QA and Author, in that order on every screen: the side menu, the first-run question, Help and the tours. A role picked in an earlier version stays picked (STUDIO-412)
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
