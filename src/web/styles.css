@@ -5310,7 +5310,7 @@ ul.tour-list {
 .tpl-cols {
 	--tpl-h: max(460px, calc(100vh - 250px));
 	display: grid;
-	grid-template-columns: 220px minmax(300px, 380px) minmax(0, 1fr);
+	grid-template-columns: 200px minmax(260px, 4fr) minmax(0, 7fr);
 	gap: 14px;
 	align-items: start;
 }
@@ -5423,8 +5423,13 @@ ul.tour-list {
 	gap: 6px;
 	padding-left: 4px;
 }
+.tpl-section-head .label {
+	white-space: nowrap;
+}
 .tpl-section-head input {
 	width: 150px;
+	min-width: 0;
+	flex-shrink: 1;
 	padding: 5px 9px;
 	font-size: 13px;
 }
@@ -5568,6 +5573,9 @@ ul.tour-list {
 	.tpl-palette {
 		position: static;
 		max-height: 260px;
+	}
+	.tpl-frame {
+		height: 420px;
 	}
 	.tpl-title .mono,
 	.tpl-tools .btn {

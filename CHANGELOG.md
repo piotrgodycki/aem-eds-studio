@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The template builder is easier to use. The page's preview stays in sight and is larger, and a desktop one is laid out 1280px wide, so it no longer shows the phone layout. A block opens to its starting content and variant right under it. The block list has a search and groups blocks that share a first word. Undo and Redo (Ctrl+Z) take a change back, and a line says when everything is saved. A menu on each template renames, duplicates or deletes it (STUDIO-436)
 - Ask in the chat for a new text on a page kept in AEM. The card shows it before and after, Accept saves it in AEM with your own Adobe ID and previews the page, and Publish puts it live. Nothing is saved when someone changed the text meanwhile. The card opens the page in the Universal Editor and offers Sign in with Adobe when it is needed. Works with Claude Code and Codex on macOS, needs aem-eds-kit 0.4.145 and the Universal Editor link in Project settings (STUDIO-418)
 - A note at the bottom of the side menu says when a new version is out, with a button to restart into it and a link to what's new. Closing it leaves a small Restart to update button. When an agent is working, the restart asks first, since it stops the work (STUDIO-422)
 - Settings, Connections has Adobe Experience Manager with a Sign in with Adobe button. Adobe's own page opens in the browser, with no terminal, and the agent keeps the sign-in on this computer. It is the person's own Adobe ID, so AEM decides which pages they can change. Works with Claude Code and Codex, the agents Adobe accepts, on macOS (STUDIO-416)
@@ -34,6 +35,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed
+- In development, the web server no longer passes the page's own `api.ts` on to the studio server, which left the page blank (STUDIO-436)
 - A new template with a name that is taken no longer replaces the old one: the dialog says the name exists (STUDIO-426)
 - The desktop app builds on macOS and Windows again (STUDIO-429)
 - The Work board, or typing @ in the chat, no longer replaces the whole studio with "This device isn't paired" when GitHub is not connected. The board says to connect GitHub in Settings, and the rest of the studio keeps working (STUDIO-424)

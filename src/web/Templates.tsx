@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { Icon, type IconName } from "./Icon.js";
+import { grouped, redo, type Steps, step, undo } from "./templateSteps.js";
 import { useOutside } from "./useOutside.js";
 
 type Section = TemplateSpec["sections"][number];
@@ -85,9 +86,9 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 					project={project}
 					start={open}
 					onBack={() => setOpen(null)}
-					onRename={() => setRenaming(open)}
-					onDuplicate={() => act(duplicate(open))}
-					onDelete={() => act(remove(open))}
+					onRename={setRenaming}
+					onDuplicate={(now) => act(duplicate(now))}
+					onDelete={(now) => act(remove(now))}
 				/>
 			) : (
 				<TemplateList
@@ -279,62 +280,21 @@ function NameDialog(props: {
 	);
 }
 
-/** A step back or forward in the builder. Changes with the same `merge` key, like typing in one field, count as one step. */
-function useSteps<T>(start: T) {
-	const [steps, setSteps] = useState({ past: [] as T[], now: start, next: [] as T[] });
-	const last = useRef<{ key: string; at: number } | null>(null);
-	const set = (now: T, merge?: string) =>
-		setSteps((s) => {
-			const same = merge && last.current?.key === merge && Date.now() - last.current.at < 1500;
-			last.current = merge ? { key: merge, at: Date.now() } : null;
-			return { past: same ? s.past : [...s.past, s.now].slice(-100), now, next: [] };
-		});
-	const undo = () => {
-		last.current = null;
-		setSteps((s) => {
-			const before = s.past.at(-1);
-			return before === undefined
-				? s
-				: { past: s.past.slice(0, -1), now: before, next: [s.now, ...s.next] };
-		});
-	};
-	const redo = () =>
-		setSteps((s) =>
-			s.next.length ? { past: [...s.past, s.now], now: s.next[0], next: s.next.slice(1) } : s,
-		);
-	return {
-		now: steps.now,
-		set,
-		undo,
-		redo,
-		canUndo: steps.past.length > 0,
-		canRedo: steps.next.length > 0,
-	};
-}
-
-/** Blocks that share a first word, like commerce-cart and commerce-checkout, listed under it. */
-function grouped(blocks: string[]): Array<{ group: string; blocks: string[] }> {
-	const first = (n: string) => n.split("-")[0];
-	const count = new Map<string, number>();
-	for (const b of blocks) count.set(first(b), (count.get(first(b)) ?? 0) + 1);
-	const groups = new Map<string, string[]>();
-	for (const b of blocks) {
-		const group = b.includes("-") && (count.get(first(b)) ?? 0) >= 3 ? first(b) : "";
-		groups.set(group, [...(groups.get(group) ?? []), b]);
-	}
-	return [...groups].map(([group, list]) => ({ group, blocks: list }));
-}
-
 function Builder(props: {
 	project: Project;
 	start: TemplateSpec;
 	onBack: () => void;
-	onRename: () => void;
-	onDuplicate: () => void;
-	onDelete: () => void;
+	/** Each gets the template as it is now, with the changes made since it was opened. */
+	onRename: (now: TemplateSpec) => void;
+	onDuplicate: (now: TemplateSpec) => void;
+	onDelete: (now: TemplateSpec) => void;
 }) {
 	const { project } = props;
-	const steps = useSteps(props.start);
+	const [steps, setSteps] = useState({
+		past: [],
+		now: props.start,
+		next: [],
+	} as Steps<TemplateSpec>);
 	const spec = steps.now;
 	const [picked, setPicked] = useState<At | null>(null);
 	// The section a click on a block in the list adds to: the one last touched.
@@ -375,24 +335,22 @@ function Builder(props: {
 		return () => clearTimeout(t);
 	}, [spec, project.id, preview]);
 
-	const { undo, redo } = steps;
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
 			// A text field keeps its own undo while the cursor is in it.
 			if (e.target instanceof HTMLInputElement) return;
 			e.preventDefault();
-			if (e.shiftKey) redo();
-			else undo();
+			setSteps(e.shiftKey ? redo : undo);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [undo, redo]);
+	}, []);
 
 	const change = (fn: (sections: Section[]) => void, merge?: string) => {
 		const sections = structuredClone(spec.sections);
 		fn(sections);
-		steps.set({ ...spec, sections }, merge);
+		setSteps((s) => step(s, { ...spec, sections }, merge));
 	};
 	const add = (name: string, to: At) => {
 		change((s) => s[to[0]].blocks.splice(to[1], 0, { name, variant: [], fields: {} }));
@@ -430,7 +388,7 @@ function Builder(props: {
 						className="icon-btn icon-btn-sm"
 						aria-label="Rename the template"
 						title="Rename"
-						onClick={props.onRename}
+						onClick={() => props.onRename(spec)}
 					>
 						<Icon name="pencil" size={13} />
 					</button>
@@ -443,8 +401,8 @@ function Builder(props: {
 					<button
 						type="button"
 						className="btn btn-ghost btn-sm"
-						disabled={!steps.canUndo}
-						onClick={undo}
+						disabled={!steps.past.length}
+						onClick={() => setSteps(undo)}
 						title="Undo (Ctrl+Z)"
 					>
 						<Icon name="undo" size={14} /> Undo
@@ -452,16 +410,16 @@ function Builder(props: {
 					<button
 						type="button"
 						className="btn btn-ghost btn-sm"
-						disabled={!steps.canRedo}
-						onClick={redo}
+						disabled={!steps.next.length}
+						onClick={() => setSteps(redo)}
 						title="Redo (Ctrl+Shift+Z)"
 					>
 						<Icon name="redo" size={14} /> Redo
 					</button>
 					<TemplateMenu
 						label={`More for ${spec.title}`}
-						onDuplicate={props.onDuplicate}
-						onDelete={props.onDelete}
+						onDuplicate={() => props.onDuplicate(spec)}
+						onDelete={() => props.onDelete(spec)}
 					/>
 				</div>
 			</div>
@@ -528,7 +486,7 @@ function Builder(props: {
 									key={s.style.join(",")}
 									className="push-right"
 									aria-label={`Section ${si + 1}'s style`}
-									placeholder="Style, like highlight"
+									placeholder="Style"
 									defaultValue={s.style.join(", ")}
 									onBlur={(e) => {
 										const style = names(e.target.value);
