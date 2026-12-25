@@ -14,6 +14,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - A project opens on its chat, which is first in the side menu, with Home right after it (STUDIO-407)
 - Getting started is no longer a panel on top of Home. The role's first steps are a short list in Help (STUDIO-407)
+- The side menu's foot is one line: the role, Settings and Help. Settings shows a dot when something waits to be set up. Every screen now fits a window 800px tall, and a phone shows more of the list (STUDIO-404)
+- Usage is in the Studio group, under Agents, with its own icon. Project history is next to Project settings, and in the project's menu on a phone (STUDIO-404)
+- The engine's version and the GitHub connection are no longer repeated in the side menu. Both are in Settings, under Setup, and a missing engine still shows its banner (STUDIO-404)
 - Overview's Blocks card counts the blocks with nothing to do instead of naming each one. When neither the site's pages nor RUM can be read, it says the blocks are not checked yet and links to Performance (STUDIO-402)
 
 ### Fixed

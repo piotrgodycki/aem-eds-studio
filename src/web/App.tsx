@@ -11,9 +11,7 @@ import {
 	UNPAIRED,
 } from "./api.js";
 import { DraftView } from "./DraftView.js";
-import { GitHubPill } from "./GitHubConnect.js";
 import { HelpDialog } from "./HelpDialog.js";
-import { HistoryDialog } from "./HistoryDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
 import { restoreKept } from "./kept.js";
 import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
@@ -41,7 +39,6 @@ export function App() {
 	const openMenu = useCallback(() => setDrawer(true), []);
 	const [setupIssues, setSetupIssues] = useState(0);
 	const [settingsOpen, setSettingsOpen] = useState<SettingsTab | null>(null);
-	const [historyOpen, setHistoryOpen] = useState(false);
 	const [usageOpen, setUsageOpen] = useState(false);
 	const [helpOpen, setHelpOpen] = useState(false);
 	// A project waits for the settings: they say whether the role was already picked.
@@ -102,6 +99,18 @@ export function App() {
 	}, []);
 	const setGithub = (github: Status["github"]) => setStatus((s) => s && { ...s, github });
 
+	const usageLink = (sub: boolean) => (
+		<button
+			type="button"
+			className={`side-link${sub ? " side-sub" : ""}`}
+			title="Usage: plan limits and tokens"
+			onClick={() => setUsageOpen(true)}
+		>
+			<Icon name="gauge" />
+			<span className="side-text">Usage</span>
+		</button>
+	);
+
 	if (route.page === "pair") return <PairScreen code={route.code} />;
 	if (unpaired) return <Unpaired />;
 
@@ -155,55 +164,30 @@ export function App() {
 							/>
 							{projects.length > 0 && <div className="side-label">Projects</div>}
 							{projects.map((p) => (
-								<ProjectLinks key={p.id} project={p} route={route} />
+								<ProjectLinks key={p.id} project={p} route={route} usage={usageLink(true)} />
 							))}
+							{/* An open project lists Usage in its Studio group. */}
+							{route.page === "projects" && (
+								<>
+									<div className="side-label">Studio</div>
+									{usageLink(false)}
+								</>
+							)}
 						</nav>
 
 						<div className="side-foot">
 							{"id" in route && !collapsed && <PullsPanel projectId={route.id} />}
-							{!collapsed && <RolePicker projectId={"id" in route ? route.id : undefined} />}
-							<div className="side-pills">
-								<UpdatePill />
-								{status && (
-									<span
-										className={`pill ${status.eds.ok ? "" : "pill-bad"}`}
-										title={
-											status.eds.ok
-												? "The aem-eds-kit engine (the eds CLI) the studio runs"
-												: status.eds.error
-										}
-									>
-										<span className={`dot ${status.eds.ok ? "dot-done" : "dot-failed"}`} />
-										<span className="side-text">
-											{status.eds.ok ? `aem-eds-kit ${status.eds.version}` : "aem-eds-kit missing"}
-										</span>
-									</span>
-								)}
-								{status && <GitHubPill github={status.github} onChange={setGithub} />}
-							</div>
+							<UpdatePill />
 							<div className="side-actions">
-								<SideButton
+								{!collapsed && <RolePicker projectId={"id" in route ? route.id : undefined} />}
+								<FootButton
 									icon="settings"
-									label="Settings"
-									title={setupIssues ? `Settings: ${setupIssues} thing(s) to set up` : "Settings"}
-									count={setupIssues}
+									title={setupIssues ? `Settings: ${setupIssues} to set up` : "Settings"}
+									dot={setupIssues > 0}
 									onClick={() => setSettingsOpen(setupIssues ? "setup" : "settings")}
 								/>
-								<SideButton
-									icon="usage"
-									label="Usage"
-									title="Usage: plan limits and tokens"
-									onClick={() => setUsageOpen(true)}
-								/>
-								<SideButton
-									icon="branch"
-									label="Project history"
-									title="Project history (git)"
-									onClick={() => setHistoryOpen(true)}
-								/>
-								<SideButton
+								<FootButton
 									icon="help"
-									label="Help"
 									title="Help: a tour for each role, and the setup guide"
 									onClick={() => setHelpOpen(true)}
 								/>
@@ -240,12 +224,6 @@ export function App() {
 								onClose={() => setHelpOpen(false)}
 							/>
 						)}
-						{historyOpen && (
-							<HistoryDialog
-								project={projects.find((p) => "id" in route && p.id === route.id)}
-								onClose={() => setHistoryOpen(false)}
-							/>
-						)}
 						{route.page === "projects" && <Projects status={status} onGithub={setGithub} />}
 						{route.page === "project" && loaded && (
 							<ProjectView
@@ -269,19 +247,18 @@ export function App() {
 	);
 }
 
-/** An action in the side menu's foot: an icon with its name, the icon alone when the menu is folded. */
-function SideButton(props: {
-	icon: IconName;
-	label: string;
-	title: string;
-	count?: number;
-	onClick: () => void;
-}) {
+/** An action in the side menu's foot, as an icon. The dot says something waits behind it. */
+function FootButton(props: { icon: IconName; title: string; dot?: boolean; onClick: () => void }) {
 	return (
-		<button type="button" className="side-link" title={props.title} onClick={props.onClick}>
+		<button
+			type="button"
+			className="icon-btn foot-btn"
+			aria-label={props.title}
+			title={props.title}
+			onClick={props.onClick}
+		>
 			<Icon name={props.icon} />
-			<span className="side-text">{props.label}</span>
-			{!!props.count && <span className="side-count">{props.count}</span>}
+			{props.dot && <span className="foot-dot" />}
 		</button>
 	);
 }
@@ -364,7 +341,7 @@ function FoldButton(props: { open: boolean; onClick: () => void; label: string }
  * every screen it has, in the same order for every role (sections.ts). Another
  * project unfolds to its chat and threads.
  */
-function ProjectLinks(props: { project: Project; route: Route }) {
+function ProjectLinks(props: { project: Project; route: Route; usage: React.ReactNode }) {
 	const { project: p, route } = props;
 	const here = "id" in route && route.id === p.id;
 	const [open, toggle] = useFold(`project.${p.id}`, here);
@@ -380,7 +357,7 @@ function ProjectLinks(props: { project: Project; route: Route }) {
 				/>
 				<FoldButton open={open} onClick={toggle} label={p.name} />
 			</div>
-			{open && here && <ProjectNav project={p} route={route} />}
+			{open && here && <ProjectNav project={p} route={route} usage={props.usage} />}
 			{open && !here && <ChatLinks projectId={p.id} />}
 		</div>
 	);
@@ -432,7 +409,7 @@ function SideGroup(props: { label?: string; children: React.ReactNode }) {
 }
 
 /** The open project's screens, with what waits in two of them: drafts in review and agents at work. */
-function ProjectNav(props: { project: Project; route: Route }) {
+function ProjectNav(props: { project: Project; route: Route; usage: React.ReactNode }) {
 	const { project: p, route } = props;
 	const [drafts, setDrafts] = useState(0);
 	const onComputer = useOnComputer();
@@ -483,6 +460,7 @@ function ProjectNav(props: { project: Project; route: Route }) {
 							sub
 						/>
 					)}
+					{group.label === "Studio" && props.usage}
 				</SideGroup>
 			))}
 		</>
