@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { TemplateSpec } from "./validate.js";
 
@@ -30,6 +30,14 @@ export async function listTemplates(projectPath: string): Promise<TemplateSpec[]
 export async function saveTemplate(projectPath: string, spec: TemplateSpec): Promise<void> {
 	await mkdir(dir(projectPath), { recursive: true });
 	await writeFile(specFile(projectPath, spec.name), `${JSON.stringify(spec, null, 2)}\n`);
+}
+
+/** Removes a template's spec and its picture. False when there was no such template. */
+export async function deleteTemplate(projectPath: string, name: string): Promise<boolean> {
+	if (!existsSync(specFile(projectPath, name))) return false;
+	await rm(specFile(projectPath, name));
+	await rm(pictureFile(projectPath, name), { force: true });
+	return true;
 }
 
 const pictureFile = (projectPath: string, name: string) =>

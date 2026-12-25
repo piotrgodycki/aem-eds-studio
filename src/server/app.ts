@@ -120,6 +120,7 @@ import { type AgentInfo, setupChecks } from "./setup.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
 import {
 	blockFields,
+	deleteTemplate,
 	listTemplates,
 	saveTemplate,
 	specFile,
@@ -1366,6 +1367,10 @@ export function createApp(
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
 		await saveTemplate(p.path, spec);
 		return c.json(spec);
+	});
+	app.delete("/api/projects/:id/templates/:name", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json({ removed: await deleteTemplate(p.path, v.blockName(c.req.param("name"))) });
 	});
 	app.get("/api/projects/:id/templates/:name/picture", async (c) => {
 		const p = await project(c.req.param("id"));
