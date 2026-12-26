@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	api,
 	type BlockGallery,
@@ -223,11 +223,16 @@ function BlockPane(props: {
 	const onComputer = useOnComputer();
 	const { gallery, error } = props.preview;
 	const block = gallery?.blocks.find((b) => b.name === name);
+	// Picked while the window was scrolled down a tall block: start at the new one's top.
+	const head = useRef<HTMLElement>(null);
+	useEffect(() => {
+		head.current?.scrollIntoView({ block: "nearest" });
+	}, []);
 	const used = usage?.blocks.find((u) => u.name === name);
 	const file = code?.js ? `${name}.js` : code?.css ? `${name}.css` : null;
 	return (
 		<div className="block-pane">
-			<header className="block-head">
+			<header className="block-head" ref={head}>
 				{phone && (
 					<a className="icon-btn" aria-label="All blocks" href={href.blocks(project.id)}>
 						<Icon name="back" />
