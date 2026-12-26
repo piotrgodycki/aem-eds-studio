@@ -87,6 +87,20 @@ describe("what can be released", () => {
 		expect(pull.pulls[0]).toMatchObject({ waitsFor: null, approvedBy: [] });
 	});
 
+	it("holds a pull request back when a review asks for changes and no rule needs one", () => {
+		const reviews = {
+			nodes: [
+				{ state: "APPROVED", author: { login: "anna" } },
+				{ state: "CHANGES_REQUESTED", author: { login: "tom" } },
+			],
+		};
+		const why = (reviewDecision: RawPull["reviewDecision"]) =>
+			sorted([rawPull({ reviewDecision, latestOpinionatedReviews: reviews })]).pulls[0].waitsFor;
+		expect(why(null)).toBe("Changes requested");
+		// Where a rule needs a review, GitHub knows whose counts.
+		expect(why("APPROVED")).toBeNull();
+	});
+
 	it("leaves out drafts and pull requests into another branch", () => {
 		expect(sorted([rawPull({ isDraft: true }), rawPull({ baseRefName: "next" })]).pulls).toEqual(
 			[],
