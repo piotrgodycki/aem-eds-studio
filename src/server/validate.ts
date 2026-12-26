@@ -476,13 +476,13 @@ export function templateSpec(v: unknown): TemplateSpec {
 	return { name, title, sections };
 }
 
-export type WorkRole = "manager" | "qa" | "developer" | "content";
+export type WorkRole = "manager" | "qa" | "devops" | "developer" | "content";
 
 /** The role of the person writing to the chat, or none. */
 export function workRole(v: unknown): WorkRole | undefined {
 	if (v === undefined || v === null || v === "") return undefined;
-	const role = (["manager", "qa", "developer", "content"] as const).find((r) => r === v);
-	if (!role) throw new InputError("The role is Manager, DEV, QA or Author.");
+	const role = (["manager", "qa", "devops", "developer", "content"] as const).find((r) => r === v);
+	if (!role) throw new InputError("The role is Manager, DEV, QA, DevOps or Author.");
 	return role;
 }
 
@@ -509,4 +509,22 @@ export function contentChange(v: unknown): string {
 	const text = typeof v === "string" ? v.trim().slice(0, 2000) : "";
 	if (!text) throw new InputError("Say what to change on the page.");
 	return text;
+}
+
+/** What the person picked for a release: pull requests at the commit they saw, publish requests, and the notes. */
+export function releasePick(v: Record<string, unknown>): {
+	pulls: Array<{ number: number; sha: string }>;
+	pages: number[];
+	notes: string;
+} {
+	const list = (x: unknown): unknown[] => (Array.isArray(x) ? x.slice(0, 50) : []);
+	const pulls = list(v.pulls).map((x) => {
+		const { number, sha } = (x ?? {}) as { number?: unknown; sha?: unknown };
+		if (typeof sha !== "string" || !/^[0-9a-f]{40,64}$/.test(sha))
+			throw new InputError("Pick the pull requests again.");
+		return { number: issueNumbers([number])[0], sha };
+	});
+	const pages = list(v.pages).map((x) => issueNumbers([x])[0]);
+	if (!pulls.length && !pages.length) throw new InputError("Pick what goes out first.");
+	return { pulls, pages, notes: typeof v.notes === "string" ? v.notes.trim().slice(0, 5000) : "" };
 }

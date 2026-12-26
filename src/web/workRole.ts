@@ -6,13 +6,14 @@ import { KEPT_EVENT, keepRole, keptRole } from "./kept.js";
  * Home and the chat's welcome. Nothing is locked, and it is kept per
  * device (kept.ts), so the computer and each paired phone have their own.
  */
-export type WorkRole = "manager" | "qa" | "developer" | "content";
+export type WorkRole = "manager" | "qa" | "developer" | "devops" | "content";
 
 /** The roles in the one order and under the short names every screen uses. The ids are what each device saved. */
 export const ROLES: Array<[role: WorkRole, label: string]> = [
 	["manager", "Manager"],
 	["developer", "DEV"],
 	["qa", "QA"],
+	["devops", "DevOps"],
 	["content", "Author"],
 ];
 

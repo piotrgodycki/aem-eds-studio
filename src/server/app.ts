@@ -4,12 +4,12 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
-import { fetchBoard, NotConnected } from "./board.js";
+import { fetchBoard } from "./board.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
 	type ChatAction,
@@ -52,6 +52,7 @@ import {
 	githubToken,
 	listPulls,
 	listRepos,
+	NotConnected,
 	openIssue,
 	openPull,
 	pullForBranch,
@@ -117,6 +118,8 @@ import {
 	reportText,
 	reportValues,
 } from "./qa-report.js";
+import { type CheckedPage, listReleases, startRelease } from "./release-run.js";
+import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
@@ -159,7 +162,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/(status|settings|agents|setup|usage|projects|jobs|device)$/],
 	[
 		"GET",
-		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory))?$/,
+		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|releases))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|content)$/],
@@ -621,21 +624,88 @@ export function createApp(
 		);
 		return c.json({ project: p, created }, created ? 201 : 200);
 	});
-	app.get("/api/projects/:id/board", async (c) => {
+	/** A screen read from the project's GitHub repository: 404 without one, 401 when GitHub isn't connected. */
+	const fromGithub =
+		(read: (repo: string, p: Project) => Promise<object>) => async (c: Context) => {
+			const p = await project(c.req.param("id") ?? "");
+			const repo = await repoOf(p);
+			if (!repo)
+				return c.json(
+					{ error: "This project has no GitHub repository (no github.com origin)." },
+					404,
+				);
+			try {
+				return c.json(await read(repo, p));
+			} catch (err) {
+				if (err instanceof NotConnected)
+					return c.json({ error: err.message, repo, connect: true }, 401);
+				throw err;
+			}
+		};
+	app.get("/api/projects/:id/board", fromGithub(fetchBoard));
+
+	// ── releases (releases.ts says what can go out, release-run.ts does it) ──
+	app.get(
+		"/api/projects/:id/releases",
+		fromGithub(async (repo, p) => {
+			const [releasable, releases] = await Promise.all([fetchReleasable(repo), listReleases(p.id)]);
+			return { ...releasable, releases };
+		}),
+	);
+	// How the latest release goes, without asking GitHub again.
+	app.get("/api/projects/:id/releases/latest", async (c) =>
+		c.json((await listReleases((await project(c.req.param("id"))).id))[0] ?? null),
+	);
+	app.post("/api/projects/:id/releases", async (c) => {
 		const p = await project(c.req.param("id"));
 		const repo = await repoOf(p);
-		if (!repo)
-			return c.json(
-				{ error: "This project has no GitHub repository (no github.com origin)." },
-				404,
-			);
-		try {
-			return c.json(await fetchBoard(repo));
-		} catch (err) {
-			if (err instanceof NotConnected)
-				return c.json({ error: err.message, repo, connect: true }, 401);
-			throw err;
-		}
+		if (!repo) return c.json({ error: "A release needs the project's GitHub repository." }, 400);
+		const picked = v.releasePick(await body(c));
+		// Asked again, since a check may have failed or a commit come in since the page was read.
+		const now = await fetchReleasable(repo);
+		const pulls = picked.pulls.map(({ number, sha }) => {
+			const pr = now.pulls.find((x) => x.number === number);
+			if (!pr) throw new v.InputError(`#${number} is no longer open.`);
+			if (pr.waitsFor) throw new v.InputError(`#${number} can't go out: ${pr.waitsFor}.`);
+			if (pr.sha !== sha)
+				throw new v.InputError(`#${number} has new commits. Look at it again before releasing.`);
+			return pr;
+		});
+		const pages = picked.pages.map((issue) => {
+			const page = now.pages.find((x) => x.issue === issue);
+			if (!page) throw new v.InputError(`The publish request #${issue} is no longer open.`);
+			return { ...page, path: v.pagePath(page.path) };
+		});
+		const release = await startRelease(
+			{
+				projectId: p.id,
+				repo,
+				by: await viewerLogin().catch(() => null),
+				notes: picked.notes,
+				pulls,
+				pages,
+			},
+			{
+				checkLive: async (paths, blocks) => {
+					const job = await startJob({
+						projectId: p.id,
+						cwd: p.path,
+						kind: "list",
+						args: ["audit", "live", ...paths, ...(blocks.length ? ["--blocks", ...blocks] : [])],
+					});
+					// It exits 1 when it finds a problem, so the result is read from its event.
+					const done = await waitForJob(job.id);
+					const result = done.events.find((e) => e.type === "live-check");
+					if (!result) throw new Error(jobError(done));
+					return result.pages as CheckedPage[];
+				},
+				publish: async (page) => {
+					const { error } = await publishPage(p, repo, page.path, page.issue);
+					if (error) throw new Error(error);
+				},
+			},
+		);
+		return c.json(release, 201);
 	});
 
 	// ── drafts ──
@@ -1033,15 +1103,16 @@ export function createApp(
 		);
 		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
-	// Publish a page with the person's own AEM role, a page kept in AEM from there. A 403 means their role doesn't
-	// allow it (refused: true), so the page offers to ask a developer instead.
-	// From the work board, `issue` is the publish request to close once it is live.
-	app.post("/api/projects/:id/content/publish", async (c) => {
-		const p = await project(c.req.param("id"));
-		const b = await body(c);
-		const path = v.pagePath(b.path);
-		const repo = await repoOf(p);
-		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
+	/**
+	 * Publish a page with the person's own AEM role, a page kept in AEM from there. `refused` means
+	 * their role doesn't allow it. `issue` is the publish request to close once the page is live.
+	 */
+	const publishPage = async (
+		p: Project,
+		repo: string,
+		path: string,
+		issue?: number,
+	): Promise<{ live: string; error?: undefined } | { error: string; refused: boolean }> => {
 		const [owner, name] = repo.split("/");
 		const aem = await aemFlags(p);
 		const { done, result } = await contentJob(
@@ -1053,16 +1124,26 @@ export function createApp(
 		);
 		if (done.status !== "done") {
 			const refused = result?.status === 401 || result?.status === 403;
-			return c.json({ error: jobError(done), refused }, refused ? 403 : 500);
+			return { error: jobError(done), refused };
 		}
 		const host = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 		const live =
 			typeof result?.url === "string"
 				? result.url
 				: `https://main--${host(name)}--${host(owner)}.aem.live${path}`;
-		if (b.issue !== undefined)
-			await closeIssue(repo, v.issueNumbers([b.issue])[0], `Published: ${live}`);
-		return c.json({ live });
+		if (issue !== undefined) await closeIssue(repo, issue, `Published: ${live}`);
+		return { live };
+	};
+	// A refused publish (403) lets the page offer to ask a developer instead.
+	app.post("/api/projects/:id/content/publish", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const path = v.pagePath(b.path);
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
+		const issue = b.issue === undefined ? undefined : v.issueNumbers([b.issue])[0];
+		const result = await publishPage(p, repo, path, issue);
+		return "live" in result ? c.json(result) : c.json(result, result.refused ? 403 : 500);
 	});
 	// A content author without the publish role asks a developer: a labelled issue.
 	app.post("/api/projects/:id/content/publish-request", async (c) => {

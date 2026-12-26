@@ -1,5 +1,7 @@
 /** One set of 24px line icons for the whole app (1.75 stroke, round caps), like the site's. */
 const PATHS = {
+	rocket:
+		"M12 3c3.5 2.5 5 6 5 9.5l-2 3.5H9l-2-3.5C7 9 8.5 5.5 12 3zM7 12l-3 3v4l4-2M17 12l3 3v4l-4-2M12 19v2M12 9v.01",
 	undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
 	redo: "M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
 	more: "M5 12h.01M12 12h.01M19 12h.01",

@@ -11,6 +11,7 @@ export type ProjectTab =
 	| "templates"
 	| "drafts"
 	| "board"
+	| "releases"
 	| "agents";
 
 const TABS: ProjectTab[] = [
@@ -22,6 +23,7 @@ const TABS: ProjectTab[] = [
 	"templates",
 	"drafts",
 	"board",
+	"releases",
 	"agents",
 ];
 
@@ -84,6 +86,7 @@ export const href = {
 	drafts: (id: string) => `#/p/${encodeURIComponent(id)}/drafts`,
 	agents: (id: string, job?: string) =>
 		`#/p/${encodeURIComponent(id)}/agents${job ? `/${encodeURIComponent(job)}` : ""}`,
+	releases: (id: string) => `#/p/${encodeURIComponent(id)}/releases`,
 	board: (id: string) => `#/p/${encodeURIComponent(id)}/board`,
 	/** The screen of the role picked on this device. A project opens on its chat, `project`. */
 	home: (id: string) => `#/p/${encodeURIComponent(id)}/home`,

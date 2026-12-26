@@ -1,4 +1,4 @@
-import { githubToken } from "./github.js";
+import { repoQuery } from "./github.js";
 import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
 
 /**
@@ -108,10 +108,10 @@ export interface RawRepo {
 }
 
 const DONE_DAYS = 14;
-const QA_LABELS = ["qa", "ready-for-qa", "needs-qa"];
-const QA_PASSED = ["qa-passed", "qa-ok"];
+export const QA_LABELS = ["qa", "ready-for-qa", "needs-qa"];
+export const QA_PASSED = ["qa-passed", "qa-ok"];
 
-const has = (labels: RawLabel[], names: string[]) =>
+export const has = (labels: Array<{ name: string }>, names: string[]) =>
 	labels.some((l) => names.includes(l.name.toLowerCase()));
 
 /** The first image in a PR description: Markdown ![…](url) or <img src="…">. */
@@ -134,8 +134,8 @@ export function previewUrl(repo: string, branch: string): string {
 	return `https://${b}--${name}--${owner}.aem.page/`;
 }
 
-const ciState = (pr: RawPr): Card["ci"] => {
-	const s = pr.commits?.nodes[0]?.commit.statusCheckRollup?.state;
+/** How the checks of a pull request's last commit ended, from GitHub's one word for them. */
+export const ciState = (s: string | undefined): Card["ci"] => {
 	if (!s) return null;
 	if (s === "SUCCESS") return "success";
 	if (s === "FAILURE" || s === "ERROR") return "failure";
@@ -143,7 +143,7 @@ const ciState = (pr: RawPr): Card["ci"] => {
 };
 
 /** The page an issue asks a developer to publish, when it is a publish request. */
-function publishRequest(title: string, labels: Array<{ name: string }>): string | undefined {
+export function publishRequest(title: string, labels: Array<{ name: string }>): string | undefined {
 	return labels.some((l) => l.name === PUBLISH_LABEL)
 		? (pathFromTitle(title) ?? undefined)
 		: undefined;
@@ -176,7 +176,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: column === "review" ? (reviewers.length ? reviewers : assignees) : assignees,
 			labels,
 			updatedAt: pr.updatedAt,
-			ci: ciState(pr),
+			ci: ciState(pr.commits?.nodes[0]?.commit.statusCheckRollup?.state),
 			changesRequested: pr.reviewDecision === "CHANGES_REQUESTED",
 			qaPassed,
 			preview: pr.headRefName ? previewUrl(repo, pr.headRefName) : undefined,
@@ -237,26 +237,6 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 	return { repo, cards, fetchedAt: now.toISOString() };
 }
 
-export class NotConnected extends Error {}
-
 export async function fetchBoard(repo: string): Promise<Board> {
-	const token = await githubToken();
-	if (!token) throw new NotConnected("Connect GitHub in Settings to see the board.");
-	const [owner, name] = repo.split("/");
-	const res = await fetch("https://api.github.com/graphql", {
-		method: "POST",
-		headers: {
-			authorization: `Bearer ${token}`,
-			"content-type": "application/json",
-			"user-agent": "aem-eds-studio",
-		},
-		body: JSON.stringify({ query: QUERY, variables: { owner, name } }),
-	});
-	const json = (await res.json()) as {
-		data?: { repository: RawRepo | null };
-		errors?: Array<{ message: string }>;
-	};
-	if (!res.ok || json.errors?.length || !json.data?.repository)
-		throw new Error(`GitHub: ${json.errors?.[0]?.message ?? res.statusText}`);
-	return buildBoard(repo, json.data.repository);
+	return buildBoard(repo, await repoQuery<RawRepo>(repo, QUERY));
 }

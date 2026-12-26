@@ -18,7 +18,10 @@ export type StepId =
 	| "issue-created"
 	| "chat-asked"
 	| "table-copied"
-	| "templates-opened";
+	| "templates-opened"
+	| "releases-opened"
+	| "release-reviewed"
+	| "release-started";
 
 export interface FirstStep {
 	id: StepId;
@@ -67,6 +70,26 @@ export const FIRST_STEPS: Record<WorkRole, FirstStep[]> = {
 			title: "Report a problem",
 			hint: "An issue with a screenshot",
 			link: href.drafts,
+		},
+	],
+	devops: [
+		{
+			id: "releases-opened",
+			title: "See what is ready",
+			hint: "And what holds the rest back",
+			link: href.releases,
+		},
+		{
+			id: "release-reviewed",
+			title: "Review a release",
+			hint: "Its steps and its notes",
+			link: href.releases,
+		},
+		{
+			id: "release-started",
+			title: "Release it",
+			hint: "And see the live site checked",
+			link: href.releases,
 		},
 	],
 	manager: [

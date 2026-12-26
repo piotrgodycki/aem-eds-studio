@@ -113,6 +113,36 @@ export const ROLE_CHAT: Record<
 			},
 		],
 	},
+	devops: {
+		heading: (p) => `What goes live in ${p}?`,
+		lead: "Ask what is ready, what a release changes or what broke. Nothing goes live until you say yes.",
+		starters: [
+			{
+				icon: "rocket",
+				title: "What is ready to release?",
+				hint: "And what holds the rest back",
+				tab: "releases",
+			},
+			{
+				icon: "branch",
+				title: "What would a release change?",
+				hint: "Drag in its pull requests",
+				text: "What do the attached pull requests change for visitors, and which pages do they touch?",
+			},
+			{
+				icon: "check",
+				title: "What to check after?",
+				hint: "The pages at risk",
+				text: "Which pages should I check on the live site after releasing the attached pull requests, and what should I look at on each?",
+			},
+			{
+				icon: "history",
+				title: "What changed this week?",
+				hint: "To find what broke",
+				text: "What was merged into this project in the last 7 days, and which blocks and pages does each change touch?",
+			},
+		],
+	},
 	content: {
 		heading: (p) => `What do you want to change in ${p}?`,
 		lead: "Ask which block fits, what to type in it, or which pages need fixing. The agent reads the site, nothing changes until you say yes.",

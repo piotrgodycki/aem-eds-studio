@@ -31,7 +31,7 @@ export interface Settings {
 	desktopPalette?: PaletteCorner;
 }
 
-const WORK_ROLES = ["manager", "qa", "developer", "content"] as const;
+const WORK_ROLES = ["manager", "qa", "devops", "developer", "content"] as const;
 type WorkRole = (typeof WORK_ROLES)[number];
 const isRole = (v: unknown): v is WorkRole => WORK_ROLES.some((r) => r === v);
 /** A first step's id, as the page names them: lower case words joined by hyphens. */
