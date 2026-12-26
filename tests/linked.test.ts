@@ -12,7 +12,7 @@ import { editLinked, linkFolder } from "../src/server/linked.js";
 import type { Project } from "../src/server/projects.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const app = createApp({ webDir: undefined });
+const app = createApp({ key: null, webDir: undefined });
 let tmp: string;
 let site: string;
 let blocks: string;
@@ -50,7 +50,8 @@ beforeAll(async () => {
 });
 afterAll(async () => {
 	stopAll();
-	await rm(tmp, { recursive: true, force: true });
+	// A job that just ended may still be writing its history.
+	await rm(tmp, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe("linked repositories", () => {

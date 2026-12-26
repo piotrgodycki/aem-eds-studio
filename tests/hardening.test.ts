@@ -38,7 +38,7 @@ describe("the UI server", () => {
 		mkdirSync(path.join(root, "web-other"));
 		writeFileSync(path.join(web, "index.html"), "<p>studio</p>");
 		writeFileSync(path.join(root, "web-other", "secret.txt"), "secret");
-		const app = createApp({ webDir: web });
+		const app = createApp({ key: null, webDir: web });
 		const res = await app.request("http://127.0.0.1:4600/..%2Fweb-other%2Fsecret.txt", {
 			headers: { host: "127.0.0.1:4600" },
 		});

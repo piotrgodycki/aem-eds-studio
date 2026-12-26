@@ -9,6 +9,7 @@ import {
 	type Release,
 	type ReleaseTools,
 	releaseTitle,
+	releaseUnderWay,
 	startRelease,
 } from "../src/server/release-run.js";
 import {
@@ -84,6 +85,20 @@ describe("what can be released", () => {
 	it("doesn't demand a review the repository's rules don't ask for", () => {
 		const pull = sorted([rawPull({ reviewDecision: null, latestOpinionatedReviews: null })]);
 		expect(pull.pulls[0]).toMatchObject({ waitsFor: null, approvedBy: [] });
+	});
+
+	it("holds a pull request back when a review asks for changes and no rule needs one", () => {
+		const reviews = {
+			nodes: [
+				{ state: "APPROVED", author: { login: "anna" } },
+				{ state: "CHANGES_REQUESTED", author: { login: "tom" } },
+			],
+		};
+		const why = (reviewDecision: RawPull["reviewDecision"]) =>
+			sorted([rawPull({ reviewDecision, latestOpinionatedReviews: reviews })]).pulls[0].waitsFor;
+		expect(why(null)).toBe("Changes requested");
+		// Where a rule needs a review, GitHub knows whose counts.
+		expect(why("APPROVED")).toBeNull();
 	});
 
 	it("leaves out drafts and pull requests into another branch", () => {
@@ -214,6 +229,7 @@ describe("a release", () => {
 		},
 		publish: async (p) => {
 			calls.push(`publish ${p.path}`);
+			return undefined;
 		},
 	};
 	const plan = {
@@ -269,10 +285,38 @@ describe("a release", () => {
 		expect(releaseState(r).tone).toBe("warn");
 	});
 
+	it("goes on when a page is live but its request can't be closed, and says so", async () => {
+		await startRelease(
+			{ ...plan, pages: [page, { ...page, path: "/about" }] },
+			{
+				...tools,
+				publish: async (p) => {
+					calls.push(`publish ${p.path}`);
+					return p.path === "/pricing" ? "Its request is still open" : undefined;
+				},
+			},
+		);
+		const r = await ended();
+		expect(r.status).toBe("done");
+		expect(calls).toContain("publish /about");
+		expect(r.steps.find((s) => s.title === "Publish /pricing")).toMatchObject({
+			status: "warn",
+			detail: "Its request is still open",
+		});
+	});
+
 	it("runs one at a time in a project", async () => {
 		await startRelease(plan, tools);
 		await expect(startRelease(plan, tools)).rejects.toThrow(/already under way/);
 		await ended();
+	});
+
+	it("is under way until its record is saved, so the app can ask before it quits", async () => {
+		expect(releaseUnderWay()).toBe(false);
+		await startRelease(plan, tools);
+		expect(releaseUnderWay()).toBe(true);
+		await vi.waitFor(() => expect(releaseUnderWay()).toBe(false));
+		expect((await listReleases("site"))[0].status).toBe("done");
 	});
 });
 

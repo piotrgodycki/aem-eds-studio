@@ -149,6 +149,8 @@ export async function issueForChat(
 export interface OpenedPull {
 	number: number;
 	url: string;
+	/** It is open, but GitHub refused something about it, e.g. a reviewer. */
+	warning?: string;
 }
 
 /** The open pull request from a branch of the repository, if there is one. */
@@ -220,11 +222,26 @@ export async function openPull(
 		head: branch,
 		base,
 	});
-	const me = (await api<{ login: string }>(token, "/user")).login;
-	await api(token, `/repos/${repo}/issues/${pr.number}/assignees`, { assignees: [me] });
+	// It is open from here on, so what GitHub refuses now is a warning, not a failure.
+	const refused: string[] = [];
+	const attempt = (what: string, ask: Promise<unknown>) =>
+		ask.catch((e: Error) => refused.push(`${what}: ${e.message}`));
+	await attempt(
+		"It isn't assigned to you",
+		viewerLogin().then((me) =>
+			api(token, `/repos/${repo}/issues/${pr.number}/assignees`, { assignees: [me] }),
+		),
+	);
 	if (reviewers.length)
-		await api(token, `/repos/${repo}/pulls/${pr.number}/requested_reviewers`, { reviewers });
-	return { number: pr.number, url: pr.html_url };
+		await attempt(
+			"The reviewers weren't asked",
+			api(token, `/repos/${repo}/pulls/${pr.number}/requested_reviewers`, { reviewers }),
+		);
+	return {
+		number: pr.number,
+		url: pr.html_url,
+		...(refused.length ? { warning: refused.join(". ") } : {}),
+	};
 }
 
 /** GitHub is still working out a merge that landed a moment ago. */

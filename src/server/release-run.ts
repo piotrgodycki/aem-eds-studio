@@ -49,8 +49,11 @@ export interface CheckedPage {
 export interface ReleaseTools {
 	/** `eds audit live`; throws when the check itself can't run. */
 	checkLive: (pages: string[], blocks: string[]) => Promise<CheckedPage[]>;
-	/** Puts a page live and closes its request; throws with the reason when it can't. */
-	publish: (page: ReleasePage) => Promise<void>;
+	/**
+	 * Puts a page live and closes its request. Throws with the reason when the page
+	 * isn't live, and answers a warning when it is but its request stays open.
+	 */
+	publish: (page: ReleasePage) => Promise<string | undefined>;
 }
 
 // ── the record ──
@@ -59,6 +62,9 @@ const KEPT = 50;
 const file = (projectId: string) => path.join(studioHome(), "releases", `${projectId}.json`);
 /** The release under way in each project; one at a time, so two never merge at once. */
 const running = new Map<string, Release>();
+
+/** Whether a release is under way in any project: stopping the studio now would cut it off. */
+export const releaseUnderWay = () => running.size > 0;
 
 async function readKept(projectId: string): Promise<Release[]> {
 	if (!existsSync(file(projectId))) return [];
@@ -182,12 +188,12 @@ export async function startRelease(plan: ReleasePlan, tools: ReleaseTools): Prom
 	const codeFile = pulls.findLast((p) => p.code.length)?.code[0];
 	let before: CheckedPage[] | null = null;
 
-	/** Each step does its work and may answer a detail, or steps of its own to show after it. */
+	/** Each step does its work and may answer a detail, a warning, or steps of its own to show after it. */
 	const work: Array<{
 		title: string;
 		/** The release goes on when it fails. */
 		optional?: true;
-		run: () => Promise<string | ReleaseStep[] | undefined>;
+		run: () => Promise<string | { warning: string } | ReleaseStep[] | undefined>;
 	}> = [
 		{
 			title: "Measure the live site before the release",
@@ -218,8 +224,8 @@ export async function startRelease(plan: ReleasePlan, tools: ReleaseTools): Prom
 		...pages.map((page) => ({
 			title: `Publish ${page.path}`,
 			run: async () => {
-				await tools.publish(page);
-				return undefined;
+				const warning = await tools.publish(page);
+				return warning ? { warning } : undefined;
 			},
 		})),
 		{
@@ -257,7 +263,11 @@ export async function startRelease(plan: ReleasePlan, tools: ReleaseTools): Prom
 				const result = await run();
 				step.status = "done";
 				if (typeof result === "string") step.detail = result;
-				else if (result) release.steps.push(...result);
+				else if (Array.isArray(result)) release.steps.push(...result);
+				else if (result) {
+					step.detail = result.warning;
+					step.status = "warn";
+				}
 			} catch (e) {
 				step.detail = (e as Error).message;
 				step.status = optional ? "warn" : "failed";

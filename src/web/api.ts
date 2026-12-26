@@ -187,6 +187,8 @@ export interface Tailscale {
 
 /** Sent when the server says this device isn't paired (or no longer is). */
 export const UNPAIRED = "studio:unpaired";
+/** Sent when the page doesn't have the studio's key: it was opened without the studio's link. */
+export const LOCKED = "studio:locked";
 
 /** A GitHub sign-in in progress: the code to enter on github.com. */
 export interface DeviceFlow {
@@ -566,6 +568,8 @@ export interface ElementStyle {
 export interface OpenedPull {
 	number: number;
 	url: string;
+	/** It is open, but GitHub refused something about it, e.g. a reviewer. */
+	warning?: string;
 }
 
 export interface Draft {
@@ -638,9 +642,11 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 		refused?: boolean;
 		signIn?: boolean;
 		unpaired?: boolean;
+		locked?: boolean;
 	};
 	// Not every 401: the board answers one when GitHub isn't connected, also on the computer itself.
 	if (data.unpaired) window.dispatchEvent(new Event(UNPAIRED));
+	if (data.locked) window.dispatchEvent(new Event(LOCKED));
 	if (!res.ok)
 		throw Object.assign(new Error(data.error ?? `${res.status} ${res.statusText}`), {
 			connect: data.connect,
@@ -901,9 +907,11 @@ export const api = {
 	/** Write the accepted page to DA or AEM and preview it. */
 	saveContent: (id: string, path: string, file: string) =>
 		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
+	/** Whether a release is under way in any project. */
+	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
 	publishContent: (id: string, path: string, issue?: number) =>
-		call<{ live: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
 	/** Ask a developer to publish: a labelled GitHub issue. */
 	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {

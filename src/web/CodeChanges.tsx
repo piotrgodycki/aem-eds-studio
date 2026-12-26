@@ -12,6 +12,7 @@ import { CHANGE_LETTER } from "./CodeTree.js";
 import { confirmAction } from "./Confirm.js";
 import { FileIcon } from "./FileIcon.js";
 import { Icon } from "./Icon.js";
+import { PullLink } from "./PullLink.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 
 /** The two lists of what isn't committed yet. */
@@ -229,11 +230,7 @@ export function CodeChanges(props: {
 			{done && (
 				<p className="small code-note">
 					<Icon name="check" size={14} /> On <code>{done.branch}</code>{" "}
-					{done.pull && (
-						<a href={done.pull.url} target="_blank" rel="noreferrer">
-							Pull request #{done.pull.number} ↗
-						</a>
-					)}
+					{done.pull && <PullLink pull={done.pull} />}
 				</p>
 			)}
 		</div>

@@ -6,8 +6,10 @@ import { resolveEds } from "../server/eds.js";
 import { setFigmaTokenStore } from "../server/figma-token.js";
 import { setTokenStore } from "../server/github-auth.js";
 import { listJobs, startJob, waitForJob } from "../server/jobs.js";
+import { KEY_COOKIE } from "../server/local-key.js";
 import { log, logDir } from "../server/log.js";
 import { setProjectSecretStores } from "../server/project-secrets.js";
+import { releaseUnderWay } from "../server/release-run.js";
 import { type RunningStudio, startStudio } from "../server/start.js";
 import { setTrackerTokenStores } from "../server/tracker.js";
 import { adoptShellEnv } from "./env.js";
@@ -49,6 +51,8 @@ const smoke = process.env.STUDIO_SMOKE;
 let studio: RunningStudio | undefined;
 let win: BrowserWindow | null = null;
 let palette: Palette | undefined;
+/** The person already said that quitting may stop a release. */
+let quitConfirmed = false;
 
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
@@ -79,6 +83,14 @@ async function start() {
 		return fail(err);
 	}
 	const origin = new URL(studio.url).origin;
+	// The app's windows share this session, so the page and the palette both have the key.
+	await session.defaultSession.cookies.set({
+		url: studio.url,
+		name: KEY_COOKIE,
+		value: studio.key.value,
+		httpOnly: true,
+		sameSite: "strict",
+	});
 	session.defaultSession.setPermissionRequestHandler((_wc, permission, done, details) =>
 		done(allowPermission(permission, details.requestingUrl, origin)),
 	);
@@ -122,7 +134,12 @@ async function start() {
 		const updates = startUpdates(() => win, signed);
 		ipcMain.handle("studio:update-state", (e) => (fromStudio(e) ? updates.state() : null));
 		ipcMain.handle("studio:update-check", (e) => (fromStudio(e) ? updates.check() : undefined));
-		ipcMain.handle("studio:update-install", (e) => fromStudio(e) && updates.install());
+		ipcMain.handle("studio:update-install", (e) => {
+			if (!fromStudio(e)) return;
+			// The page asked before it restarts (UpdatePill.tsx).
+			quitConfirmed = updates.state().state === "ready";
+			updates.install();
+		});
 		ipcMain.handle("studio:show-logs", (e) => fromStudio(e) && shell.openPath(logDir()));
 	}
 	await openWindow();
@@ -137,8 +154,14 @@ async function start() {
 
 	if (smoke) {
 		const status = await fetch(`${studio.url}api/status`, {
-			headers: { host: new URL(studio.url).host },
+			headers: { host: new URL(studio.url).host, cookie: `${KEY_COOKIE}=${studio.key.value}` },
 		}).then((r) => r.json());
+		// The window has the key, and a program without it is kept out.
+		const page = await win?.webContents.executeJavaScript(
+			'fetch("/api/settings").then((r) => r.status)',
+		);
+		const stranger = (await fetch(`${studio.url}api/settings`)).status;
+		const key = page === 200 && stranger === 401;
 		const title = await win?.webContents.executeJavaScript("document.title");
 		const eds = await resolveEds().then(
 			(e) => ({ ok: true, version: e.version }),
@@ -152,8 +175,8 @@ async function start() {
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
 		const keychain = await savesTokens();
-		const ok = eds.ok && list.ok && keychain && title === "AEM EDS Studio";
-		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, status }));
+		const ok = eds.ok && list.ok && keychain && key && title === "AEM EDS Studio";
+		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, key, status }));
 		await studio.close();
 		app.exit(ok ? 0 : 1);
 	}
@@ -243,19 +266,46 @@ function showStudio(hash?: string) {
 	if (hash) void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`);
 }
 
+let releaseCheck: NodeJS.Timeout | undefined;
+
 /**
  * With its window closed the app stays only while the agents palette has
- * something to show: an agent working, or one that just finished.
+ * something to show (an agent working, or one that just finished) or a release
+ * is under way. Nothing on screen says when a release ends, so it looks again.
  */
 function quitIfClosed() {
+	clearTimeout(releaseCheck);
 	if (win) return;
+	if (releaseUnderWay()) {
+		releaseCheck = setTimeout(quitIfClosed, 2000);
+		return;
+	}
 	const busy = listJobs().some((j) => j.status === "running" || j.status === "queued");
 	if (!palette?.hasContent() && !busy) app.quit();
+}
+
+/** Asks whether quitting may cut a release off. */
+function stopRelease(): boolean {
+	const answer = dialog.showMessageBoxSync({
+		type: "warning",
+		message: "A release is still running",
+		detail:
+			"Quitting stops it halfway. Code may already be merged while its pages aren't published yet.",
+		buttons: ["Keep it running", "Quit anyway"],
+		defaultId: 0,
+		cancelId: 0,
+	});
+	return answer === 1;
 }
 
 app.on("window-all-closed", () => app.quit());
 // macOS: the Dock icon brings the window back.
 app.on("activate", () => showStudio());
-app.on("before-quit", () => {
+app.on("before-quit", (event) => {
+	if (!quitConfirmed && releaseUnderWay() && !stopRelease()) {
+		event.preventDefault();
+		return;
+	}
+	quitConfirmed = true;
 	void studio?.close();
 });

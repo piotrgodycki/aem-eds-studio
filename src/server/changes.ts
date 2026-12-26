@@ -5,6 +5,7 @@ import path from "node:path";
 import type { EdsEvent } from "./eds.js";
 import type { OpenedPull } from "./github.js";
 import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
+import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 
 /**
@@ -37,9 +38,9 @@ async function readRuns(projectId: string): Promise<ChangeRun[]> {
 }
 
 /** One write at a time, so two runs that end together are both kept. */
-let writing: Promise<unknown> = Promise.resolve();
+const inTurn = oneAtATime();
 function updateRuns(projectId: string, change: (runs: ChangeRun[]) => void): Promise<void> {
-	const next = writing.then(async () => {
+	return inTurn(async () => {
 		const runs = await readRuns(projectId);
 		change(runs);
 		await mkdir(path.dirname(file(projectId)), { recursive: true });
@@ -47,8 +48,6 @@ function updateRuns(projectId: string, change: (runs: ChangeRun[]) => void): Pro
 		await writeFile(tmp, `${JSON.stringify(runs, null, 2)}\n`);
 		await rename(tmp, file(projectId));
 	});
-	writing = next.catch(() => {});
-	return next;
 }
 
 const madeBy = (job: Job | undefined): string | undefined => {

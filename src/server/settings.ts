@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 import { previewPort } from "./validate.js";
 
@@ -66,7 +67,12 @@ export async function readSettings(): Promise<Settings> {
 	}
 }
 
-export async function updateSettings(patch: unknown): Promise<Settings> {
+const inTurn = oneAtATime();
+
+export const updateSettings = (patch: unknown): Promise<Settings> =>
+	inTurn(() => saveSettings(patch));
+
+async function saveSettings(patch: unknown): Promise<Settings> {
 	const next = { ...(await readSettings()) };
 	const p = (patch && typeof patch === "object" ? patch : {}) as Record<string, unknown>;
 	for (const key of FLAGS) if (typeof p[key] === "boolean") next[key] = p[key];

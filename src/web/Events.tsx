@@ -10,6 +10,7 @@ import {
 import { confirmAction } from "./Confirm.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
+import { PullLink } from "./PullLink.js";
 
 const SOURCES: Array<[EventField["from"], string]> = [
 	["attr", "Element attribute"],
@@ -288,9 +289,7 @@ function EventEditor(props: {
 			)}
 			{pull && (
 				<p className="small">
-					<a href={pull.url} target="_blank" rel="noreferrer">
-						Pull request #{pull.number} ↗
-					</a>{" "}
+					<PullLink pull={pull} />{" "}
 					<span className="muted">The event shows in blocks once it's merged.</span>
 				</p>
 			)}

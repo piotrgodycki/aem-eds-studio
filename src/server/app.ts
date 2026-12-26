@@ -76,6 +76,7 @@ import {
 	waitForJob,
 } from "./jobs.js";
 import { editLinked, linkFolder, linkGithub } from "./linked.js";
+import { KEY_COOKIE, type LocalKey } from "./local-key.js";
 import { log, recentLog } from "./log.js";
 import { type DraftLike, projectMetrics } from "./metrics.js";
 import {
@@ -118,7 +119,7 @@ import {
 	reportText,
 	reportValues,
 } from "./qa-report.js";
-import { type CheckedPage, listReleases, startRelease } from "./release-run.js";
+import { type CheckedPage, listReleases, releaseUnderWay, startRelease } from "./release-run.js";
 import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
@@ -295,13 +296,13 @@ async function listDrafts(p: Project): Promise<ListedDraft[]> {
 	return drafts as ListedDraft[];
 }
 
-export function createApp(
-	opts: {
-		webDir?: string;
-		/** Start or stop the network listener when Network access is switched. */
-		onNetworkAccess?: (on: boolean) => Promise<void>;
-	} = {},
-) {
+export function createApp(opts: {
+	/** What the page on this computer has to show; null leaves the API open, for tests. */
+	key: LocalKey | null;
+	webDir?: string;
+	/** Start or stop the network listener when Network access is switched. */
+	onNetworkAccess?: (on: boolean) => Promise<void>;
+}) {
 	const app = new Hono();
 	// One preview per project: starting another stops the previous one.
 	const previews = new Map<string, string>();
@@ -339,7 +340,8 @@ export function createApp(
 	// Local-only guard. The server listens on 127.0.0.1, but a web page in the
 	// user's browser could still try to reach it (DNS rebinding, cross-site
 	// form posts), so only our own host and origin get through, and writes
-	// must be JSON.
+	// must be JSON. Another program can fake all of that, so the API also asks
+	// for the key only the studio's own page has (local-key.ts).
 	// On the network listener the host is this computer's address, so the
 	// paired device's token is the guard instead: it rides in a SameSite=Strict
 	// cookie for that address, which another site's page never gets to send.
@@ -359,6 +361,13 @@ export function createApp(
 			if (!(c.req.header("content-type") ?? "").startsWith("application/json"))
 				return c.text("Expected JSON", 415);
 		}
+		if (
+			!remote &&
+			c.req.path.startsWith("/api/") &&
+			opts.key &&
+			!opts.key.matches(cookie(c.req.header("cookie"), KEY_COOKIE))
+		)
+			return c.json({ error: "Open the studio again from its own link.", locked: true }, 401);
 		if (remote && c.req.path.startsWith("/api/") && c.req.path !== "/api/pair") {
 			if (!(await deviceFor(cookie(c.req.header("cookie"), DEVICE_COOKIE))))
 				return c.json({ error: "Pair this device with the studio first.", unpaired: true }, 401);
@@ -366,6 +375,14 @@ export function createApp(
 				return c.json({ error: "This works only on the computer running the studio." }, 403);
 		}
 		await next();
+	});
+
+	// A browser trades its one-time link for the key. A used link still opens the
+	// page, which says where to find a new one.
+	app.get("/open/:code", (c) => {
+		if (!fromNetwork(c.env) && opts.key?.redeem(c.req.param("code")))
+			c.header("set-cookie", `${KEY_COOKIE}=${opts.key.value}; Path=/; HttpOnly; SameSite=Strict`);
+		return c.redirect("/");
 	});
 
 	app.onError((err, c) => {
@@ -562,7 +579,7 @@ export function createApp(
 		const b = await body(c);
 		const m = (b.model ?? {}) as Record<string, unknown>;
 		return c.json(
-			await updateProject(c.req.param("id"), {
+			await updateProject(c.req.param("id"), (p) => ({
 				...(b.model !== undefined
 					? { model: { agent: v.agent(m.agent), model: v.model(m.model) } }
 					: {}),
@@ -570,23 +587,21 @@ export function createApp(
 				...("content" in b ? { content: contentLink(b.content) } : {}),
 				...("rumDomain" in b ? { rumDomain: v.rumDomain(b.rumDomain) } : {}),
 				...("tracker" in b ? { tracker: tracker(b.tracker) } : {}),
-				...("linked" in b
-					? {
-							linked: editLinked((await project(c.req.param("id"))).linked ?? [], b.linked),
-						}
-					: {}),
-			}),
+				...("linked" in b ? { linked: editLinked(p.linked ?? [], b.linked) } : {}),
+			})),
 		);
 	});
 	app.post("/api/projects/:id/linked", async (c) => {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
 		const link = b.repo ? await linkGithub(v.repo(b.repo)) : linkFolder(b.path, p.path);
-		// Read again: a clone takes a while, and the project may have changed meanwhile.
-		const linked = (await project(p.id)).linked ?? [];
-		if (linked.some((l) => l.path === link.path))
-			throw new v.InputError(`${link.name} is already linked.`);
-		return c.json(await updateProject(p.id, { linked: [...linked, link] }), 201);
+		// Added to what is linked now: a clone takes a while, and the project may have changed meanwhile.
+		const changed = await updateProject(p.id, ({ linked = [] }) => {
+			if (linked.some((l) => l.path === link.path))
+				throw new v.InputError(`${link.name} is already linked.`);
+			return { linked: [...linked, link] };
+		});
+		return c.json(changed, 201);
 	});
 	app.delete("/api/projects/:id", async (c) => {
 		const id = c.req.param("id");
@@ -700,8 +715,9 @@ export function createApp(
 					return result.pages as CheckedPage[];
 				},
 				publish: async (page) => {
-					const { error } = await publishPage(p, repo, page.path, page.issue);
-					if (error) throw new Error(error);
+					const result = await publishPage(p, repo, page.path, page.issue);
+					if ("live" in result) return result.warning;
+					throw new Error(result.error);
 				},
 			},
 		);
@@ -1006,6 +1022,9 @@ export function createApp(
 		return c.json(projectMetrics(drafts, listJobs(p.id), usage, days));
 	});
 
+	// Whether a release is under way in any project, asked before the studio restarts.
+	app.get("/api/releases/under-way", (c) => c.json({ underWay: releaseUnderWay() }));
+
 	// Today's agent work across projects, for the agents palette.
 	app.get("/api/metrics/today", async (c) => {
 		const midnight = new Date();
@@ -1105,14 +1124,16 @@ export function createApp(
 	});
 	/**
 	 * Publish a page with the person's own AEM role, a page kept in AEM from there. `refused` means
-	 * their role doesn't allow it. `issue` is the publish request to close once the page is live.
+	 * their role doesn't allow it, `warning` that the page is live but its request stays open. `issue` is the publish request to close once the page is live.
 	 */
 	const publishPage = async (
 		p: Project,
 		repo: string,
 		path: string,
 		issue?: number,
-	): Promise<{ live: string; error?: undefined } | { error: string; refused: boolean }> => {
+	): Promise<
+		{ live: string; warning?: string; error?: undefined } | { error: string; refused: boolean }
+	> => {
 		const [owner, name] = repo.split("/");
 		const aem = await aemFlags(p);
 		const { done, result } = await contentJob(
@@ -1131,8 +1152,15 @@ export function createApp(
 			typeof result?.url === "string"
 				? result.url
 				: `https://main--${host(name)}--${host(owner)}.aem.live${path}`;
-		if (issue !== undefined) await closeIssue(repo, issue, `Published: ${live}`);
-		return { live };
+		if (issue === undefined) return { live };
+		// The page is live either way, so a request left open is only a warning.
+		return closeIssue(repo, issue, `Published: ${live}`).then(
+			() => ({ live }),
+			(e: Error) => ({
+				live,
+				warning: `The page is live, but its request #${issue} is still open: ${e.message}`,
+			}),
+		);
 	};
 	// A refused publish (403) lets the page offer to ask a developer instead.
 	app.post("/api/projects/:id/content/publish", async (c) => {

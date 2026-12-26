@@ -57,7 +57,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Templates: a list with a picture of the page each one makes, taken again when the template or its blocks change. Each row's menu renames, duplicates or deletes the template. New template asks for a name, then you build the page in three columns: the project's blocks with a search, the template's sections and blocks in order (drag and drop, a style per section), and the whole page live with the project's own blocks and the site's header and footer, on desktop or phone. A block opens to its starting content from its Universal Editor fields and its variant, picked from the block's own variants. Every change saves by itself, and Undo and Redo (Ctrl+Z) take it back
 - Every pull request the studio opens ends with What to test: the blocks it changes with the pages they are on (linked on the branch's preview), shared code that reaches every page, and authoring changes, so QA knows where to look
 - Work board: GitHub pull requests and issues with the studio's own work
-- Releases: the pull requests and pages that are ready to go live, and what holds the rest back (a failed check, a missing approval, QA, a conflict). Pick what goes out and the studio merges the code, waits for it on the live site, publishes the pages and checks the live site: pages that don't open, blocks and scripts that fail, and a slower page than before. It stops at the first step that fails, and the notes of each release can be copied. GitHub's rules and your own AEM token still decide who may merge and publish. A release starts only on the computer, a paired phone can follow it
+- Releases: the pull requests and pages that are ready to go live, and what holds the rest back (a failed check, a missing approval, QA, a conflict). Pick what goes out and the studio merges the code, waits for it on the live site, publishes the pages and checks the live site: pages that don't open, blocks and scripts that fail, and a slower page than before. It stops at the first step that fails, and the notes of each release can be copied. GitHub's rules and your own AEM token still decide who may merge and publish. A release starts only on the computer, a paired phone can follow it. Quitting the app while one runs asks first
 - From your phone: pair with a QR code (Wi-Fi or Tailscale), and the project is its chat, see [docs/remote.md](docs/remote.md)
 - Logs in Settings → Logs
 - A new version of the studio is announced by a note at the bottom of the side menu. Restart now updates the app and asks first when an agent is working. Closing the note leaves a small button for later
@@ -80,7 +80,8 @@ Electron, React 19 and Hono in TypeScript; tests with Vitest, lint with Biome.
 ```bash
 pnpm install
 pnpm run desktop                                  # build and open the app
-pnpm run dev:server   # + pnpm run dev:web        # API on :4600, UI with hot reload
+STUDIO_KEY=dev pnpm run dev:server                # API on :4600; the fixed key outlives its restarts
+pnpm run dev:web                                  # UI with hot reload; open the link dev:server prints, on this port
 pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 ```
 

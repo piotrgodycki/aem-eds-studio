@@ -97,9 +97,18 @@ export interface RawReleasable {
 
 type RawPull = RawReleasable["pullRequests"]["nodes"][number];
 
+/**
+ * GitHub decides only where the repository's rules ask for a review. Elsewhere the
+ * decision is empty, so the reviews themselves say whether someone asked for changes.
+ */
+function changesRequested(pr: RawPull): boolean {
+	if (pr.reviewDecision) return pr.reviewDecision === "CHANGES_REQUESTED";
+	return !!pr.latestOpinionatedReviews?.nodes.some((r) => r.state === "CHANGES_REQUESTED");
+}
+
 /** The first thing that holds a pull request back, or null when it can be released. */
 function waitsFor(pr: RawPull, ci: ReleasePull["ci"], qaPassed: boolean): string | null {
-	if (pr.reviewDecision === "CHANGES_REQUESTED") return "Changes requested";
+	if (changesRequested(pr)) return "Changes requested";
 	if (pr.mergeable === "CONFLICTING") return `Conflicts with ${pr.baseRefName}`;
 	if (ci === "failure") return "Checks failed";
 	if (ci === "pending") return "Checks running";

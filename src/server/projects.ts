@@ -5,6 +5,7 @@ import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
 import { cloneRepo } from "./github.js";
 import type { LinkedRepo } from "./linked.js";
+import { oneAtATime } from "./one-at-a-time.js";
 import { projectsFile, workspacesDir } from "./paths.js";
 import type { Tracker } from "./tracker.js";
 import {
@@ -57,6 +58,26 @@ export async function readProjects(): Promise<Project[]> {
 	return JSON.parse(await readFile(file, "utf-8")) as Project[];
 }
 
+const inTurn = oneAtATime();
+
+/** Changes the list in place, as it is on disk now, and saves it when something changed. */
+const updateList = <T>(change: (list: Project[]) => T): Promise<T> =>
+	inTurn(async () => {
+		const list = await readProjects();
+		const before = JSON.stringify(list);
+		const result = change(list);
+		if (JSON.stringify(list) !== before) await writeProjects(list);
+		return result;
+	});
+
+/** Adds a project, or answers the one already here: another request may have added it meanwhile. */
+const addProject = (project: Project): Promise<Project> =>
+	updateList((list) => {
+		const existing = list.find((p) => p.path === project.path);
+		if (!existing) list.push(project);
+		return existing ?? project;
+	});
+
 async function writeProjects(list: Project[]): Promise<void> {
 	const file = projectsFile();
 	await mkdir(path.dirname(file), { recursive: true });
@@ -78,23 +99,19 @@ export async function addLocalProject(dir: unknown): Promise<Project> {
 		throw new InputError(
 			`${abs} doesn't look like an Edge Delivery project (no fstab.yaml, head.html or scripts/aem.js).`,
 		);
-	const list = await readProjects();
-	const existing = list.find((p) => p.path === abs);
-	if (existing) return existing;
-	const project: Project = {
+	return addProject({
 		id: randomUUID(),
 		name: path.basename(abs),
 		path: abs,
 		source: { type: "local" },
 		addedAt: new Date().toISOString(),
-	};
-	await writeProjects([...list, project]);
-	return project;
+	});
 }
 
 export async function addGithubProject(fullName: string): Promise<Project> {
-	const list = await readProjects();
-	const existing = list.find((p) => p.source.type === "github" && p.source.repo === fullName);
+	const existing = (await readProjects()).find(
+		(p) => p.source.type === "github" && p.source.repo === fullName,
+	);
 	if (existing) return existing;
 	const dest = path.join(workspacesDir(), ...fullName.split("/"));
 	if (!existsSync(dest)) {
@@ -105,26 +122,32 @@ export async function addGithubProject(fullName: string): Promise<Project> {
 		throw new InputError(
 			`${fullName} doesn't look like an Edge Delivery project (no fstab.yaml, head.html or scripts/aem.js).`,
 		);
-	const project: Project = {
+	return addProject({
 		id: randomUUID(),
 		name: fullName,
 		path: dest,
 		source: { type: "github", repo: fullName },
 		addedAt: new Date().toISOString(),
-	};
-	await writeProjects([...list, project]);
-	return project;
+	});
 }
 
-export async function updateProject(
+type ProjectPatch = Partial<
+	Pick<Project, "model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked">
+>;
+
+/** Changes a project; a patch that builds on what the project has is a function of it. */
+export const updateProject = (
 	id: string,
-	patch: Partial<
-		Pick<Project, "model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked">
-	>,
-): Promise<Project> {
-	const list = await readProjects();
-	const p = list.find((x) => x.id === id);
-	if (!p) throw new InputError("No such project.");
+	patch: ProjectPatch | ((p: Project) => ProjectPatch),
+): Promise<Project> =>
+	updateList((list) => {
+		const p = list.find((x) => x.id === id);
+		if (!p) throw new InputError("No such project.");
+		applyPatch(p, typeof patch === "function" ? patch(p) : patch);
+		return p;
+	});
+
+function applyPatch(p: Project, patch: ProjectPatch): void {
 	if ("model" in patch) p.model = patch.model;
 	if ("ticketKey" in patch) {
 		if (patch.ticketKey) p.ticketKey = patch.ticketKey;
@@ -146,18 +169,15 @@ export async function updateProject(
 		if (patch.content) p.content = patch.content;
 		else delete p.content;
 	}
-	await writeProjects(list);
-	return p;
 }
 
 /** Forget a project. Its folder (and the studio's clone) stay on disk. */
-export async function removeProject(id: string): Promise<boolean> {
-	const list = await readProjects();
-	const next = list.filter((p) => p.id !== id);
-	if (next.length === list.length) return false;
-	await writeProjects(next);
-	return true;
-}
+export const removeProject = (id: string): Promise<boolean> =>
+	updateList((list) => {
+		const at = list.findIndex((p) => p.id === id);
+		if (at >= 0) list.splice(at, 1);
+		return at >= 0;
+	});
 
 // ── Settings export / import ──
 
