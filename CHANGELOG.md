@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. The side menu and All projects show what a project works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
+### Fixed
+- A role's tour keeps its note inside the window. A part below the fold is scrolled into view first, a long list gets the note over its foot instead of far under it, and the ring stops at the project's sticky header. The note also slides from one step to the next instead of jumping (STUDIO-450)
+
 ### Changed
 - The side menu is easier to read. Every screen of the project is in view at once in a window 800px tall, in brighter text and with no indentation, and the open one stands out. The last three chats and the open one are below the screens, the rest under Show all, and the pull requests are under them (STUDIO-442)
 - The side menu names only the open project, on top. Switch project leads to All projects (STUDIO-442)
