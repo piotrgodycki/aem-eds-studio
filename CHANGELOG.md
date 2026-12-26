@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.13] - 2026-12-26
+
 ### Added
 - Performance starts with a verdict for the site, such as "LCP needs work", and shows LCP, INP and CLS each on a scale against Google's thresholds. What to fix lists the biggest win first: a vital that isn't good with its slowest page, a third party that runs too early, a page that falls out of a good vital. Each has a button to the page or to the function in Code (STUDIO-474)
 - A function under What runs when opens on the Code screen at the line that defines it. A link to a file on the Code screen can name a line. Needs aem-eds-kit 0.4.157 (STUDIO-474)
@@ -434,7 +436,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.13...main
+[0.4.13]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...v0.4.13
 [0.4.12]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...v0.4.12
 [0.4.11]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...v0.4.11
 [0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/f924d7d...v0.4.10
