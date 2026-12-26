@@ -14,6 +14,7 @@ import { DraftView } from "./DraftView.js";
 import { HelpDialog } from "./HelpDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
 import { restoreKept } from "./kept.js";
+import { keepOpenProject } from "./openProject.js";
 import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
@@ -47,6 +48,8 @@ export function App() {
 	const [device, setDevice] = useState<Device | null>(null);
 	const [unpaired, setUnpaired] = useState(false);
 	const review = route.page === "draft";
+	const openId = "id" in route ? route.id : undefined;
+	useEffect(() => keepOpenProject(openId), [openId]);
 
 	useEffect(() => {
 		const onUnpaired = () => setUnpaired(true);
@@ -240,7 +243,7 @@ export function App() {
 					</div>
 					{/* The review is about one draft: the palette would cover its preview. */}
 					{/* The desktop app has its own palette in the screen's corner, shown while the window is away. */}
-					{!review && !desktop && <AgentsPalette />}
+					{!review && !desktop && <AgentsPalette openProject={openId} />}
 				</div>
 			</OpenMenu.Provider>
 		</PairedDevice.Provider>

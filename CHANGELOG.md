@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - The side menu is easier to read. Every screen of the project is in view at once in a window 800px tall, in brighter text and with no indentation, and the open one stands out. The last three chats and the open one are below the screens, the rest under Show all, and the pull requests are under them (STUDIO-442)
 - The side menu names only the open project, on top. Switch project leads to All projects (STUDIO-442)
+- While a project is open, the agents palette, in the app and on the desktop, calls work elsewhere "Another project", so another client's name stays off a shared screen (STUDIO-441)
 
 ## [0.4.12] - 2026-12-25
 
