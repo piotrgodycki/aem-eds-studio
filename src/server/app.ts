@@ -118,7 +118,7 @@ import {
 	reportText,
 	reportValues,
 } from "./qa-report.js";
-import { type CheckedPage, listReleases, startRelease } from "./release-run.js";
+import { type CheckedPage, listReleases, releaseUnderWay, startRelease } from "./release-run.js";
 import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
@@ -1005,6 +1005,9 @@ export function createApp(
 		const usage = (await readUsage()).filter((u) => u.projectId === p.id);
 		return c.json(projectMetrics(drafts, listJobs(p.id), usage, days));
 	});
+
+	// Whether a release is under way in any project, asked before the studio restarts.
+	app.get("/api/releases/under-way", (c) => c.json({ underWay: releaseUnderWay() }));
 
 	// Today's agent work across projects, for the agents palette.
 	app.get("/api/metrics/today", async (c) => {

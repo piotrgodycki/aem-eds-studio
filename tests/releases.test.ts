@@ -9,6 +9,7 @@ import {
 	type Release,
 	type ReleaseTools,
 	releaseTitle,
+	releaseUnderWay,
 	startRelease,
 } from "../src/server/release-run.js";
 import {
@@ -273,6 +274,14 @@ describe("a release", () => {
 		await startRelease(plan, tools);
 		await expect(startRelease(plan, tools)).rejects.toThrow(/already under way/);
 		await ended();
+	});
+
+	it("is under way until its record is saved, so the app can ask before it quits", async () => {
+		expect(releaseUnderWay()).toBe(false);
+		await startRelease(plan, tools);
+		expect(releaseUnderWay()).toBe(true);
+		await vi.waitFor(() => expect(releaseUnderWay()).toBe(false));
+		expect((await listReleases("site"))[0].status).toBe("done");
 	});
 });
 

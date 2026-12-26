@@ -8,6 +8,7 @@ import { setTokenStore } from "../server/github-auth.js";
 import { listJobs, startJob, waitForJob } from "../server/jobs.js";
 import { log, logDir } from "../server/log.js";
 import { setProjectSecretStores } from "../server/project-secrets.js";
+import { releaseUnderWay } from "../server/release-run.js";
 import { type RunningStudio, startStudio } from "../server/start.js";
 import { setTrackerTokenStores } from "../server/tracker.js";
 import { adoptShellEnv } from "./env.js";
@@ -49,6 +50,8 @@ const smoke = process.env.STUDIO_SMOKE;
 let studio: RunningStudio | undefined;
 let win: BrowserWindow | null = null;
 let palette: Palette | undefined;
+/** The person already said that quitting may stop a release. */
+let quitConfirmed = false;
 
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
@@ -122,7 +125,12 @@ async function start() {
 		const updates = startUpdates(() => win, signed);
 		ipcMain.handle("studio:update-state", (e) => (fromStudio(e) ? updates.state() : null));
 		ipcMain.handle("studio:update-check", (e) => (fromStudio(e) ? updates.check() : undefined));
-		ipcMain.handle("studio:update-install", (e) => fromStudio(e) && updates.install());
+		ipcMain.handle("studio:update-install", (e) => {
+			if (!fromStudio(e)) return;
+			// The page asked before it restarts (UpdatePill.tsx).
+			quitConfirmed = updates.state().state === "ready";
+			updates.install();
+		});
 		ipcMain.handle("studio:show-logs", (e) => fromStudio(e) && shell.openPath(logDir()));
 	}
 	await openWindow();
@@ -243,19 +251,46 @@ function showStudio(hash?: string) {
 	if (hash) void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`);
 }
 
+let releaseCheck: NodeJS.Timeout | undefined;
+
 /**
  * With its window closed the app stays only while the agents palette has
- * something to show: an agent working, or one that just finished.
+ * something to show (an agent working, or one that just finished) or a release
+ * is under way. Nothing on screen says when a release ends, so it looks again.
  */
 function quitIfClosed() {
+	clearTimeout(releaseCheck);
 	if (win) return;
+	if (releaseUnderWay()) {
+		releaseCheck = setTimeout(quitIfClosed, 2000);
+		return;
+	}
 	const busy = listJobs().some((j) => j.status === "running" || j.status === "queued");
 	if (!palette?.hasContent() && !busy) app.quit();
+}
+
+/** Asks whether quitting may cut a release off. */
+function stopRelease(): boolean {
+	const answer = dialog.showMessageBoxSync({
+		type: "warning",
+		message: "A release is still running",
+		detail:
+			"Quitting stops it halfway. Code may already be merged while its pages aren't published yet.",
+		buttons: ["Keep it running", "Quit anyway"],
+		defaultId: 0,
+		cancelId: 0,
+	});
+	return answer === 1;
 }
 
 app.on("window-all-closed", () => app.quit());
 // macOS: the Dock icon brings the window back.
 app.on("activate", () => showStudio());
-app.on("before-quit", () => {
+app.on("before-quit", (event) => {
+	if (!quitConfirmed && releaseUnderWay() && !stopRelease()) {
+		event.preventDefault();
+		return;
+	}
+	quitConfirmed = true;
 	void studio?.close();
 });
