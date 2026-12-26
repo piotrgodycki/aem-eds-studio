@@ -11,6 +11,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ### Changed
+- The side menu is easier to read. Every screen of the project is in view at once in a window 800px tall, in brighter text and with no indentation, and the open one stands out. The last three chats and the open one are below the screens, the rest under Show all, and the pull requests are under them (STUDIO-442)
+- The side menu names only the open project, on top. Switch project leads to All projects (STUDIO-442)
 - The logo and the title of the window or browser tab say AEM EDS Studio, the app's own name, instead of aem-eds-studio (STUDIO-444)
 - While a project is open, the agents palette, in the app and on the desktop, calls work elsewhere "Another project", so another client's name stays off a shared screen (STUDIO-441)
 
