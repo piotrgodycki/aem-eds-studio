@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CodeChange } from "./api.js";
+import { FileIcon } from "./FileIcon.js";
 
 /** How a change shows next to a file, as in git status. */
 export const CHANGE_LETTER: Record<CodeChange["status"], string> = {
@@ -64,6 +65,7 @@ export function CodeTree(props: {
 					aria-current={path === props.active ? "true" : undefined}
 					onClick={() => props.onOpen(path)}
 				>
+					<FileIcon path={path} />
 					<span className="code-name">{label}</span>
 					{change && <span className="code-status">{CHANGE_LETTER[change]}</span>}
 				</button>

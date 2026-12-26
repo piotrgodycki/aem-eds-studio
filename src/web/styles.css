@@ -6296,6 +6296,42 @@ ul.tour-list {
 .code-status.deleted {
 	color: var(--bad);
 }
+.file-icon {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.file-icon text {
+	fill: currentColor;
+	stroke: none;
+	font: 700 16px var(--mono);
+}
+.file-icon.yellow {
+	color: #d9b93b;
+}
+.file-icon.blue {
+	color: #5a9fd6;
+}
+.file-icon.orange {
+	color: #e37933;
+}
+.file-icon.green {
+	color: #7fae42;
+}
+.file-icon.purple {
+	color: #a074c4;
+}
+.file-icon.red {
+	color: #cc5f5f;
+}
+.file-icon.grey {
+	color: var(--muted);
+}
 .code-change {
 	display: flex;
 	align-items: center;
@@ -6354,6 +6390,9 @@ ul.tour-list {
 	border-right: 1px solid var(--line);
 }
 .code-tab > button:first-child {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	padding: 9px 6px 9px 14px;
 	border: 0;
 	background: none;

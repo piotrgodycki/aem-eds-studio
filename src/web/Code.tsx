@@ -3,6 +3,7 @@ import { api, type CodeState, type Project } from "./api.js";
 import { CodeChanges } from "./CodeChanges.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
+import { FileIcon } from "./FileIcon.js";
 import { Icon } from "./Icon.js";
 import { EDITOR_OPTIONS, editor, type IRange, onFollow, setSources } from "./monaco.js";
 
@@ -147,6 +148,7 @@ export function Code(props: { project: Project; file?: string }) {
 							{tabs.map((f) => (
 								<span key={f.path} className={`code-tab${f === active ? " on" : ""}`}>
 									<button type="button" title={f.path} onClick={() => open(f.path)}>
+										<FileIcon path={f.path} />
 										{f.path.split("/").at(-1)}
 									</button>
 									<button
