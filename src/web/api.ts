@@ -566,6 +566,8 @@ export interface ElementStyle {
 export interface OpenedPull {
 	number: number;
 	url: string;
+	/** It is open, but GitHub refused something about it, e.g. a reviewer. */
+	warning?: string;
 }
 
 export interface Draft {
@@ -905,7 +907,7 @@ export const api = {
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
 	publishContent: (id: string, path: string, issue?: number) =>
-		call<{ live: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
 	/** Ask a developer to publish: a labelled GitHub issue. */
 	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {

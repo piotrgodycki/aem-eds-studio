@@ -11,6 +11,7 @@ import { diffByFile } from "./diff.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
 import { startedJob } from "./jobState.js";
+import { PullLink } from "./PullLink.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 
 /** Heard by every card in the chat. */
@@ -120,11 +121,7 @@ export function FilesChangeCard(props: {
 			{state?.state === "accepted" && (
 				<p className="small files-end">
 					<Icon name="check" size={14} /> Accepted on <code>{state.branch}</code>{" "}
-					{state.pull && (
-						<a href={state.pull.url} target="_blank" rel="noreferrer">
-							Pull request #{state.pull.number} ↗
-						</a>
-					)}
+					{state.pull && <PullLink pull={state.pull} />}
 				</p>
 			)}
 			{state?.state === "continued" && (
