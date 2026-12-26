@@ -80,7 +80,8 @@ Electron, React 19 and Hono in TypeScript; tests with Vitest, lint with Biome.
 ```bash
 pnpm install
 pnpm run desktop                                  # build and open the app
-pnpm run dev:server   # + pnpm run dev:web        # API on :4600, UI with hot reload
+STUDIO_KEY=dev pnpm run dev:server                # API on :4600; the fixed key outlives its restarts
+pnpm run dev:web                                  # UI with hot reload; open the link dev:server prints, on this port
 pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 ```
 

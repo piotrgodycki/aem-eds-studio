@@ -76,6 +76,7 @@ import {
 	waitForJob,
 } from "./jobs.js";
 import { editLinked, linkFolder, linkGithub } from "./linked.js";
+import { KEY_COOKIE, type LocalKey } from "./local-key.js";
 import { log, recentLog } from "./log.js";
 import { type DraftLike, projectMetrics } from "./metrics.js";
 import {
@@ -295,13 +296,13 @@ async function listDrafts(p: Project): Promise<ListedDraft[]> {
 	return drafts as ListedDraft[];
 }
 
-export function createApp(
-	opts: {
-		webDir?: string;
-		/** Start or stop the network listener when Network access is switched. */
-		onNetworkAccess?: (on: boolean) => Promise<void>;
-	} = {},
-) {
+export function createApp(opts: {
+	/** What the page on this computer has to show; null leaves the API open, for tests. */
+	key: LocalKey | null;
+	webDir?: string;
+	/** Start or stop the network listener when Network access is switched. */
+	onNetworkAccess?: (on: boolean) => Promise<void>;
+}) {
 	const app = new Hono();
 	// One preview per project: starting another stops the previous one.
 	const previews = new Map<string, string>();
@@ -339,7 +340,8 @@ export function createApp(
 	// Local-only guard. The server listens on 127.0.0.1, but a web page in the
 	// user's browser could still try to reach it (DNS rebinding, cross-site
 	// form posts), so only our own host and origin get through, and writes
-	// must be JSON.
+	// must be JSON. Another program can fake all of that, so the API also asks
+	// for the key only the studio's own page has (local-key.ts).
 	// On the network listener the host is this computer's address, so the
 	// paired device's token is the guard instead: it rides in a SameSite=Strict
 	// cookie for that address, which another site's page never gets to send.
@@ -359,6 +361,13 @@ export function createApp(
 			if (!(c.req.header("content-type") ?? "").startsWith("application/json"))
 				return c.text("Expected JSON", 415);
 		}
+		if (
+			!remote &&
+			c.req.path.startsWith("/api/") &&
+			opts.key &&
+			!opts.key.matches(cookie(c.req.header("cookie"), KEY_COOKIE))
+		)
+			return c.json({ error: "Open the studio again from its own link.", locked: true }, 401);
 		if (remote && c.req.path.startsWith("/api/") && c.req.path !== "/api/pair") {
 			if (!(await deviceFor(cookie(c.req.header("cookie"), DEVICE_COOKIE))))
 				return c.json({ error: "Pair this device with the studio first.", unpaired: true }, 401);
@@ -366,6 +375,14 @@ export function createApp(
 				return c.json({ error: "This works only on the computer running the studio." }, 403);
 		}
 		await next();
+	});
+
+	// A browser trades its one-time link for the key. A used link still opens the
+	// page, which says where to find a new one.
+	app.get("/open/:code", (c) => {
+		if (!fromNetwork(c.env) && opts.key?.redeem(c.req.param("code")))
+			c.header("set-cookie", `${KEY_COOKIE}=${opts.key.value}; Path=/; HttpOnly; SameSite=Strict`);
+		return c.redirect("/");
 	});
 
 	app.onError((err, c) => {

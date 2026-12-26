@@ -187,6 +187,8 @@ export interface Tailscale {
 
 /** Sent when the server says this device isn't paired (or no longer is). */
 export const UNPAIRED = "studio:unpaired";
+/** Sent when the page doesn't have the studio's key: it was opened without the studio's link. */
+export const LOCKED = "studio:locked";
 
 /** A GitHub sign-in in progress: the code to enter on github.com. */
 export interface DeviceFlow {
@@ -640,9 +642,11 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 		refused?: boolean;
 		signIn?: boolean;
 		unpaired?: boolean;
+		locked?: boolean;
 	};
 	// Not every 401: the board answers one when GitHub isn't connected, also on the computer itself.
 	if (data.unpaired) window.dispatchEvent(new Event(UNPAIRED));
+	if (data.locked) window.dispatchEvent(new Event(LOCKED));
 	if (!res.ok)
 		throw Object.assign(new Error(data.error ?? `${res.status} ${res.statusText}`), {
 			connect: data.connect,

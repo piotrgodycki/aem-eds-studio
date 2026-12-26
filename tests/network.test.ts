@@ -65,7 +65,7 @@ async function pair(name = "Piotr's phone") {
 beforeAll(async () => {
 	home = await mkdtemp(path.join(os.tmpdir(), "studio-network-"));
 	process.env.AEM_EDS_STUDIO_HOME = home;
-	app = (await import("../src/server/app.js")).createApp({ webDir: undefined });
+	app = (await import("../src/server/app.js")).createApp({ key: null, webDir: undefined });
 });
 
 describe("network access", () => {
@@ -172,7 +172,10 @@ describe("the network listener", () => {
 	const settings = (networkAccess: boolean) =>
 		fetch(`${studio.url}api/settings`, {
 			method: "PATCH",
-			headers: { "content-type": "application/json" },
+			headers: {
+				"content-type": "application/json",
+				cookie: `studio_key=${studio.key.value}`,
+			},
 			body: JSON.stringify({ networkAccess }),
 		});
 
@@ -183,6 +186,14 @@ describe("the network listener", () => {
 		expect((await fetch(network)).status).toBe(401);
 		expect((await settings(false)).status).toBe(200);
 		await expect(fetch(network)).rejects.toThrow();
+	});
+
+	it("doesn't take the computer's key instead of a paired device", async () => {
+		await settings(true);
+		const cookie = `studio_key=${studio.key.value}`;
+		const answer = await fetch(`http://127.0.0.1:${port}/api/projects`, { headers: { cookie } });
+		expect(answer.status).toBe(401);
+		await settings(false);
 	});
 });
 

@@ -247,7 +247,7 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 	});
 
 	it("isn't there for a paired device", async () => {
-		const res = await createApp().request(
+		const res = await createApp({ key: null }).request(
 			"http://studio.local/api/projects/x/code/file?path=a",
 			{},
 			{ remote: true },
