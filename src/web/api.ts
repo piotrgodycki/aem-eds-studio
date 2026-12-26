@@ -212,6 +212,16 @@ export interface Project {
 	content?: ContentLink;
 	rumDomain?: string;
 	tracker?: Tracker;
+	/** Other repositories the project works with, for the chat's agent to read. */
+	linked?: LinkedRepo[];
+}
+
+/** A repository linked to a project: a folder on the computer, or the studio's copy of `repo`. */
+export interface LinkedRepo {
+	name: string;
+	path: string;
+	repo?: string;
+	note?: string;
 }
 
 /** The team's tracker when it isn't GitHub Issues. Jira's project key is the ticket key. */
@@ -886,6 +896,10 @@ export const api = {
 	/** Who can merge into the default branch (eds repo check). */
 	repoCheck: (id: string) => call<RepoCheck>("GET", `${p(id)}/repo-check`),
 	setTracker: (id: string, tracker: Tracker | null) => call<Project>("PATCH", p(id), { tracker }),
+	linkRepo: (id: string, source: { repo: string } | { path: string }) =>
+		call<Project>("POST", `${p(id)}/linked`, source),
+	/** Saves the notes, and unlinks the ones left out. */
+	setLinked: (id: string, linked: LinkedRepo[]) => call<Project>("PATCH", p(id), { linked }),
 	trackerToken: (id: string) => call<TokenStatus>("GET", `${p(id)}/tracker/token`),
 	saveTrackerToken: (id: string, token: string) =>
 		call<TokenStatus>("PUT", `${p(id)}/tracker/token`, { token }),
