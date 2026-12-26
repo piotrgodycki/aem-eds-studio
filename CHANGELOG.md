@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
+
 ## [0.4.12] - 2026-12-25
 
 ### Added

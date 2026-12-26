@@ -9,6 +9,7 @@ import {
 } from "./api.js";
 import { CHANGE_LETTER } from "./CodeTree.js";
 import { confirmAction } from "./Confirm.js";
+import { FileIcon } from "./FileIcon.js";
 import { Icon } from "./Icon.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 
@@ -105,6 +106,7 @@ export function CodeChanges(props: {
 							title={c.path}
 							onClick={() => props.onOpen(c.path)}
 						>
+							<FileIcon path={c.path} />
 							<span className="code-name">{c.path.split("/").at(-1)}</span>
 							<span className="code-dir muted">{c.path.split("/").slice(0, -1).join("/")}</span>
 							<span className={`code-status ${c.status}`}>{CHANGE_LETTER[c.status]}</span>
