@@ -60,7 +60,7 @@ describe("agent sign-in with the provider", () => {
 	});
 
 	it("accepts only the known agents", async () => {
-		const app = createApp({ webDir: undefined });
+		const app = createApp({ key: null, webDir: undefined });
 		const res = await app.request("http://127.0.0.1:4600/api/agents/bash/login", {
 			method: "POST",
 			headers: { host: "127.0.0.1:4600", "content-type": "application/json" },

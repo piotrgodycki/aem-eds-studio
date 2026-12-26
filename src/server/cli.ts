@@ -14,13 +14,19 @@ const open = !args.includes("--no-open");
 if (args.includes("--help") || args.includes("-h")) {
 	console.log(`aem-eds-studio [--port 4600] [--no-open]
 
-Opens the studio in your browser. Listens on 127.0.0.1 only.
+Opens the studio in your browser. Listens on 127.0.0.1 only. The page opens
+through the link printed at the start, which works once.
 Needs the eds CLI (aem-eds-kit) and, for GitHub projects, GITHUB_TOKEN.`);
 	process.exit(0);
 }
 
-const studio = await startStudio({ port });
-console.log(`aem-eds-studio → ${studio.url}`);
+// Development only: a fixed key, so the page keeps working when the server restarts.
+const key = process.env.STUDIO_KEY || undefined;
+// The agents the studio starts get its environment, and the key isn't for them.
+delete process.env.STUDIO_KEY;
+const studio = await startStudio({ port, key });
+const link = () => new URL(studio.key.openLink(), studio.url).href;
+console.log(`aem-eds-studio → ${link()}`);
 resolveEds().then(
 	(e) => console.log(`  eds ${e.version}`),
 	(err: Error) => console.log(`  ⚠ ${err.message}`),
@@ -28,7 +34,7 @@ resolveEds().then(
 if (open) {
 	const cmd =
 		process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
-	execFile(cmd, [studio.url], () => {});
+	execFile(cmd, [link()], () => {});
 }
 
 const shutdown = async () => {

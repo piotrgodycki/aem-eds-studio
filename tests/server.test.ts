@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 let tmp: string;
 let site: string;
 let log: string;
-const app = createApp({ webDir: undefined });
+const app = createApp({ key: null, webDir: undefined });
 
 const HOST = "127.0.0.1:4600";
 async function req(

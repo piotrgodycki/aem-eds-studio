@@ -6,6 +6,7 @@ import {
 	type Device,
 	desktop,
 	type LinkedRepo,
+	LOCKED,
 	type Project,
 	type SetupCheck,
 	type Status,
@@ -16,7 +17,7 @@ import { HelpDialog } from "./HelpDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
 import { restoreKept } from "./kept.js";
 import { keepOpenProject } from "./openProject.js";
-import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
+import { Locked, PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
 import { PullsPanel } from "./PullsPanel.js";
@@ -49,14 +50,20 @@ export function App() {
 	// Set on a phone or another computer paired over the network; null on the computer itself.
 	const [device, setDevice] = useState<Device | null>(null);
 	const [unpaired, setUnpaired] = useState(false);
+	const [locked, setLocked] = useState(false);
 	const review = route.page === "draft";
 	const openId = "id" in route ? route.id : undefined;
 	useEffect(() => keepOpenProject(openId), [openId]);
 
 	useEffect(() => {
 		const onUnpaired = () => setUnpaired(true);
+		const onLocked = () => setLocked(true);
 		window.addEventListener(UNPAIRED, onUnpaired);
-		return () => window.removeEventListener(UNPAIRED, onUnpaired);
+		window.addEventListener(LOCKED, onLocked);
+		return () => {
+			window.removeEventListener(UNPAIRED, onUnpaired);
+			window.removeEventListener(LOCKED, onLocked);
+		};
 	}, []);
 	// The pairing page loads nothing else: the device has no access yet.
 	const pairing = route.page === "pair";
@@ -123,6 +130,7 @@ export function App() {
 
 	if (route.page === "pair") return <PairScreen code={route.code} />;
 	if (unpaired) return <Unpaired />;
+	if (locked) return <Locked />;
 
 	return (
 		<PairedDevice.Provider value={device}>

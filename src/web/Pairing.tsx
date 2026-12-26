@@ -385,3 +385,16 @@ export function Unpaired() {
 		</PairShell>
 	);
 }
+
+/** A browser on the studio's computer without its key: a used link, or a studio started again. */
+export function Locked() {
+	return (
+		<PairShell>
+			<h1 className="pair-title">Open the studio from its link</h1>
+			<p>
+				The link is in the terminal where the studio was started. It works once, so start the studio
+				again for a new one.
+			</p>
+		</PairShell>
+	);
+}

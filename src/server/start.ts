@@ -3,12 +3,15 @@ import { type ServerType, serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { networkPort } from "./devices.js";
 import { loadHistory, stopAll } from "./jobs.js";
+import { createLocalKey, type LocalKey } from "./local-key.js";
 import { log } from "./log.js";
 import { readSettings } from "./settings.js";
 
 export interface RunningStudio {
 	url: string;
 	port: number;
+	/** What a page has to have to use the API. */
+	key: LocalKey;
 	/** Stop running jobs and the server. */
 	close: () => Promise<void>;
 }
@@ -27,9 +30,15 @@ function closeServer(server: ServerType): Promise<void> {
  * CLI and the desktop app. With Network access on, the same app also listens
  * on every interface at networkPort(), for paired devices only.
  */
-export function startStudio(opts: { port: number }): Promise<RunningStudio> {
+export function startStudio(opts: {
+	port: number;
+	/** A fixed key, for development only. */
+	key?: string;
+}): Promise<RunningStudio> {
 	let network: ServerType | null = null;
+	const key = createLocalKey(opts.key);
 	const app = createApp({
+		key,
 		onNetworkAccess: async (on) => {
 			if (on && !network) network = await listenOnNetwork();
 			if (!on && network) {
@@ -65,6 +74,7 @@ export function startStudio(opts: { port: number }): Promise<RunningStudio> {
 						resolve({
 							url: `http://127.0.0.1:${port}/`,
 							port,
+							key,
 							close: async () => {
 								log.info("Studio stopping");
 								stopAll();

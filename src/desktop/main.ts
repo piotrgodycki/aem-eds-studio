@@ -6,6 +6,7 @@ import { resolveEds } from "../server/eds.js";
 import { setFigmaTokenStore } from "../server/figma-token.js";
 import { setTokenStore } from "../server/github-auth.js";
 import { listJobs, startJob, waitForJob } from "../server/jobs.js";
+import { KEY_COOKIE } from "../server/local-key.js";
 import { log, logDir } from "../server/log.js";
 import { setProjectSecretStores } from "../server/project-secrets.js";
 import { releaseUnderWay } from "../server/release-run.js";
@@ -82,6 +83,14 @@ async function start() {
 		return fail(err);
 	}
 	const origin = new URL(studio.url).origin;
+	// The app's windows share this session, so the page and the palette both have the key.
+	await session.defaultSession.cookies.set({
+		url: studio.url,
+		name: KEY_COOKIE,
+		value: studio.key.value,
+		httpOnly: true,
+		sameSite: "strict",
+	});
 	session.defaultSession.setPermissionRequestHandler((_wc, permission, done, details) =>
 		done(allowPermission(permission, details.requestingUrl, origin)),
 	);
@@ -145,8 +154,14 @@ async function start() {
 
 	if (smoke) {
 		const status = await fetch(`${studio.url}api/status`, {
-			headers: { host: new URL(studio.url).host },
+			headers: { host: new URL(studio.url).host, cookie: `${KEY_COOKIE}=${studio.key.value}` },
 		}).then((r) => r.json());
+		// The window has the key, and a program without it is kept out.
+		const page = await win?.webContents.executeJavaScript(
+			'fetch("/api/settings").then((r) => r.status)',
+		);
+		const stranger = (await fetch(`${studio.url}api/settings`)).status;
+		const key = page === 200 && stranger === 401;
 		const title = await win?.webContents.executeJavaScript("document.title");
 		const eds = await resolveEds().then(
 			(e) => ({ ok: true, version: e.version }),
@@ -160,8 +175,8 @@ async function start() {
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
 		const keychain = await savesTokens();
-		const ok = eds.ok && list.ok && keychain && title === "AEM EDS Studio";
-		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, status }));
+		const ok = eds.ok && list.ok && keychain && key && title === "AEM EDS Studio";
+		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, key, status }));
 		await studio.close();
 		app.exit(ok ? 0 : 1);
 	}
