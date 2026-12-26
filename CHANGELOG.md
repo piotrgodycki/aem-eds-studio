@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ### Changed
+- The logo and the title of the window or browser tab say AEM EDS Studio, the app's own name, instead of aem-eds-studio (STUDIO-444)
 - While a project is open, the agents palette, in the app and on the desktop, calls work elsewhere "Another project", so another client's name stays off a shared screen (STUDIO-441)
 
 ## [0.4.12] - 2026-12-25
