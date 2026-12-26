@@ -2029,6 +2029,29 @@ ul.tour-list {
 	font-size: 14px;
 	font-weight: 600;
 }
+/* The linked repositories, a line each under the open project. */
+.side-linked {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 96px;
+	padding: 0 11px;
+	overflow-y: auto;
+	color: var(--muted);
+	font-size: 12px;
+}
+.side-linked > :not(:first-child) {
+	flex: none;
+	overflow: hidden;
+	color: var(--text-2);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.side-linked a:hover {
+	color: var(--paper);
+	text-decoration: underline;
+}
 .side-foot {
 	display: flex;
 	flex-direction: column;
@@ -2081,6 +2104,7 @@ ul.tour-list {
 	}
 	.shell-collapsed .side-open-name,
 	.shell-collapsed .side-open svg,
+	.shell-collapsed .side-linked,
 	.shell-collapsed .side-chats,
 	.shell-collapsed .side-section {
 		display: none;

@@ -7,7 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. All projects shows what each one works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
+- Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. The side menu and All projects show what a project works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ### Changed

@@ -5,6 +5,7 @@ import {
 	api,
 	type Device,
 	desktop,
+	type LinkedRepo,
 	type Project,
 	type SetupCheck,
 	type Status,
@@ -100,6 +101,10 @@ export function App() {
 		setSetupIssues(openIssues(checks).length);
 		api.status().then(setStatus, () => {});
 	}, []);
+	const onProjectChanged = useCallback(
+		(p: Project) => setProjects((list) => list.map((x) => (x.id === p.id ? p : x))),
+		[],
+	);
 	const setGithub = (github: Status["github"]) => setStatus((s) => s && { ...s, github });
 
 	const open = "id" in route ? projects.find((p) => p.id === route.id) : undefined;
@@ -160,6 +165,7 @@ export function App() {
 						</div>
 
 						{open && <OpenProject project={open} />}
+						{open?.linked && <WorksWith linked={open.linked} />}
 						<nav className="side-nav" aria-label="Main">
 							{open ? (
 								<ProjectNav key={open.id} project={open} route={route} usage={usageLink} />
@@ -235,6 +241,7 @@ export function App() {
 								newBlock={route.newBlock}
 								block={route.block}
 								file={route.file}
+								onChanged={onProjectChanged}
 							/>
 						)}
 						{route.page === "draft" && (
@@ -310,6 +317,32 @@ function useFold(label: string): [boolean, () => void] {
 		setOpen(!open);
 	};
 	return [open, toggle];
+}
+
+/** The repositories linked to the open project (Project settings). One from GitHub opens there. */
+function WorksWith(props: { linked: LinkedRepo[] }) {
+	return (
+		<div className="side-linked">
+			<span>Works with</span>
+			{props.linked.map((l) =>
+				l.repo ? (
+					<a
+						key={l.path}
+						href={`https://github.com/${l.repo}`}
+						target="_blank"
+						rel="noreferrer"
+						title={l.note ?? `Open ${l.repo} on GitHub`}
+					>
+						{l.name}
+					</a>
+				) : (
+					<span key={l.path} title={l.note ?? l.path}>
+						{l.name}
+					</span>
+				),
+			)}
+		</div>
+	);
 }
 
 /** The open project, above its screens. It leads to All projects, the one place that names the others. */
