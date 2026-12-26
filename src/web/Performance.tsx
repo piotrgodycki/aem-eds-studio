@@ -9,39 +9,40 @@ import {
 } from "./api.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
+import { PerfVariant, variantAsked } from "./PerfVariants.js";
 import { href } from "./router.js";
 
 /** Google's thresholds: good up to the first number, poor above the second. */
-const LIMITS = { lcp: [2500, 4000], inp: [200, 500], cls: [0.1, 0.25] } as const;
-type Metric = keyof typeof LIMITS;
+export const LIMITS = { lcp: [2500, 4000], inp: [200, 500], cls: [0.1, 0.25] } as const;
+export type Metric = keyof typeof LIMITS;
 
-const SHOW: Record<Metric, (v: number | null) => string> = {
+export const SHOW: Record<Metric, (v: number | null) => string> = {
 	lcp: (v) => (v === null ? "–" : `${(v / 1000).toFixed(1)} s`),
 	inp: (v) => (v === null ? "–" : `${Math.round(v)} ms`),
 	cls: (v) => (v === null ? "–" : v.toFixed(2)),
 };
 
-const METRICS = ["lcp", "inp", "cls"] as const;
-const GOOD_UNDER: Record<Metric, string> = { lcp: "2.5 s", inp: "200 ms", cls: "0.1" };
-const FULL_NAME: Record<Metric, string> = {
+export const METRICS = ["lcp", "inp", "cls"] as const;
+export const GOOD_UNDER: Record<Metric, string> = { lcp: "2.5 s", inp: "200 ms", cls: "0.1" };
+export const FULL_NAME: Record<Metric, string> = {
 	lcp: "Largest Contentful Paint",
 	inp: "Interaction to Next Paint",
 	cls: "Cumulative Layout Shift",
 };
-const RATING_LABEL: Record<string, string> = {
+export const RATING_LABEL: Record<string, string> = {
 	good: "Good",
 	ni: "Needs work",
 	poor: "Poor",
 	muted: "No data",
 };
 
-function rating(m: Metric, v: number | null): string {
+export function rating(m: Metric, v: number | null): string {
 	if (v === null) return "muted";
 	return v <= LIMITS[m][0] ? "good" : v <= LIMITS[m][1] ? "ni" : "poor";
 }
 
 /** The site as a whole: its worst vital decides, as in Google's own assessment. */
-function verdict(rum: RumResult): { tone: string; title: string } {
+export function verdict(rum: RumResult): { tone: string; title: string } {
 	const named = (r: string) =>
 		METRICS.filter((m) => rating(m, rum[m].p75) === r)
 			.map((m) => m.toUpperCase())
@@ -53,7 +54,7 @@ function verdict(rum: RumResult): { tone: string; title: string } {
 	return { tone: "good", title: "Passes Core Web Vitals" };
 }
 
-const PHASES = [
+export const PHASES = [
 	["eager", "Eager", "Before the first paint. Decides LCP."],
 	["lazy", "Lazy", "Right after. The rest of the page."],
 	["delayed", "Delayed", "About 3 s after load. Martech, tag managers, chat."],
@@ -158,6 +159,17 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 			)}
 			{ready && busy && !rum && <p className="muted">Reading the RUM data…</p>}
 			{rumError && <p className="error small">{rumError}</p>}
+			{variantAsked() && ready && rum && inv ? (
+				<PerfVariant
+					v={variantAsked()}
+					rum={rum}
+					inv={inv}
+					project={props.project}
+					device={device}
+					link={onComputer}
+				/>
+			) : (
+				<>
 			{ready && rum && (
 				<div className={`perf-data${busy ? " perf-busy" : ""}`}>
 					<Verdict rum={rum} device={device} />
@@ -208,6 +220,8 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 				)}
 			</section>
 			{props.project.rumDomain && <GoLiveCheck projectId={id} domain={props.project.rumDomain} />}
+				</>
+			)}
 		</div>
 	);
 }
@@ -215,7 +229,7 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 type Step = NonNullable<Inventory["phases"]>["eager"][number];
 
 /** One function of a loading phase. With its place known, it opens there on the Code screen. */
-function PhaseStep(props: { projectId: string; step: Step; link: boolean }) {
+export function PhaseStep(props: { projectId: string; step: Step; link: boolean }) {
 	const { step } = props;
 	const body = (
 		<>
@@ -262,7 +276,7 @@ function Verdict(props: { rum: RumResult; device: string }) {
 }
 
 /** The pages with the worst vitals, each opening on the live site. */
-function Pages(props: { rum: RumResult; domain?: string }) {
+export function Pages(props: { rum: RumResult; domain?: string }) {
 	const most = Math.max(...props.rum.pages.map((p) => p.views), 1);
 	return (
 		<section className="perf-section">
@@ -310,7 +324,7 @@ function Pages(props: { rum: RumResult; domain?: string }) {
 	);
 }
 
-function compact(n: number): string {
+export function compact(n: number): string {
 	return n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n));
 }
 
@@ -452,7 +466,7 @@ export const MARK = { pass: "✓", fail: "✗", warn: "!" } as const;
 export const TONE = { pass: "good", fail: "poor", warn: "ni" } as const;
 
 /** The site's domain against Adobe's BYO CDN and go-live guides, run when asked. */
-function GoLiveCheck(props: { projectId: string; domain: string }) {
+export function GoLiveCheck(props: { projectId: string; domain: string }) {
 	const [checks, setChecks] = useState<CdnCheck[] | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
