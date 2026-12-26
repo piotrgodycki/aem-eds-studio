@@ -60,6 +60,9 @@ const file = (projectId: string) => path.join(studioHome(), "releases", `${proje
 /** The release under way in each project; one at a time, so two never merge at once. */
 const running = new Map<string, Release>();
 
+/** Whether a release is under way in any project: stopping the studio now would cut it off. */
+export const releaseUnderWay = () => running.size > 0;
+
 async function readKept(projectId: string): Promise<Release[]> {
 	if (!existsSync(file(projectId))) return [];
 	try {
