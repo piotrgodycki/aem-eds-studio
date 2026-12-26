@@ -18,7 +18,9 @@ interface FrameState {
 const PHONE_SCALE = 0.68;
 /** A block's height until its frame reports it, and the most a runaway one gets. */
 const FIRST_HEIGHT = 320;
-const MAX_HEIGHT = 4000;
+const MAX_HEIGHT = 20000;
+/** How high each device's screen is, for a block sized in vh. */
+const SCREEN_HEIGHT: Record<DeviceKind, number> = { desktop: 900, tablet: 1024, mobile: 844 };
 
 /** A block in every variant, or one of them, at a device's width. */
 export function BlockPreview(props: {
@@ -118,6 +120,7 @@ export function BlockPreview(props: {
 									src={v ? `${base}/${encodeURIComponent(v)}` : base}
 									title={`${block.name}${v && `, ${v}`}`}
 									width={width}
+									screenHeight={SCREEN_HEIGHT[kind]}
 									picking={picking}
 									onPicked={(el) =>
 										setElement({ ...el, variant: v, width, device: `${device.name} · ${width}px` })
@@ -200,6 +203,7 @@ function VariantFrame(props: {
 	title: string;
 	/** The device's width; the frame is scaled down when it has less room. */
 	width: number;
+	screenHeight: number;
 	/** Select mode: hovering outlines elements, a click picks one. */
 	picking: boolean;
 	onPicked: (element: Pick<PickedElement, "selector" | "text" | "style">) => void;
@@ -235,8 +239,15 @@ function VariantFrame(props: {
 		return () => window.removeEventListener("message", onMessage);
 	}, []);
 	// Told again whenever the frame reloads after an edit.
-	const { picking } = props;
+	const { picking, screenHeight } = props;
 	const [loaded, setLoaded] = useState(0);
+	useEffect(() => {
+		if (loaded)
+			frame.current?.contentWindow?.postMessage(
+				{ type: "eds-viewport", height: screenHeight },
+				"*",
+			);
+	}, [screenHeight, loaded]);
 	useEffect(() => {
 		if (loaded) frame.current?.contentWindow?.postMessage({ type: "eds-pick", on: picking }, "*");
 	}, [picking, loaded]);

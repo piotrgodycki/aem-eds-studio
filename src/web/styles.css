@@ -5311,20 +5311,26 @@ ul.tour-list {
 .block-unchecked p {
 	margin: 2px 0 0;
 }
-/* The blocks on the left, the picked one in its variants on the right (STUDIO-427). */
+/* The blocks on the left, the picked one in its variants on the right (STUDIO-427).
+   It is as tall as the block, and the window scrolls. The names stay in sight. */
 .block-browser {
 	display: grid;
 	grid-template-columns: 232px minmax(0, 1fr);
-	height: max(520px, calc(100vh - 260px));
+	min-height: 520px;
+	/* Under the project's sticky header. */
+	--block-top: 156px;
 	border: 1px solid var(--line);
 	border-radius: 12px;
-	overflow: hidden;
+	/* Not hidden, which would stop the names from sticking. */
+	overflow: clip;
 }
 .block-list {
+	position: sticky;
+	top: var(--block-top);
+	align-self: start;
 	display: flex;
 	flex-direction: column;
-	min-height: 0;
-	border-right: 1px solid var(--line);
+	max-height: max(460px, calc(100vh - var(--block-top) - 16px));
 }
 .block-list input {
 	width: auto;
@@ -5363,7 +5369,14 @@ ul.tour-list {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	min-height: 0;
+	border-left: 1px solid var(--line);
+}
+/* What Select picked stays in sight while a tall block scrolls. */
+.block-pane > .pick-box {
+	position: sticky;
+	bottom: 8px;
+	z-index: 1;
+	margin-bottom: 8px;
 }
 .block-head,
 .block-bar {
@@ -5373,6 +5386,9 @@ ul.tour-list {
 	gap: 8px 12px;
 	padding: 10px 16px;
 	border-bottom: 1px solid var(--line);
+}
+.block-head {
+	scroll-margin-top: var(--block-top);
 }
 .block-head h3 {
 	margin: 0;
@@ -5394,10 +5410,8 @@ ul.tour-list {
 }
 .block-stage {
 	flex: 1;
-	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	overflow-y: auto;
 	padding: 16px;
 	background: var(--surface);
 }
@@ -5462,12 +5476,16 @@ ul.tour-list {
 @media (max-width: 760px) {
 	.block-browser {
 		display: block;
-		height: auto;
+		min-height: 0;
 		border: 0;
 		border-radius: 0;
 	}
 	.block-list {
-		border-right: 0;
+		position: static;
+		max-height: none;
+	}
+	.block-pane {
+		border-left: 0;
 	}
 	.block-list input {
 		margin: 0 0 8px;

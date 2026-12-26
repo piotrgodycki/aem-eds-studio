@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ### Fixed
+- The preview on the Blocks screen is as tall as the block, in every variant and on every device, instead of cutting it off in a short window. The list of blocks and what Select picked stay in sight while you scroll (STUDIO-458)
+- A block whose scripts reach a commerce drop-in shows in the preview instead of "The block's script stopped". Needs aem-eds-kit 0.4.155 (STUDIO-458)
 - A role's tour keeps its note inside the window. A part below the fold is scrolled into view first, a long list gets the note over its foot instead of far under it, and the ring stops at the project's sticky header. The note also slides from one step to the next instead of jumping (STUDIO-450)
 - A running release counts as work. Quitting and Restart to update ask before they stop it halfway, and with the window closed the app stays until the release ends (STUDIO-461)
 - Releases holds back a pull request whose latest review asks for changes, also in a repository whose rules don't need a review (STUDIO-462)
