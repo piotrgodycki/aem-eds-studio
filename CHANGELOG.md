@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Changes on the Code screen has two lists, Staged changes and Changes, the same ones as in VS Code and git. Plus stages a file, minus unstages it, and the button on a list's heading does it for all. A file staged and then edited again is in both, each with its own diff. A commit takes what is staged, or all changes when nothing is (STUDIO-448)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ## [0.4.12] - 2026-12-25

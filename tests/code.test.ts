@@ -6,6 +6,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/app.js";
 import {
+	changeStaged,
 	codeSources,
 	codeState,
 	commitCode,
@@ -50,11 +51,12 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 	});
 	afterEach(() => rm(tmp, { recursive: true, force: true }));
 
-	it("lists the files and every change since the last commit, staged or not", async () => {
+	it("lists the files, what is staged and what isn't", async () => {
 		await put("blocks/cards/cards.js", "export default () => 1;\n");
 		await put("blocks/new/new.js", "");
 		await put("staged.css", "b {}\n");
 		git("add", "staged.css");
+		await put("staged.css", "c {}\n");
 		await rm(path.join(root, "old.css"));
 		const state = await codeState(root);
 		expect(state).toMatchObject({ branch: "main", onDefault: true });
@@ -69,8 +71,72 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 			{ path: "blocks/cards/cards.js", status: "changed" },
 			{ path: "blocks/new/new.js", status: "added" },
 			{ path: "old.css", status: "deleted" },
-			{ path: "staged.css", status: "added" },
+			{ path: "staged.css", status: "changed" },
 		]);
+		expect(state.staged).toEqual([{ path: "staged.css", status: "added" }]);
+		expect(await readCode(root, "staged.css")).toMatchObject({
+			head: null,
+			staged: "b {}\n",
+			text: "c {}\n",
+		});
+	});
+
+	it("stages, unstages and discards files", async () => {
+		await put("old.css", "staged {}\n");
+		await put("new.css", "");
+		await rm(path.join(root, "styles/styles.css"));
+		const act = (action: string, ...paths: string[]) => changeStaged(root, { action, paths });
+		await act("stage", "old.css", "styles/styles.css");
+		expect((await codeState(root)).staged).toEqual([
+			{ path: "old.css", status: "changed" },
+			{ path: "styles/styles.css", status: "deleted" },
+		]);
+		await act("unstage", "styles/styles.css");
+		await put("old.css", "later {}\n");
+		await act("discard", "old.css", "styles/styles.css", "new.css");
+		// Back to what is staged, not to the last commit.
+		expect(await onDisk("old.css")).toBe("staged {}\n");
+		expect(await onDisk("styles/styles.css")).toContain("--link-color");
+		expect(existsSync(path.join(root, "new.css"))).toBe(false);
+		expect(await codeState(root)).toMatchObject({
+			staged: [{ path: "old.css", status: "changed" }],
+			changes: [],
+		});
+		for (const file of [".env", "../site/old.css", "old.css"])
+			await expect(act("discard", file)).rejects.toThrow("no such changes");
+		expect(existsSync(path.join(root, ".env"))).toBe(true);
+	});
+
+	it("unstages before the first commit", async () => {
+		await rm(path.join(root, ".git"), { recursive: true, force: true });
+		git("init", "-q", "-b", "main");
+		git("add", "old.css");
+		await changeStaged(root, { action: "unstage", paths: ["old.css"] });
+		expect((await codeState(root)).staged).toEqual([]);
+		expect(existsSync(path.join(root, "old.css"))).toBe(true);
+	});
+
+	it("doesn't commit a merge's conflicts, nor files staged outside the project", async () => {
+		git("switch", "-q", "-c", "feature/STUDIO-3");
+		await put("old.css", "ours {}\n");
+		git("commit", "-q", "-a", "-m", "ours");
+		git("switch", "-q", "-c", "other", "main");
+		await put("old.css", "theirs {}\n");
+		git("commit", "-q", "-a", "-m", "theirs");
+		expect(() => execFileSync("git", ["merge", "feature/STUDIO-3"], { cwd: root })).toThrow();
+		expect(await codeState(root)).toMatchObject({
+			staged: [],
+			changes: [{ path: "old.css", status: "changed" }],
+		});
+		expect(await readCode(root, "old.css")).toMatchObject({ staged: "theirs {}\n" });
+		await expect(commitCode(root, { message: "x", take: "all" })).rejects.toThrow("conflicts");
+
+		git("merge", "--abort");
+		await put("old.css", "outside {}\n");
+		git("add", "old.css");
+		await expect(
+			commitCode(path.join(root, "blocks"), { message: "x", take: "all" }),
+		).rejects.toThrow("outside this project");
 	});
 
 	it("saves into the project's folder, and never over newer text", async () => {
@@ -82,6 +148,7 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 			path: file,
 			text: "mine\n",
 			head: "export default () => {};\n",
+			staged: "export default () => {};\n",
 			version: saved.version,
 		});
 		await put(file, "from another editor\n");
@@ -134,26 +201,31 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		]);
 	});
 
-	it("commits only the picked files, on a branch of their own, and pushes it", async () => {
+	it("commits only what is staged, on a branch of their own, and pushes it", async () => {
 		await put("blocks/cards/cards.js", "picked\n");
 		await put("styles/styles.css", "left out\n");
-		git("add", "styles/styles.css");
-		const paths = ["blocks/cards/cards.js"];
-		await expect(commitCode(root, { message: "Cards", paths })).rejects.toThrow(
-			"branch of its own",
-		);
+		await changeStaged(root, { action: "stage", paths: ["blocks/cards/cards.js"] });
+		await put("blocks/cards/cards.js", "edited after staging\n");
+		const take = "staged";
+		await expect(commitCode(root, { message: "Cards", take })).rejects.toThrow("branch of its own");
 		const branch = await commitCode(root, {
 			message: "-- Cards\n\nWhy.",
-			paths,
+			take,
 			branch: "feature/STUDIO-1",
 		});
 		expect(branch).toBe("feature/STUDIO-1");
 		expect(git("log", "-1", "--format=%B").trim()).toBe("-- Cards\n\nWhy.");
 		expect(git("show", "--name-only", "--format=", "HEAD")).toBe("blocks/cards/cards.js");
+		expect(git("show", "HEAD:blocks/cards/cards.js")).toBe("picked");
+		await expect(commitCode(root, { message: "Again", take })).rejects.toThrow("Nothing is staged");
 		expect(await codeState(root)).toMatchObject({
 			branch: "feature/STUDIO-1",
 			onDefault: false,
-			changes: [{ path: "styles/styles.css", status: "changed" }],
+			staged: [],
+			changes: [
+				{ path: "blocks/cards/cards.js", status: "changed" },
+				{ path: "styles/styles.css", status: "changed" },
+			],
 		});
 		await pushCode(root, branch);
 		expect(git("ls-remote", "--heads", origin)).toContain("refs/heads/feature/STUDIO-1");
@@ -164,14 +236,14 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		await chmod(path.join(root, ".git/hooks/pre-commit"), 0o755);
 		await put("old.css", "b {}\n");
 		await expect(
-			commitCode(root, { message: "Old", paths: ["old.css"], branch: "bug/STUDIO-2" }),
+			commitCode(root, { message: "Old", take: "all", branch: "bug/STUDIO-2" }),
 		).rejects.toThrow("missing semicolon");
 	});
 
 	it("commits on main in a project that has no origin", async () => {
 		git("remote", "remove", "origin");
 		await put("old.css", "b {}\n");
-		expect(await commitCode(root, { message: "Old", paths: ["old.css"] })).toBe("main");
+		expect(await commitCode(root, { message: "Old", take: "all" })).toBe("main");
 	});
 
 	it("isn't there for a paired device", async () => {

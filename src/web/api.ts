@@ -641,6 +641,9 @@ export interface CodeChange {
 	status: "added" | "changed" | "deleted";
 }
 
+/** Discard puts a file back to its staged text, and deletes one git doesn't know yet. */
+export type StageAction = "stage" | "unstage" | "discard";
+
 /** The project's folder as git sees it (code.ts on the server). */
 export interface CodeState {
 	/** Null when no branch is checked out. */
@@ -648,6 +651,9 @@ export interface CodeState {
 	/** Pull requests go into this branch, so a commit needs one of its own. */
 	onDefault: boolean;
 	files: string[];
+	/** What the next commit takes. */
+	staged: CodeChange[];
+	/** What isn't staged; a file can be in both. */
 	changes: CodeChange[];
 	/** The project is on GitHub, so a pull request can be opened. */
 	pulls: boolean;
@@ -659,6 +665,8 @@ export interface CodeFile {
 	text: string | null;
 	/** In the last commit; null when it isn't there. */
 	head: string | null;
+	/** In git's index: what a commit would take. */
+	staged: string | null;
 	version: string | null;
 	unreadable?: true;
 }
@@ -721,9 +729,17 @@ export const api = {
 	/** A null text deletes the file; `version` is the one it was read as, null for a new file. */
 	saveCode: (id: string, path: string, text: string | null, version: string | null) =>
 		call<{ version: string | null }>("PUT", `${p(id)}/code/file`, { path, text, version }),
+	changeStaged: (id: string, action: StageAction, paths: string[]) =>
+		call<{ ok: true }>("POST", `${p(id)}/code/changes`, { action, paths }),
 	commitCode: (
 		id: string,
-		b: { message: string; paths: string[]; pull: boolean; branch?: string; ticket?: Ticket },
+		b: {
+			message: string;
+			take: "staged" | "all" | "nothing";
+			pull: boolean;
+			branch?: string;
+			ticket?: Ticket;
+		},
 	) => call<{ branch: string; pull?: OpenedPull }>("POST", `${p(id)}/code/commit`, b),
 	history: (id: string) => call<Commit[]>("GET", `${p(id)}/history`),
 	/** Developer or contributor in the project's GitHub repository; null for a local folder. */

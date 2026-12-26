@@ -40,6 +40,7 @@ export function folderTree(paths: string[]): Folder {
 /** The project's files, with what isn't committed marked; a search lists the matching paths. */
 export function CodeTree(props: {
 	files: string[];
+	/** Staged ones first: a file changed again since shows that. */
 	changes: CodeChange[];
 	active?: string;
 	onOpen: (path: string) => void;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type CodeState, type Project } from "./api.js";
-import { CodeChanges } from "./CodeChanges.js";
+import { api, type CodeChange, type CodeState, type Project } from "./api.js";
+import { CodeChanges, type Side } from "./CodeChanges.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
 import { FileIcon } from "./FileIcon.js";
@@ -19,6 +19,8 @@ export function Code(props: { project: Project; file?: string }) {
 	const [files, { tabs, active, saves }] = useCodeFiles(project.id);
 	const [code, setCode] = useState<CodeState | null>(null);
 	const [view, setView] = useState<"edit" | "changes">("edit");
+	/** Which of its two diffs a file shows, when it is both staged and changed since. */
+	const [side, setSide] = useState<Side>("changes");
 	const [error, setError] = useState("");
 	/** Where a followed definition is, for the editor to show once its file is open. */
 	const [goTo, setGoTo] = useState<IRange>();
@@ -84,12 +86,16 @@ export function Code(props: { project: Project; file?: string }) {
 	}, [project.id, open]);
 
 	if (!code) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
+	const uncommitted = [...code.staged, ...code.changes];
 	const showChanges = () => {
 		setView("changes");
 		// The diff starts on a file that has one.
-		if (!code.changes.some((c) => c.path === activePath) && code.changes[0])
-			open(code.changes[0].path);
+		if (!uncommitted.some((c) => c.path === activePath) && uncommitted[0])
+			open(uncommitted[0].path);
 	};
+	const has = (list: CodeChange[]) => list.some((c) => c.path === activePath);
+	// After staging, the open file's diff is on the other side.
+	const shown: Side = has(code[side]) ? side : has(code.staged) ? "staged" : "changes";
 	return (
 		<section className="code-screen">
 			<div className="code-bar">
@@ -117,8 +123,7 @@ export function Code(props: { project: Project; file?: string }) {
 						className={view === "changes" ? "on" : ""}
 						onClick={showChanges}
 					>
-						Changes{" "}
-						{code.changes.length > 0 && <span className="count">{code.changes.length}</span>}
+						Changes {uncommitted.length > 0 && <span className="count">{uncommitted.length}</span>}
 					</button>
 				</fieldset>
 			</div>
@@ -126,14 +131,18 @@ export function Code(props: { project: Project; file?: string }) {
 			<div className="code-body">
 				<div className="code-side">
 					{view === "edit" ? (
-						<CodeTree files={code.files} changes={code.changes} active={activePath} onOpen={open} />
+						<CodeTree files={code.files} changes={uncommitted} active={activePath} onOpen={open} />
 					) : (
 						<CodeChanges
 							project={project}
 							code={code}
 							active={activePath}
-							onOpen={open}
-							onRevert={(path) => files.revert(path)}
+							side={shown}
+							onOpen={(path, from) => {
+								setSide(from);
+								open(path);
+							}}
+							onChange={(action, paths) => files.changeStaged(action, paths)}
 							saveAll={() => files.saveAll()}
 							onCommitted={() => {
 								void read();
@@ -192,7 +201,7 @@ export function Code(props: { project: Project; file?: string }) {
 						(view === "edit" ? (
 							<Editor file={active} goTo={goTo} onSave={() => void files.save(active.path)} />
 						) : (
-							<Diff key={active.path} file={active} />
+							<Diff key={active.path} file={active} side={shown} />
 						))}
 					{active && (
 						<div className="code-foot muted small">
@@ -314,26 +323,35 @@ function Editor(props: { file: OpenFile; goTo?: IRange; onSave: () => void }) {
 	);
 }
 
-/** The last commit on the left, the file as it is now on the right, where it can be edited too. */
-function Diff(props: { file: OpenFile }) {
-	const { model, head } = props.file;
-	const deleted = props.file.version === null;
+/**
+ * A staged file next to the last commit, or the file as it is now next to what is
+ * staged (the last commit when nothing is), where it can be edited too.
+ */
+function Diff(props: { file: OpenFile; side: Side }) {
+	const { model, head, staged } = props.file;
+	const isStaged = props.side === "staged";
+	const readOnly = isStaged || props.file.version === null;
+	const before = isStaged ? head : staged;
+	// Only the staged side needs a copy: the other one shows the open file itself.
+	const after = isStaged ? (staged ?? "") : null;
 	const box = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!box.current || !model) return;
-		const before = editor.createModel(head ?? "", model.getLanguageId());
+		const original = editor.createModel(before ?? "", model.getLanguageId());
+		const copy = after === null ? null : editor.createModel(after, model.getLanguageId());
 		const view = editor.createDiffEditor(box.current, {
 			...EDITOR_OPTIONS,
 			theme: "studio",
-			readOnly: deleted,
+			readOnly,
 			renderOverviewRuler: false,
 			wordWrap: "on",
 		});
-		view.setModel({ original: before, modified: model });
+		view.setModel({ original, modified: copy ?? model });
 		return () => {
 			view.dispose();
-			before.dispose();
+			original.dispose();
+			copy?.dispose();
 		};
-	}, [model, head, deleted]);
+	}, [model, before, after, readOnly]);
 	return <div className="code-editor" ref={box} />;
 }

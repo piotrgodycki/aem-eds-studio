@@ -21,6 +21,7 @@ import {
 	sendMessage,
 } from "./chat.js";
 import {
+	changeStaged,
 	codeSources,
 	codeState,
 	commitCode,
@@ -872,7 +873,12 @@ export function createApp(
 	app.put("/api/projects/:id/code/file", async (c) =>
 		c.json(await writeCode((await project(c.req.param("id"))).path, await body(c))),
 	);
-	/** Commit the picked files; with `pull`, push the branch and open its pull request too. */
+	/** Stage, unstage or discard files. */
+	app.post("/api/projects/:id/code/changes", async (c) => {
+		await changeStaged((await project(c.req.param("id"))).path, await body(c));
+		return c.json({ ok: true });
+	});
+	/** Commit what is staged, or all changes; with `pull`, push the branch and open its pull request too. */
 	app.post("/api/projects/:id/code/commit", async (c) => {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
