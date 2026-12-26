@@ -136,6 +136,8 @@ export function ProjectView(props: {
 	block?: string;
 	/** The file to open on the Code screen. */
 	file?: string;
+	/** Its settings were saved: the side menu shows some of them. */
+	onChanged: (p: Project) => void;
 }) {
 	const onComputer = useOnComputer();
 	const role = useRole(props.id);
@@ -234,7 +236,10 @@ export function ProjectView(props: {
 				{settingsOpen && (
 					<ProjectSettings
 						project={project}
-						onSaved={setProject}
+						onSaved={(p) => {
+							setProject(p);
+							props.onChanged(p);
+						}}
 						onClose={() => setSettingsOpen(false)}
 					/>
 				)}

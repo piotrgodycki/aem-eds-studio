@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
 import { cloneRepo } from "./github.js";
+import type { LinkedRepo } from "./linked.js";
 import { projectsFile, workspacesDir } from "./paths.js";
 import type { Tracker } from "./tracker.js";
 import {
@@ -30,6 +31,8 @@ export interface Project {
 	rumDomain?: string;
 	/** The team's tracker when it isn't GitHub Issues: QA reports open Bugs there. */
 	tracker?: Tracker;
+	/** Other repositories the project works with, for the chat's agent to read. */
+	linked?: LinkedRepo[];
 	addedAt: string;
 }
 
@@ -115,7 +118,9 @@ export async function addGithubProject(fullName: string): Promise<Project> {
 
 export async function updateProject(
 	id: string,
-	patch: Partial<Pick<Project, "model" | "ticketKey" | "content" | "rumDomain" | "tracker">>,
+	patch: Partial<
+		Pick<Project, "model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked">
+	>,
 ): Promise<Project> {
 	const list = await readProjects();
 	const p = list.find((x) => x.id === id);
@@ -132,6 +137,10 @@ export async function updateProject(
 	if ("tracker" in patch) {
 		if (patch.tracker) p.tracker = patch.tracker;
 		else delete p.tracker;
+	}
+	if ("linked" in patch) {
+		if (patch.linked?.length) p.linked = patch.linked;
+		else delete p.linked;
 	}
 	if ("content" in patch) {
 		if (patch.content) p.content = patch.content;

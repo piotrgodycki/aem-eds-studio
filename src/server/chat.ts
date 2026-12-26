@@ -6,7 +6,9 @@ import { openChangeContext } from "./changes.js";
 import { aemSite } from "./content-link.js";
 import { issueForChat, pullForChat } from "./github.js";
 import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
+import { refreshLinked } from "./linked.js";
 import { studioHome } from "./paths.js";
+import { getProject } from "./projects.js";
 import { InputError, type WorkRole } from "./validate.js";
 
 /**
@@ -481,6 +483,8 @@ async function startTurn(
 		}).finally(() => starting.delete(threadId));
 	let job: Job;
 	try {
+		const linked = (await getProject(projectId))?.linked ?? [];
+		await refreshLinked(linked);
 		await mkdir(path.dirname(input), { recursive: true });
 		await writeFile(
 			input,
@@ -490,6 +494,9 @@ async function startTurn(
 				attachments: [...turn.attachments, ...openChange],
 				actions: (await aemSite(cwd, undefined)) ? ["change", "content"] : ["change"],
 				...(turn.pending ? { pending: turn.pending } : {}),
+				...(linked.length
+					? { linked: linked.map(({ name, path, note }) => ({ name, path, note })) }
+					: {}),
 			}),
 		);
 		job = await startJob({

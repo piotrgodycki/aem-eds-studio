@@ -3,6 +3,7 @@ import { api, type Project } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentRows, useContent } from "./ContentLink.js";
 import { Icon } from "./Icon.js";
+import { LinkedRepos } from "./LinkedRepos.js";
 import { ModelPicker } from "./ModelPicker.js";
 import { ProjectTokenSetting } from "./ProjectToken.js";
 import {
@@ -19,7 +20,7 @@ import { href } from "./router.js";
 import { Group, PaneHead, Row, type SettingsSection, SettingsShell } from "./SettingsShell.js";
 import { TrackerRows } from "./Tracker.js";
 
-type Pane = "general" | "content" | "repository" | "share" | "remove";
+type Pane = "general" | "content" | "repository" | "linked" | "share" | "remove";
 
 /**
  * The project's settings: its default agent, tickets, content and tokens,
@@ -136,6 +137,7 @@ export function ProjectSettings(props: {
 		...(project.source.type === "github"
 			? [{ id: "repository" as const, label: "Repository", icon: "github" as const }]
 			: []),
+		{ id: "linked", label: "Linked repositories", icon: "branch" },
 		{ id: "share", label: "Share", icon: "download", divided: true },
 		{ id: "remove", label: "Remove", icon: "trash", danger: true },
 	];
@@ -248,6 +250,15 @@ export function ProjectSettings(props: {
 					<Group>
 						<RepoCheckSetting project={project} />
 					</Group>
+				</>
+			)}
+			{pane === "linked" && (
+				<>
+					<PaneHead
+						title="Linked repositories"
+						lead="Repositories this project works with. The chat's agent can read them, and changes only this project."
+					/>
+					<LinkedRepos project={project} onSaved={onSaved} />
 				</>
 			)}
 			{pane === "share" && (

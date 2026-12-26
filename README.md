@@ -30,6 +30,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Blocks from Figma, a web page, a screenshot or plain words
 - Review on desktop, tablet and phone (or all three), click an element to say what to change
 - QA with Select: an element's size, font, colours, margin and padding as in DevTools, a screenshot with them drawn on, and Report, which opens a GitHub issue with both, or a Bug in Jira or Azure DevOps with the screenshot attached. What to test adds scenarios and edge cases to it, your own or suggested by the agent
+- Linked repositories (Project settings): connect a shared block library or the service the site calls, from GitHub or a folder, and the chat's agent reads them too and says which repository needs a change. It changes only the open project
 - Jira or Azure DevOps as the project's tracker (Project settings): QA reports go there, and a draft on feature/STUDIO-12 links to STUDIO-12. The token is kept in the system keychain
 - One working copy per draft: each message in the review is a change applied at once, Undo takes it back, and nothing reaches GitHub before the pull request
 - Pull requests with a short summary, Before / After test URLs and screenshots; reviewers and assignee
@@ -59,7 +60,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - From your phone: pair with a QR code (Wi-Fi or Tailscale), and the project is its chat, see [docs/remote.md](docs/remote.md)
 - Logs in Settings → Logs
 - A new version of the studio is announced by a note at the bottom of the side menu. Restart now updates the app and asks first when an agent is working. Closing the note leaves a small button for later
-- Settings and Project settings each open with a menu on the left and one pane at a time. Settings: General (You work as, the preview port, the agents palette, updates), Connections (GitHub, the Adobe sign-in for AEM, the Figma token), Network access, Setup, Logs and About. Project settings: General (the default agent, the ticket key and tracker), Content (where pages are edited, the DA and AEM tokens), Repository (Who can merge), Share and Remove. Project settings keeps your edits until Save changes, which says how many wait
+- Settings and Project settings each open with a menu on the left and one pane at a time. Settings: General (You work as, the preview port, the agents palette, updates), Connections (GitHub, the Adobe sign-in for AEM, the Figma token), Network access, Setup, Logs and About. Project settings: General (the default agent, the ticket key and tracker), Content (where pages are edited, the DA and AEM tokens), Repository (Who can merge), Linked repositories, Share and Remove. Project settings keeps your edits until Save changes, which says how many wait
 - Safe by default: agents stay in the project, tokens in the system keychain
 
 <p>
