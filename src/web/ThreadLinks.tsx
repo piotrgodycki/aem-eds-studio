@@ -6,7 +6,7 @@ import { href } from "./router.js";
 
 /** Sent by the chat when a thread is added or deleted, so the side menu lists it again. */
 export const THREADS_CHANGED = "studio:threads-changed";
-const SHOWN = 8;
+const SHOWN = 3;
 
 /** A thread dragged from here into a message, so its conversation goes along. */
 export const THREAD_DRAG_TYPE = "application/x-studio-thread";
@@ -81,62 +81,66 @@ export function ThreadLinks(props: { projectId: string; current?: string }) {
 
 	if (!threads.length) return null;
 	const unseen = unseenAnswers(props.projectId, threads);
-	const shown = all ? threads : threads.slice(0, SHOWN);
+	// The open thread is always listed, so the menu says where you are.
+	const shown = all ? threads : threads.filter((t, i) => i < SHOWN || t.id === props.current);
 	return (
-		<ul className="side-threads" aria-label="Threads">
-			{shown.map((t) => (
-				<li key={t.id} className={t.id === props.current ? "on" : ""}>
-					<a
-						href={href.thread(props.projectId, t.id)}
-						aria-current={t.id === props.current ? "page" : undefined}
-						title={t.title}
-						draggable
-						onDragStart={(e) =>
-							e.dataTransfer.setData(
-								THREAD_DRAG_TYPE,
-								JSON.stringify({ id: t.id, title: t.title } satisfies DraggedThread),
-							)
-						}
-					>
-						<span className="side-thread-title">{t.title}</span>
-						{t.working ? (
-							<span className="spinner spinner-sm" role="img" aria-label="Working" />
-						) : (
-							unseen.has(t.id) &&
-							t.id !== props.current && (
-								<span className="new-answer" role="img" aria-label="New answer" />
-							)
-						)}
-					</a>
-					<button
-						type="button"
-						className="icon-btn"
-						aria-label={`Delete the thread “${t.title}”`}
-						title="Delete thread"
-						onClick={async () => {
-							const ok = await confirmAction({
-								title: "Delete this thread?",
-								item: t.title,
-								detail: "Its messages and attached files go. Nothing in the project changes.",
-								action: "Delete thread",
-							});
-							if (!ok) return;
-							await api.deleteChat(props.projectId, t.id);
-							if (t.id === props.current) location.hash = href.project(props.projectId);
-							void load();
-						}}
-					>
-						<Icon name="trash" size={13} />
-					</button>
-				</li>
-			))}
-			{threads.length > SHOWN && (
-				<li>
-					<button type="button" className="side-more" onClick={() => setAll((a) => !a)}>
-						{all ? "Show fewer" : `Show all ${threads.length}`}
-					</button>
-				</li>
-			)}
-		</ul>
+		<section className="side-chats">
+			<div className="side-label">Recent chats</div>
+			<ul className="side-threads" aria-label="Threads">
+				{shown.map((t) => (
+					<li key={t.id} className={t.id === props.current ? "on" : ""}>
+						<a
+							href={href.thread(props.projectId, t.id)}
+							aria-current={t.id === props.current ? "page" : undefined}
+							title={t.title}
+							draggable
+							onDragStart={(e) =>
+								e.dataTransfer.setData(
+									THREAD_DRAG_TYPE,
+									JSON.stringify({ id: t.id, title: t.title } satisfies DraggedThread),
+								)
+							}
+						>
+							<span className="side-thread-title">{t.title}</span>
+							{t.working ? (
+								<span className="spinner spinner-sm" role="img" aria-label="Working" />
+							) : (
+								unseen.has(t.id) &&
+								t.id !== props.current && (
+									<span className="new-answer" role="img" aria-label="New answer" />
+								)
+							)}
+						</a>
+						<button
+							type="button"
+							className="icon-btn"
+							aria-label={`Delete the thread “${t.title}”`}
+							title="Delete thread"
+							onClick={async () => {
+								const ok = await confirmAction({
+									title: "Delete this thread?",
+									item: t.title,
+									detail: "Its messages and attached files go. Nothing in the project changes.",
+									action: "Delete thread",
+								});
+								if (!ok) return;
+								await api.deleteChat(props.projectId, t.id);
+								if (t.id === props.current) location.hash = href.project(props.projectId);
+								void load();
+							}}
+						>
+							<Icon name="trash" size={13} />
+						</button>
+					</li>
+				))}
+				{threads.length > SHOWN && (
+					<li>
+						<button type="button" className="side-more" onClick={() => setAll((a) => !a)}>
+							{all ? "Show fewer" : `Show all ${threads.length}`}
+						</button>
+					</li>
+				)}
+			</ul>
+		</section>
 	);
 }
