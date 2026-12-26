@@ -127,9 +127,6 @@ export function JobLog(props: {
 	// A log starts folded to its newest line; a failed run opens, so its reason shows.
 	const [open, setOpen] = useState(!!props.keepOpen);
 	const box = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		if (status === "failed") setOpen(true);
-	}, [status]);
 
 	useEffect(() => {
 		const el = box.current;
@@ -142,6 +139,10 @@ export function JobLog(props: {
 			: "Starting eds…";
 	const signedOut =
 		status === "failed" ? signedOutAgent(lines.map((l) => l.text).join("\n")) : null;
+	// The sign-in card says why it failed and fixes it, so only another failure opens the log.
+	useEffect(() => {
+		if (status === "failed" && !signedOut) setOpen(true);
+	}, [status, signedOut]);
 	const summary = [
 		status === "running"
 			? lines.length || !job.waitingFor
@@ -190,6 +191,7 @@ export function JobLog(props: {
 					</button>
 				)}
 			</div>
+			{signedOut && <AgentSignIn agent={signedOut} />}
 			{!open && (
 				<button type="button" className="job-latest" onClick={() => setOpen(true)}>
 					{lines.at(-1)?.text ?? noLines}
@@ -204,7 +206,6 @@ export function JobLog(props: {
 					</div>
 				))}
 			</div>
-			{signedOut && <AgentSignIn agent={signedOut} />}
 		</div>
 	);
 }

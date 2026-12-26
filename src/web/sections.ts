@@ -75,7 +75,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Templates",
 				icon: "copy",
 				link: href.templates,
-				lead: "Page layouts made of the site's blocks.",
+				lead: "Page layouts made of the site's blocks. For now a preview of the layout: the studio doesn't create pages from them yet.",
 			},
 			{
 				tab: "performance",

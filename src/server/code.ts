@@ -130,6 +130,13 @@ async function diffNames(root: string, ...between: string[]): Promise<CodeChange
 	return [...byPath.values()];
 }
 
+/**
+ * The studio's and the CLI's own working files (drafts, design copies, prompts,
+ * templates). A project that doesn't ignore tmp/ would list them as new files,
+ * and a commit of everything would take them.
+ */
+const isWorkFile = (file: string) => file.startsWith("tmp/eds-cli/");
+
 const byName = (a: CodeChange, b: CodeChange) => a.path.localeCompare(b.path);
 
 /** The project's files, its branch and what isn't committed yet. */
@@ -139,7 +146,9 @@ export async function codeState(root: string): Promise<CodeState> {
 	});
 	const [tracked, untracked, branch, staged, unstaged] = await Promise.all([
 		readGit(root, ["ls-files", "-z"]).then(lines),
-		readGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]).then(lines),
+		readGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]).then((out) =>
+			lines(out).filter((file) => !isWorkFile(file)),
+		),
 		currentBranch(root),
 		// Without the files a merge left in conflict: they can't be committed until they are staged.
 		headTree(root).then((head) => diffNames(root, "--cached", "--diff-filter=u", head)),
@@ -342,7 +351,11 @@ export async function commitCode(root: string, o: CommitRequest): Promise<string
 	if (o.take === "all" && (await readGit(root, ["ls-files", "--unmerged"])))
 		throw new InputError("A merge left conflicts. Resolve them, then stage those files.");
 	if (branch !== state.branch) await git(root, ["switch", "--create", branch]);
-	if (o.take === "all") await git(root, ["add", "--all", "--", "."]);
+	// The listed changes, by name: they already leave the studio's working files out.
+	if (o.take === "all" && state.changes.length)
+		await git(root, ["add", "--all", "--pathspec-from-file=-", "--pathspec-file-nul"], {
+			input: state.changes.map((c) => c.path).join("\0"),
+		});
 	if (o.take !== "nothing")
 		await git(root, ["commit", "--file=-"], { input: o.message, timeout: 5 * 60_000 });
 	return branch;

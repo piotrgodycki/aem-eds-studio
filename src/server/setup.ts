@@ -136,7 +136,7 @@ async function figmaCheck(): Promise<SetupCheck> {
 		ok,
 		detail: ok
 			? "Figma designs are read through REST."
-			: "Without it, Figma is read through MCP or from an export. Add one in Settings.",
+			: "Without it, Figma is read through MCP or from an export. Add one in Connections.",
 		fix: ok
 			? undefined
 			: {

@@ -9,7 +9,11 @@ const AGENTS: Record<string, { name: string; account: string }> = {
 
 /** Which agent a failed job's log says isn't signed in, if any. */
 export function signedOutAgent(log: string): string | null {
-	if (!/not logged in|please run \/login|codex login|not authenticated|unauthori[sz]ed/i.test(log))
+	if (
+		!/not logged in|please run \/login|codex login|not authenticated|unauthori[sz]ed|authentication error|(isn't|not) signed in/i.test(
+			log,
+		)
+	)
 		return null;
 	if (/codex/i.test(log)) return "codex";
 	return "claude";
