@@ -6234,7 +6234,8 @@ ul.tour-list {
 	margin-left: auto;
 }
 .code-tab .icon-btn,
-.code-change .icon-btn {
+.code-change .icon-btn,
+.code-list-head .icon-btn {
 	border: 0;
 	background: none;
 }
@@ -6366,15 +6367,24 @@ ul.tour-list {
 	align-items: center;
 	border-radius: 6px;
 }
-.code-change > input {
-	flex: none;
-	width: auto;
-	margin-left: 8px;
-	accent-color: var(--accent);
-}
 .code-change > .code-row {
 	flex: 1;
 	background: none;
+}
+.code-list-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0 4px 10px;
+	font-size: 12px;
+}
+.code-list-head .icon-btn {
+	margin-left: auto;
+}
+.code-list-head h3 {
+	margin: 0;
+	color: var(--muted);
+	font: 600 12px var(--sans);
 }
 .code-commit {
 	display: flex;

@@ -5,6 +5,7 @@ import {
 	type CodeState,
 	type OpenedPull,
 	type Project,
+	type StageAction,
 	type Ticket,
 } from "./api.js";
 import { CHANGE_LETTER } from "./CodeTree.js";
@@ -13,19 +14,23 @@ import { FileIcon } from "./FileIcon.js";
 import { Icon } from "./Icon.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 
-/** What isn't committed yet: pick the files, say what they do, commit, and open a pull request. */
+/** The two lists of what isn't committed yet. */
+export type Side = "staged" | "changes";
+
+/** What isn't committed yet: stage files, say what they do, commit, and open a pull request. */
 export function CodeChanges(props: {
 	project: Project;
 	code: CodeState;
 	active?: string;
-	onOpen: (path: string) => void;
-	onRevert: (path: string) => Promise<void>;
+	/** The list the active file is shown from. */
+	side: Side;
+	onOpen: (path: string, side: Side) => void;
+	onChange: (action: StageAction, paths: string[]) => Promise<void>;
 	/** Write the last edits to disk before git reads it; false when some couldn't be. */
 	saveAll: () => Promise<boolean>;
 	onCommitted: () => void;
 }) {
 	const { project, code } = props;
-	const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
 	const [message, setMessage] = useState("");
 	const [branch, setBranch] = useState("");
 	const [ticket, setTicket] = useState<Ticket>({ type: "feature", number: "" });
@@ -33,19 +38,17 @@ export function CodeChanges(props: {
 	const [error, setError] = useState("");
 	const [done, setDone] = useState<{ branch: string; pull?: OpenedPull } | null>(null);
 
-	const picked = code.changes.map((c) => c.path).filter((path) => !left.has(path));
+	// As in VS Code: with nothing staged, a commit takes all changes.
+	const take = code.staged.length ? "staged" : code.changes.length ? "all" : "nothing";
+	const what = take === "all" ? "Commit all" : "Commit";
 	const needsBranch = code.onDefault || !code.branch;
 	const tickets = needsBranch && usesTickets(project);
 	const named = !needsBranch || (tickets ? !!ticket.number : !!branch.trim());
-	// With no file picked a branch of its own can still be pushed, e.g. after a push that failed.
-	const canPull = code.pulls && (picked.length > 0 || !needsBranch);
+	// A branch of its own can be pushed with nothing new, e.g. after a push that failed.
+	const canPull = code.pulls && (take !== "nothing" || !needsBranch);
+	const ready = !busy && !!message.trim() && named;
 
-	const pick = (path: string) => {
-		const next = new Set(left);
-		if (!next.delete(path)) next.add(path);
-		setLeft(next);
-	};
-	const commit = async (pull: boolean) => {
+	const commit = async (pull: boolean, taking: typeof take = take) => {
 		setBusy(pull ? "pull" : "commit");
 		setError("");
 		setDone(null);
@@ -55,7 +58,7 @@ export function CodeChanges(props: {
 			setDone(
 				await api.commitCode(project.id, {
 					message,
-					paths: picked,
+					take: taking,
 					pull,
 					...(tickets ? { ticket } : needsBranch ? { branch: branch.trim() } : {}),
 				}),
@@ -70,62 +73,102 @@ export function CodeChanges(props: {
 			props.onCommitted();
 		}
 	};
-	const revert = async (change: CodeChange) => {
-		const isNew = change.status === "added";
+	const change = (action: StageAction, paths: string[]) => {
+		setError("");
+		props.onChange(action, paths).catch((e: Error) => setError(e.message));
+	};
+	const discard = async (c: CodeChange) => {
+		const isNew = c.status === "added";
 		const ok = await confirmAction({
-			title: isNew ? "Delete this new file?" : "Undo the changes in this file?",
-			item: change.path,
+			title: isNew ? "Delete this new file?" : "Discard the changes in this file?",
+			item: c.path,
 			detail: isNew
 				? "It was never committed, so it can't be brought back."
-				: "It goes back to the last commit, also what was changed outside the studio.",
-			action: isNew ? "Delete file" : "Undo changes",
-			icon: isNew ? "trash" : "history",
+				: code.staged.some((s) => s.path === c.path)
+					? "It goes back to what is staged, also what was changed outside the studio."
+					: "It goes back to the last commit, also what was changed outside the studio.",
+			action: isNew ? "Delete file" : "Discard changes",
+			icon: isNew ? "trash" : "undo",
 		});
-		if (!ok) return;
-		setError("");
-		await props.onRevert(change.path).catch((e: Error) => setError(e.message));
+		if (ok) change("discard", [c.path]);
+	};
+	const list = (side: Side) => {
+		const isStaged = side === "staged";
+		const action = isStaged ? "unstage" : "stage";
+		const verb = isStaged ? "Unstage" : "Stage";
+		const icon = isStaged ? "minus" : "plus";
+		const changes = code[side];
+		if (!changes.length) return null;
+		return (
+			<section aria-label={isStaged ? "Staged changes" : "Changes"}>
+				<div className="code-list-head">
+					<h3>{isStaged ? "Staged changes" : "Changes"}</h3>
+					<span className="count">{changes.length}</span>
+					<button
+						type="button"
+						className="icon-btn icon-btn-sm"
+						aria-label={`${verb} all`}
+						title={`${verb} all`}
+						onClick={() =>
+							change(
+								action,
+								changes.map((c) => c.path),
+							)
+						}
+					>
+						<Icon name={icon} size={13} />
+					</button>
+				</div>
+				<ul className="code-tree">
+					{changes.map((c) => (
+						<li
+							key={c.path}
+							className={`code-change${c.path === props.active && side === props.side ? " on" : ""}`}
+						>
+							<button
+								type="button"
+								className="code-row"
+								title={c.path}
+								onClick={() => props.onOpen(c.path, side)}
+							>
+								<FileIcon path={c.path} />
+								<span className="code-name">{c.path.split("/").at(-1)}</span>
+								<span className="code-dir muted">{c.path.split("/").slice(0, -1).join("/")}</span>
+								<span className={`code-status ${c.status}`}>{CHANGE_LETTER[c.status]}</span>
+							</button>
+							{!isStaged && (
+								<button
+									type="button"
+									className="icon-btn icon-btn-sm"
+									aria-label={`Discard the changes in ${c.path}`}
+									title={c.status === "added" ? "Delete this new file" : "Discard changes"}
+									onClick={() => void discard(c)}
+								>
+									<Icon name={c.status === "added" ? "trash" : "undo"} size={13} />
+								</button>
+							)}
+							<button
+								type="button"
+								className="icon-btn icon-btn-sm"
+								aria-label={`${verb} ${c.path}`}
+								title={verb}
+								onClick={() => change(action, [c.path])}
+							>
+								<Icon name={icon} size={13} />
+							</button>
+						</li>
+					))}
+				</ul>
+			</section>
+		);
 	};
 
 	return (
 		<div className="code-changes">
-			{code.changes.length === 0 && (
-				<p className="muted small code-note">Everything is committed.</p>
-			)}
-			<ul className="code-tree">
-				{code.changes.map((c) => (
-					<li key={c.path} className={`code-change${c.path === props.active ? " on" : ""}`}>
-						<input
-							type="checkbox"
-							aria-label={`Commit ${c.path}`}
-							checked={!left.has(c.path)}
-							onChange={() => pick(c.path)}
-						/>
-						<button
-							type="button"
-							className="code-row"
-							title={c.path}
-							onClick={() => props.onOpen(c.path)}
-						>
-							<FileIcon path={c.path} />
-							<span className="code-name">{c.path.split("/").at(-1)}</span>
-							<span className="code-dir muted">{c.path.split("/").slice(0, -1).join("/")}</span>
-							<span className={`code-status ${c.status}`}>{CHANGE_LETTER[c.status]}</span>
-						</button>
-						<button
-							type="button"
-							className="icon-btn icon-btn-sm"
-							aria-label={`Undo the changes in ${c.path}`}
-							title={
-								c.status === "added" ? "Delete this new file" : "Undo the changes in this file"
-							}
-							onClick={() => void revert(c)}
-						>
-							<Icon name={c.status === "added" ? "trash" : "history"} size={13} />
-						</button>
-					</li>
-				))}
-			</ul>
-			{(code.changes.length > 0 || canPull) && (
+			{take === "nothing" && <p className="muted small code-note">Everything is committed.</p>}
+			{list("staged")}
+			{list("changes")}
+			{(take !== "nothing" || canPull) && (
 				<form
 					className="code-commit"
 					onSubmit={(e) => {
@@ -153,27 +196,31 @@ export function CodeChanges(props: {
 						/>
 					)}
 					{canPull && (
-						<button
-							type="submit"
-							className="btn btn-accent btn-sm"
-							disabled={!!busy || !message.trim() || !named}
-						>
+						<button type="submit" className="btn btn-accent btn-sm" disabled={!ready}>
 							<Icon name="branch" size={14} />{" "}
 							{busy === "pull"
 								? "Opening…"
-								: picked.length
-									? "Commit and open pull request"
-									: "Push and open pull request"}
+								: `${take === "nothing" ? "Push" : what} and open pull request`}
 						</button>
 					)}
-					{code.changes.length > 0 && (
+					{take !== "nothing" && (
 						<button
 							type={canPull ? "button" : "submit"}
 							className={`btn btn-sm ${canPull ? "btn-ghost" : "btn-accent"}`}
-							disabled={!!busy || !message.trim() || !named || !picked.length}
+							disabled={!ready}
 							onClick={canPull ? () => void commit(false) : undefined}
 						>
-							{busy === "commit" ? "Committing…" : canPull ? "Only commit" : "Commit"}
+							{busy === "commit" ? "Committing…" : canPull ? `${what}, no pull request` : what}
+						</button>
+					)}
+					{canPull && take === "all" && !needsBranch && (
+						<button
+							type="button"
+							className="btn btn-ghost btn-sm"
+							disabled={!ready}
+							onClick={() => void commit(true, "nothing")}
+						>
+							Push without these changes
 						</button>
 					)}
 				</form>

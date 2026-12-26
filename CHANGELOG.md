@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Changes on the Code screen has two lists, Staged changes and Changes, the same ones as in VS Code and git. Plus stages a file, minus unstages it, and the button on a list's heading does it for all. A file staged and then edited again is in both, each with its own diff. A commit takes what is staged, or all changes when nothing is (STUDIO-448)
 - Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. The side menu and All projects show what a project works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 

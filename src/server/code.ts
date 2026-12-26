@@ -23,7 +23,9 @@ export interface CodeState {
 	/** It is the branch pull requests go into, so a commit needs a branch of its own. */
 	onDefault: boolean;
 	files: string[];
-	/** Against the last commit, whoever made them: the studio, another editor or an agent. */
+	/** What the next commit takes, as in git's index: whoever staged it. */
+	staged: CodeChange[];
+	/** What is on disk but not staged; a file staged and then edited again is in both lists. */
 	changes: CodeChange[];
 }
 
@@ -33,6 +35,8 @@ export interface CodeFile {
 	text: string | null;
 	/** In the last commit; null when it isn't there. */
 	head: string | null;
+	/** In git's index: as in the last commit until something is staged; null when it isn't there. */
+	staged: string | null;
 	/** What a save has to name, so it can't write over someone else's newer text. */
 	version: string | null;
 	/** Not text, or too long to edit by hand. */
@@ -113,39 +117,38 @@ const headTree = (root: string) =>
 		() => "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
 	);
 
-async function changesIn(root: string, untracked: string[]): Promise<CodeChange[]> {
+/** What `git diff` lists between two of: the last commit, the index and the files on disk. */
+async function diffNames(root: string, ...between: string[]): Promise<CodeChange[]> {
 	const fields = lines(
-		await readGit(root, [
-			"diff",
-			"--name-status",
-			"--no-renames",
-			"--relative",
-			"-z",
-			await headTree(root),
-		]),
+		await readGit(root, ["diff", "--name-status", "--no-renames", "--relative", "-z", ...between]),
 	);
 	const status = { A: "added", D: "deleted" } as Record<string, CodeChange["status"]>;
-	const changes: CodeChange[] = untracked.map((file) => ({ path: file, status: "added" }));
+	// By path: a file with a merge conflict is listed twice.
+	const byPath = new Map<string, CodeChange>();
 	for (let i = 0; i + 1 < fields.length; i += 2)
-		changes.push({ path: fields[i + 1], status: status[fields[i]] ?? "changed" });
-	// A file removed from git's index but still on disk comes from both lists.
-	const byPath = new Map(changes.map((c) => [c.path, c]));
-	for (const file of untracked)
-		if (fields.includes(file)) byPath.set(file, { path: file, status: "changed" });
-	return [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
+		byPath.set(fields[i + 1], { path: fields[i + 1], status: status[fields[i]] ?? "changed" });
+	return [...byPath.values()];
 }
+
+const byName = (a: CodeChange, b: CodeChange) => a.path.localeCompare(b.path);
 
 /** The project's files, its branch and what isn't committed yet. */
 export async function codeState(root: string): Promise<CodeState> {
 	await readGit(root, ["rev-parse", "--is-inside-work-tree"]).catch(() => {
 		throw new InputError("This project's folder isn't a git repository yet. Run git init in it.");
 	});
-	const [tracked, untracked, branch] = await Promise.all([
+	const [tracked, untracked, branch, staged, unstaged] = await Promise.all([
 		readGit(root, ["ls-files", "-z"]).then(lines),
 		readGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]).then(lines),
 		currentBranch(root),
+		// Without the files a merge left in conflict: they can't be committed until they are staged.
+		headTree(root).then((head) => diffNames(root, "--cached", "--diff-filter=u", head)),
+		diffNames(root),
 	]);
-	const changes = await changesIn(root, untracked);
+	const changes = [
+		...unstaged,
+		...untracked.map((file): CodeChange => ({ path: file, status: "added" })),
+	].sort(byName);
 	const deleted = new Set(changes.filter((c) => c.status === "deleted").map((c) => c.path));
 	// An unmerged file is in git's index once per side.
 	const files = [...new Set([...tracked, ...untracked])].filter((f) => !deleted.has(f)).sort();
@@ -153,6 +156,7 @@ export async function codeState(root: string): Promise<CodeState> {
 		branch,
 		onDefault: !!branch && (await isDefaultBranch(root, branch)),
 		files,
+		staged: staged.sort(byName),
 		changes,
 	};
 }
@@ -207,16 +211,20 @@ function asText(bytes: Buffer): string | undefined {
 
 export async function readCode(root: string, file: unknown): Promise<CodeFile> {
 	const { rel, abs } = await projectFile(root, file);
-	const [disk, head] = await Promise.all([
+	const show = (object: string) => git(root, ["show", object]).catch(() => null);
+	const [disk, head, index] = await Promise.all([
 		readFile(abs).catch(() => null),
-		git(root, ["show", `HEAD:./${rel}`]).catch(() => null),
+		show(`HEAD:./${rel}`),
+		// In a merge conflict the index has no single version: our side stands in for it.
+		show(`:./${rel}`).then((found) => found ?? show(`:2:./${rel}`)),
 	]);
 	const version = disk && versionOf(disk);
 	const text = disk && asText(disk);
 	const before = head && asText(head);
-	return text === undefined || before === undefined
-		? { path: rel, text: null, head: null, version, unreadable: true }
-		: { path: rel, text, head: before, version };
+	const staged = index && asText(index);
+	return text === undefined || before === undefined || staged === undefined
+		? { path: rel, text: null, head: null, staged: null, version, unreadable: true }
+		: { path: rel, text, head: before, staged, version };
 }
 
 /**
@@ -262,44 +270,81 @@ export async function codeSources(root: string): Promise<Array<{ path: string; t
 	return sources;
 }
 
+/**
+ * Stage or unstage files, or discard what isn't staged: the file goes back to its
+ * staged text, and a file git doesn't know yet is deleted.
+ */
+export async function changeStaged(root: string, b: Record<string, unknown>): Promise<void> {
+	const { staged, changes } = await codeState(root);
+	const from = b.action === "unstage" ? staged : changes;
+	const paths = Array.isArray(b.paths) ? b.paths : [];
+	const picked = from.filter((c) => paths.includes(c.path));
+	if (!picked.length) throw new InputError("Those files have no such changes any more.");
+	// The paths go in on stdin: a long list doesn't fit on a command line.
+	const onPaths = async (args: string[], files: CodeChange[]) => {
+		if (!files.length) return;
+		await git(root, [...args, "--pathspec-from-file=-", "--pathspec-file-nul"], {
+			input: files.map((c) => c.path).join("\0"),
+		});
+	};
+	if (b.action === "stage") return onPaths(["add", "--all"], picked);
+	if (b.action === "unstage") return onPaths(["reset", "--quiet"], picked);
+	if (b.action !== "discard") throw new InputError("Stage, unstage or discard.");
+	await onPaths(
+		["restore", "--worktree"],
+		picked.filter((c) => c.status !== "added"),
+	);
+	for (const c of picked) if (c.status === "added") await rm(path.join(root, c.path));
+}
+
 export interface CommitRequest {
 	message: string;
-	/** The changed files that go in; none only pushes what is committed. */
-	paths: string[];
+	/** The staged files, all changes, or nothing: only the branch, to push what is committed. */
+	take: "staged" | "all" | "nothing";
 	/** A new branch to commit on, made from where the project is now. */
 	branch?: string;
 }
 
+/** A project in a folder of a larger repository shares its index: the page doesn't show the rest. */
+async function stagedOutside(root: string): Promise<boolean> {
+	const prefix = (await readGit(root, ["rev-parse", "--show-prefix"])).trim();
+	const staged = await readGit(root, ["diff", "--cached", "--name-only", "--no-renames", "-z"]);
+	return lines(staged).some((file) => !file.startsWith(prefix));
+}
+
 /** What the page sent for a commit, checked. */
 export function commitRequest(b: Record<string, unknown>): CommitRequest {
-	const paths = Array.isArray(b.paths) ? b.paths.filter((p) => typeof p === "string") : [];
+	const { take } = b;
+	if (take !== "staged" && take !== "all" && take !== "nothing")
+		throw new InputError("Commit the staged files, all changes or nothing.");
 	const message = typeof b.message === "string" ? b.message.trim() : "";
 	if (!message) throw new InputError("Say what the change does.");
 	if (message.length > 5000) throw new InputError("Keep the message under 5,000 characters.");
-	return { message, paths, ...(b.branch ? { branch: branchName(b.branch) } : {}) };
+	return { message, take, ...(b.branch ? { branch: branchName(b.branch) } : {}) };
 }
 
 /**
- * Commit the picked files, and only them: what else is changed or staged stays
- * as it is. The project's own git hooks run, as they do from a terminal.
+ * Commit what is staged, or all changes; what isn't staged stays as it is. The
+ * project's own git hooks run, as they do from a terminal.
  */
 export async function commitCode(root: string, o: CommitRequest): Promise<string> {
 	const state = await codeState(root);
-	const changed = new Set(state.changes.map((c) => c.path));
-	const gone = o.paths.find((p) => !changed.has(p));
-	if (gone) throw new InputError(`${gone} has nothing to commit any more.`);
+	if (o.take === "staged" && !state.staged.length) throw new InputError("Nothing is staged.");
+	if (o.take !== "nothing" && (await stagedOutside(root)))
+		throw new InputError(
+			"Files outside this project's folder are staged too. Commit or unstage them first.",
+		);
 	const branch = o.branch ?? state.branch;
 	if (!branch) throw new InputError("No branch is checked out. Name one for the commit.");
 	if (branch === state.branch ? state.onDefault : await isDefaultBranch(root, branch))
 		throw new InputError(`Name a branch of its own: ${branch} takes changes by pull request.`);
+	// Staging a file is how git is told its conflict is resolved, so it isn't done for all of them.
+	if (o.take === "all" && (await readGit(root, ["ls-files", "--unmerged"])))
+		throw new InputError("A merge left conflicts. Resolve them, then stage those files.");
 	if (branch !== state.branch) await git(root, ["switch", "--create", branch]);
-	if (o.paths.length) {
-		await git(root, ["add", "--all", "--", ...o.paths]);
-		await git(root, ["commit", "--only", "--file=-", "--", ...o.paths], {
-			input: o.message,
-			timeout: 5 * 60_000,
-		});
-	}
+	if (o.take === "all") await git(root, ["add", "--all", "--", "."]);
+	if (o.take !== "nothing")
+		await git(root, ["commit", "--file=-"], { input: o.message, timeout: 5 * 60_000 });
 	return branch;
 }
 

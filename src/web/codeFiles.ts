@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { api, type CodeFile } from "./api.js";
+import { api, type CodeFile, type StageAction } from "./api.js";
 import { type editor, modelFor } from "./monaco.js";
 
 /** How long after the last key a file is saved. */
@@ -11,6 +11,8 @@ export interface OpenFile {
 	model: editor.ITextModel | null;
 	/** In the last commit; null when the file is new. */
 	head: string | null;
+	/** In git's index: what a commit would take. */
+	staged: string | null;
 	/** The file on disk the text comes from; null when it isn't there (deleted). */
 	version: string | null;
 	/** conflict: someone else changed the file on disk since. failed: `error` says why. */
@@ -74,8 +76,8 @@ class CodeFiles {
 		if (!this.files.has(path)) {
 			const model = read.unreadable ? null : modelFor(this.projectId, path, read.text ?? "");
 			model?.onDidChangeContent(() => this.edited(path));
-			const { head, version } = read;
-			this.files.set(path, { path, model, head, version, state: "saved" });
+			const { head, staged, version } = read;
+			this.files.set(path, { path, model, head, staged, version, state: "saved" });
 		}
 		this.publish({ active: path });
 	}
@@ -148,7 +150,7 @@ class CodeFiles {
 	/** Save every file; true when the disk has all of it. */
 	async saveAll(): Promise<boolean> {
 		await Promise.all([...this.files.keys()].map((path) => this.save(path)));
-		return [...this.files.values()].every((f) => f.state === "saved");
+		return ![...this.files.keys()].some((path) => this.unsaved(path));
 	}
 
 	/** Take what is on disk, unless there are edits here that it doesn't have. */
@@ -162,13 +164,15 @@ class CodeFiles {
 	private applying = false;
 	private take(path: string, read: CodeFile) {
 		const file = this.files.get(path);
-		if (!file || (file.version === read.version && file.head === read.head)) return;
-		if (file.version !== read.version && file.model && !read.unreadable) {
+		if (!file) return;
+		const { head, staged, version } = read;
+		if (file.version === version && file.head === head && file.staged === staged) return;
+		if (file.version !== version && file.model && !read.unreadable) {
 			this.applying = true;
 			file.model.setValue(read.text ?? "");
 			this.applying = false;
 		}
-		this.update(path, { head: read.head, version: read.version, state: "saved", error: undefined });
+		this.update(path, { head, staged, version, state: "saved", error: undefined });
 	}
 
 	/** After a clash: load the file from disk, dropping the edits here. */
@@ -178,19 +182,33 @@ class CodeFiles {
 
 	/** After a clash: write the edits here over what is on disk. */
 	async keepMine(path: string): Promise<void> {
-		const { version, head } = await api.codeFile(this.projectId, path);
-		this.update(path, { version, head, state: "unsaved" });
+		const { version, head, staged } = await api.codeFile(this.projectId, path);
+		this.update(path, { version, head, staged, state: "unsaved" });
 		await this.save(path);
 	}
 
-	/** Put the last commit's text back; a new file goes. */
-	async revert(path: string): Promise<void> {
-		await this.save(path);
-		const now = await api.codeFile(this.projectId, path);
-		await api.saveCode(this.projectId, path, now.head, now.version);
-		if (now.head === null) this.drop(path);
-		else await this.loadTheirs(path);
+	/** Stage, unstage or discard files, then show what they are now. */
+	async changeStaged(action: StageAction, paths: string[]): Promise<void> {
+		await Promise.all(paths.map((path) => this.save(path)));
+		// Staging takes the file from disk, so the edits here have to be there first.
+		if (action === "stage" && paths.some((path) => this.unsaved(path)))
+			throw new Error("A file here isn't saved yet. Look at its tab.");
+		await api.changeStaged(this.projectId, action, paths);
+		for (const path of paths) {
+			if (!this.files.has(path)) continue;
+			if (action !== "discard") {
+				await this.refresh(path);
+				continue;
+			}
+			const read = await api.codeFile(this.projectId, path);
+			if (read.version === null) this.drop(path);
+			else this.take(path, read);
+		}
 		this.publish({ saves: this.snapshot.saves + 1 });
+	}
+
+	private unsaved(path: string): boolean {
+		return (this.files.get(path)?.state ?? "saved") !== "saved";
 	}
 
 	async create(path: string): Promise<void> {
