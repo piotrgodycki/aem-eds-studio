@@ -81,6 +81,18 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		});
 	});
 
+	it("leaves the studio's working files out, in a project that doesn't ignore tmp/", async () => {
+		await put(".gitignore", ".env\n");
+		await put("tmp/eds-cli/drafts/hero/draft.json", "{}");
+		await put("tmp/notes.txt", "");
+		const state = await codeState(root);
+		expect(state.changes.map((c) => c.path)).toEqual([".gitignore", "tmp/notes.txt"]);
+		expect(state.files).not.toContain("tmp/eds-cli/drafts/hero/draft.json");
+		git("switch", "--create", "feature/STUDIO-1");
+		await commitCode(root, { message: "Notes", take: "all" });
+		expect(git("status", "--porcelain").trim()).toBe("?? tmp/eds-cli/");
+	});
+
 	it("stages, unstages and discards files", async () => {
 		await put("old.css", "staged {}\n");
 		await put("new.css", "");

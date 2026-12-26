@@ -282,7 +282,7 @@ export function Board(props: { projectId: string }) {
 				<div
 					className="board-cols"
 					style={{
-						gridTemplateColumns: `repeat(${shown.length}, minmax(250px, ${shown.length > 2 ? "1fr" : "340px"}))`,
+						gridTemplateColumns: `repeat(${shown.length}, minmax(170px, ${shown.length > 2 ? "1fr" : "340px"}))`,
 					}}
 				>
 					{shown.map((col) => {

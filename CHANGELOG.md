@@ -13,6 +13,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
 
 ### Fixed
+- A block build that fails because the agent isn't signed in says so above its log, with the sign-in button, and leaves the log folded. It also knows the agent's "Authentication error" (STUDIO-472)
+- The Code screen leaves the studio's own working files (`tmp/eds-cli`) out of Changes, and a commit of all changes doesn't take them, also in a project that doesn't ignore `tmp/` (STUDIO-472)
+- The Work board fits its five columns in a 1280px window, and a long page path on Publish wraps (STUDIO-472)
+- Releases and the DevOps Home say in a calm note that a project's folder has no GitHub repository, as the Work board does, instead of a red error (STUDIO-472)
+- The summary tiles on Analytics and setup wrap their text instead of cutting it (STUDIO-472)
+- Templates says that it previews a layout and doesn't create pages yet. Setup points to Connections for the Figma token (STUDIO-472)
 - The preview on the Blocks screen is as tall as the block, in every variant and on every device, instead of cutting it off in a short window. The list of blocks and what Select picked stay in sight while you scroll (STUDIO-458)
 - A block whose scripts reach a commerce drop-in shows in the preview instead of "The block's script stopped". Needs aem-eds-kit 0.4.155 (STUDIO-458)
 - A role's tour keeps its note inside the window. A part below the fold is scrolled into view first, a long list gets the note over its foot instead of far under it, and the ring stops at the project's sticky header. The note also slides from one step to the next instead of jumping (STUDIO-450)

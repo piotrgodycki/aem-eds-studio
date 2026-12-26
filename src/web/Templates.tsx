@@ -143,7 +143,7 @@ function TemplateList(props: {
 			<div className="template-empty">
 				<Icon name="copy" size={22} />
 				<strong>No templates yet</strong>
-				<p className="muted small">A ready layout authors start new pages from.</p>
+				<p className="muted small">Put the site's blocks in order and see the page.</p>
 			</div>
 		);
 	const next = list.find((t) => hasBlocks(t) && !settled.includes(t.name));

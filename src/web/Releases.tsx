@@ -21,6 +21,8 @@ import { href } from "./router.js";
 function useReleases(projectId: string) {
 	const [data, setData] = useState<ReleasesData | null>(null);
 	const [error, setError] = useState("");
+	/** A local folder with no GitHub repository: nothing is wrong, there is just nothing to release from. */
+	const [noRepo, setNoRepo] = useState(false);
 	const load = useCallback(
 		() =>
 			api.releases(projectId).then(
@@ -28,14 +30,26 @@ function useReleases(projectId: string) {
 					setData(d);
 					setError("");
 				},
-				(e: Error) => setError(e.message),
+				(e: Error & { status?: number }) => {
+					if (e.status === 404) setNoRepo(true);
+					else setError(e.message);
+				},
 			),
 		[projectId],
 	);
 	useEffect(() => {
 		void load();
 	}, [load]);
-	return { data, error, load };
+	return { data, error, noRepo, load };
+}
+
+function NoRepository() {
+	return (
+		<p className="board-note muted small">
+			<Icon name="github" size={13} /> Releases come from GitHub's pull requests, and this project's
+			folder has no GitHub repository. Push it to GitHub and they show here.
+		</p>
+	);
 }
 
 function StateTag(props: { release: Release }) {
@@ -215,7 +229,7 @@ const toggled = (list: number[], n: number) =>
 export function Releases(props: { project: Project }) {
 	const { project } = props;
 	const onComputer = useOnComputer();
-	const { data, error, load } = useReleases(project.id);
+	const { data, error, noRepo, load } = useReleases(project.id);
 	const [pickedPulls, setPickedPulls] = useState<number[]>([]);
 	const [pickedPages, setPickedPages] = useState<number[]>([]);
 	const [reviewing, setReviewing] = useState(false);
@@ -239,6 +253,7 @@ export function Releases(props: { project: Project }) {
 		return () => clearInterval(timer);
 	}, [running, project.id, load]);
 
+	if (noRepo) return <NoRepository />;
 	if (!data) return <p className={error ? "error" : "muted"}>{error || "Asking GitHub…"}</p>;
 	const ready = readyPulls(data);
 	// What was picked may have gone out or been held back since.
@@ -396,9 +411,10 @@ function WhoCanRelease(props: { projectId: string }) {
 export function DevOpsHome(props: { project: Project }) {
 	const { project } = props;
 	const onComputer = useOnComputer();
-	const { data, error } = useReleases(project.id);
+	const { data, error, noRepo } = useReleases(project.id);
 	const ready = data ? readyPulls(data) : [];
 	const last = data?.releases[0];
+	if (noRepo) return <NoRepository />;
 	return (
 		<div className="releases">
 			{last && (

@@ -1178,8 +1178,9 @@ label.btn {
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: 12px;
-	padding: 14px;
-	min-width: 240px;
+	padding: 12px;
+	/* Five columns fit a 1280px window with the menu open. */
+	min-width: 170px;
 }
 .board-col-head {
 	display: flex;
@@ -4209,7 +4210,7 @@ ul.tour-list {
 .overview-facts {
 	flex: 1;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 	gap: 10px;
 }
 .overview-fact {
@@ -4224,9 +4225,7 @@ ul.tour-list {
 }
 .overview-fact strong {
 	font-weight: 500;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 /* Groups of folding cards (STUDIO-291): a folded card still says what's in it. */
 .overview-group {
@@ -6085,6 +6084,12 @@ ul.tour-list {
 	flex-direction: column;
 	gap: 4px;
 	margin-top: 8px;
+}
+/* A long page path wraps in a narrow column instead of being cut. */
+.board-publish .btn {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	height: auto;
 }
 
 /* A role's tour: a note beside the part of the screen it is about, and a ring around that part (STUDIO-383). */
