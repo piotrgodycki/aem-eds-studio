@@ -7,6 +7,7 @@ const BLURB: Record<WorkRole, string> = {
 	manager: "The 30-day report, what waits on someone, the site's health.",
 	qa: "The drafts to check, Select and Report, the pages with problems.",
 	developer: "The chat and the agents, drafts, blocks, the site's performance.",
+	devops: "What is ready to go live, the release and the check after it.",
 	content: "The blocks to use with their tables, pages to fix in DA.",
 };
 
@@ -90,6 +91,37 @@ const ART: Record<WorkRole, ReactNode> = {
 			<rect x="56" y="32" width="44" height="4" rx="2" fill="var(--line)" />
 			<rect x="56" y="40" width="30" height="4" rx="2" fill="var(--ok)" />
 			<rect x="56" y="48" width="38" height="4" rx="2" fill="var(--line)" />
+		</svg>
+	),
+	devops: (
+		<svg viewBox="0 0 120 76" fill="none" aria-hidden="true">
+			<rect x="6" y="10" width="34" height="14" rx="4" stroke="var(--muted)" strokeWidth="1.5" />
+			<rect x="6" y="31" width="34" height="14" rx="4" stroke="var(--muted)" strokeWidth="1.5" />
+			<rect x="6" y="52" width="34" height="14" rx="4" stroke="var(--muted)" strokeWidth="1.5" />
+			<path
+				d="M12 17h14M12 38h20M12 59h10"
+				stroke="var(--line)"
+				strokeWidth="3"
+				strokeLinecap="round"
+			/>
+			<path
+				d="M40 17c14 0 10 21 24 21M40 38h24M40 59c14 0 10-21 24-21"
+				stroke="var(--accent)"
+				strokeWidth="2"
+			/>
+			<circle cx="88" cy="38" r="22" stroke="var(--ok)" strokeWidth="2.5" />
+			<path
+				d="M66 38h44M88 16c12 13 12 31 0 44M88 16c-12 13-12 31 0 44"
+				stroke="var(--line)"
+				strokeWidth="1.5"
+			/>
+			<path
+				d="M79 38l6 6 12-12"
+				stroke="var(--ok)"
+				strokeWidth="3"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+			/>
 		</svg>
 	),
 	content: (

@@ -43,6 +43,13 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				link: href.board,
 				lead: "The project's pull requests and issues next to the studio's own work, by status.",
 			},
+			{
+				tab: "releases",
+				label: "Releases",
+				icon: "rocket",
+				link: href.releases,
+				lead: "What is ready to go live and what holds the rest back. A release merges the code, publishes the pages and checks the live site.",
+			},
 		],
 	},
 	{
@@ -107,6 +114,8 @@ export const HOME_LEAD: Record<WorkRole, string> = {
 	developer: "Your work as a developer: the drafts to review and what the agents are doing.",
 	manager: "Your view as a manager: the last 30 days, what waits on someone and the site's health.",
 	qa: "Your list as QA: the drafts ready to check and the pages with problems.",
+	devops:
+		"Your screen as DevOps: what is ready to release, what holds the rest back and how the last release went.",
 	content:
 		"Your screen as a content author: the blocks to use, the pages to fix and what is coming.",
 };

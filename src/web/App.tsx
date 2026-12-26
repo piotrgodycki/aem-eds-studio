@@ -22,7 +22,8 @@ import { ProjectView } from "./ProjectView.js";
 import { PullsPanel } from "./PullsPanel.js";
 import { OpenMenu } from "./phone.js";
 import { RolePicker } from "./RolePicker.js";
-import { href, type Route, useRoute } from "./router.js";
+import { readyPulls } from "./releaseList.js";
+import { href, type ProjectTab, type Route, useRoute } from "./router.js";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog.js";
 import { openIssues } from "./SetupPanel.js";
 import { SECTION_GROUPS, type Section } from "./sections.js";
@@ -381,12 +382,13 @@ function SideGroup(props: { label: string; children: React.ReactNode }) {
 }
 
 /**
- * The open project's screens, with what waits in two of them (drafts in review and
- * agents at work), then its recent chats and pull requests.
+ * The open project's screens, with what waits in three of them (drafts in review,
+ * releases and agents at work), then its recent chats and pull requests.
  */
 function ProjectNav(props: { project: Project; route: Route; usage: React.ReactNode }) {
 	const { project: p, route } = props;
 	const [drafts, setDrafts] = useState(0);
+	const [ready, setReady] = useState(0);
 	const onComputer = useOnComputer();
 	const working = useProjectJobs(p.id)?.filter(isLive).length ?? 0;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: count again on every navigation
@@ -397,8 +399,21 @@ function ProjectNav(props: { project: Project; route: Route; usage: React.ReactN
 		);
 	}, [p.id, route]);
 	const tab = route.page === "project" ? route.tab : route.page === "draft" ? "drafts" : null;
+	// Asks GitHub, so it is counted when the project opens and on the way in and out of Releases.
+	const onReleases = tab === "releases";
+	// biome-ignore lint/correctness/useExhaustiveDependencies: count again around a visit to Releases
+	useEffect(() => {
+		api.releases(p.id).then(
+			(r) => setReady(readyPulls(r).length + r.pages.length),
+			() => setReady(0),
+		);
+	}, [p.id, onReleases]);
 	const thread = route.page === "project" ? route.thread : undefined;
-	const count = (s: Section) => (s.tab === "drafts" ? drafts : s.tab === "agents" ? working : 0);
+	const counts: Partial<Record<ProjectTab, number>> = {
+		drafts,
+		releases: ready,
+		agents: working,
+	};
 	const links = (sections: Section[]) =>
 		sections
 			.filter((s) => onComputer || !s.computerOnly)
@@ -410,7 +425,7 @@ function ProjectNav(props: { project: Project; route: Route; usage: React.ReactN
 					label={s.label}
 					on={tab === s.tab && route.page === "project" && !thread}
 					holds={s.tab === "chat" && !!thread}
-					count={count(s)}
+					count={counts[s.tab]}
 					tour={`nav-${s.tab}`}
 				/>
 			));

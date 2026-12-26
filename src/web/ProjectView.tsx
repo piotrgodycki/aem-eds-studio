@@ -29,6 +29,7 @@ import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
 import { ProjectSettings } from "./ProjectSettings.js";
 import { useOpenMenu } from "./phone.js";
+import { Releases } from "./Releases.js";
 import { RoleDialog } from "./RoleDialog.js";
 import { RoleTour } from "./RoleTour.js";
 import { startTour } from "./roleTours.js";
@@ -170,6 +171,7 @@ export function ProjectView(props: {
 	}, [props.id, loadDrafts]);
 	useEffect(() => {
 		if (tab === "templates") markStep("templates-opened");
+		if (tab === "releases") markStep("releases-opened");
 	}, [tab]);
 
 	if (error && !project)
@@ -289,6 +291,7 @@ export function ProjectView(props: {
 			{tab === "overview" && <Overview project={project} />}
 			{tab === "performance" && <Performance project={project} onSaved={setProject} />}
 			{tab === "board" && <Board projectId={project.id} />}
+			{tab === "releases" && <Releases project={project} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}
 
 			{/* The form opens from the button by the title, and stays while its job runs. */}

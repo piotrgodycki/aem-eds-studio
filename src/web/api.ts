@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { WorkRole } from "./workRole.js";
 /** Typed calls to the studio server. Everything goes through `eds … --json` on the server. */
 
 export interface Status {
@@ -973,7 +974,7 @@ export const api = {
 			jobs?: string[];
 			files?: Array<{ name: string; data: string }>;
 			/** The role of the person at this device, so the agent answers for them. */
-			role?: "manager" | "qa" | "developer" | "content";
+			role?: WorkRole;
 		} & ModelChoice,
 	) => call<{ thread: ChatThread; job: Job | null }>("POST", `${p(id)}/chats`, b),
 	/** Where the page shows an image attached in a thread. */
@@ -1053,6 +1054,12 @@ export const api = {
 	exportSettings: (id: string) => call<Record<string, unknown>>("GET", `${p(id)}/export`),
 	importSettings: (settings: unknown) =>
 		call<{ project: Project; created: boolean }>("POST", "/api/projects/import", { settings }),
+	releases: (id: string) => call<ReleasesData>("GET", `${p(id)}/releases`),
+	latestRelease: (id: string) => call<Release | null>("GET", `${p(id)}/releases/latest`),
+	startRelease: (
+		id: string,
+		b: { pulls: Array<{ number: number; sha: string }>; pages: number[]; notes: string },
+	) => call<Release>("POST", `${p(id)}/releases`, b),
 	board: (id: string) => call<BoardData>("GET", `${p(id)}/board`),
 	jobs: (id: string) => call<Job[]>("GET", `${p(id)}/jobs`),
 	/** The studio's own log, latest lines; `level` keeps that level and worse. */
@@ -1110,6 +1117,62 @@ export function useRole(projectId: string): Role | null {
 export type ProjectTokenKind = "da" | "aem";
 
 /** One rule of the default branch, as eds repo check reports it. */
+/** An open pull request, as a release sees it (releases.ts on the server). */
+export interface ReleasePull {
+	number: number;
+	title: string;
+	url: string;
+	branch: string;
+	author: string;
+	sha: string;
+	preview: string;
+	approvedBy: string[];
+	ci: "success" | "failure" | "pending" | null;
+	qaPassed: boolean;
+	/** Why it can't go out yet, or null when it can. */
+	waitsFor: string | null;
+}
+
+/** A page someone asked to publish. */
+export interface ReleasePage {
+	path: string;
+	issue: number;
+	url: string;
+	askedBy: string;
+	change: string | null;
+	preview: string;
+	/** The open pull requests that change a block on the page. */
+	uses: Array<{ pull: number; block: string }>;
+}
+
+export interface ReleaseStep {
+	title: string;
+	status: "waiting" | "running" | "done" | "warn" | "failed" | "skipped";
+	detail?: string;
+	at?: string;
+}
+
+export interface Release {
+	id: string;
+	title: string;
+	notes: string;
+	by: string | null;
+	at: string;
+	status: "running" | "done" | "failed";
+	pulls: Array<{ number: number; title: string; url: string }>;
+	pages: string[];
+	steps: ReleaseStep[];
+}
+
+export interface ReleasesData {
+	repo: string;
+	branch: string;
+	pulls: ReleasePull[];
+	pages: ReleasePage[];
+	/** Newest first. */
+	releases: Release[];
+}
+
 export interface RepoCheck {
 	repo: string;
 	branch: string;

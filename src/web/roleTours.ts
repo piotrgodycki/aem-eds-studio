@@ -20,6 +20,8 @@ const CHAT: Record<WorkRole, string> = {
 	manager:
 		"Ask in plain words what changed this week, what waits, or how big a change would be. The agent reads the project and changes nothing.",
 	qa: "Ask what to test today, where a block is used, or how to reproduce what a screenshot shows.",
+	devops:
+		"Ask what is ready to go live, what a release changes, or what to check after it. The agent reads the project and changes nothing.",
 	content:
 		"Ask which block fits, what to type in its table, or for a change to a page. You see the page before and after, and accept it yourself.",
 };
@@ -84,6 +86,24 @@ export const ROLE_TOURS: Record<WorkRole, TourStep[]> = {
 			body: "Write what you need, add a screenshot, and the agent writes the Feature, Bug or Task. Nothing is created until you press Create.",
 		},
 		chat("manager"),
+	],
+	devops: [
+		{
+			target: "home-ready",
+			title: "What is ready to go live",
+			body: "Pull requests that nothing holds back, and pages someone asked to publish. Open Releases to pick what goes out.",
+		},
+		{
+			target: "home-waits",
+			title: "What holds the rest back",
+			body: "Each pull request that can't go out yet, with the reason: an approval, QA, a failed check or a conflict.",
+		},
+		{
+			target: "nav-releases",
+			title: "One release, in order",
+			body: "The code is merged first, then the pages go live, then the live site is checked. A release stops at the first step that fails.",
+		},
+		chat("devops"),
 	],
 	content: [
 		{

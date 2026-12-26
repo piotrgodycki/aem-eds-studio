@@ -60,6 +60,32 @@ async function api<T>(
 	return (await res.json()) as T;
 }
 
+/** GitHub isn't connected, so the page offers to connect it. */
+export class NotConnected extends Error {}
+
+/** One GraphQL query about a repository; the query takes $owner and $name. */
+export async function repoQuery<T>(repo: string, query: string): Promise<T> {
+	const token = await githubToken();
+	if (!token) throw new NotConnected("Connect GitHub in Settings to see the project's work.");
+	const [owner, name] = repo.split("/");
+	const res = await fetch("https://api.github.com/graphql", {
+		method: "POST",
+		headers: {
+			authorization: `Bearer ${token}`,
+			"content-type": "application/json",
+			"user-agent": "aem-eds-studio",
+		},
+		body: JSON.stringify({ query, variables: { owner, name } }),
+	});
+	const json = (await res.json()) as {
+		data?: { repository: T | null };
+		errors?: Array<{ message: string }>;
+	};
+	if (!res.ok || json.errors?.length || !json.data?.repository)
+		throw new Error(`GitHub: ${json.errors?.[0]?.message ?? res.statusText}`);
+	return json.data.repository;
+}
+
 /** How much of a pull request's diff goes into a chat message (the agent can read the files itself). */
 const DIFF_LIMIT = 60_000;
 
@@ -199,6 +225,51 @@ export async function openPull(
 	if (reviewers.length)
 		await api(token, `/repos/${repo}/pulls/${pr.number}/requested_reviewers`, { reviewers });
 	return { number: pr.number, url: pr.html_url };
+}
+
+/** GitHub is still working out a merge that landed a moment ago. */
+const TRY_AGAIN = /base branch was modified|not mergeable/i;
+
+/**
+ * Merge a pull request, the way the repository allows. `sha` is the commit the
+ * person looked at: GitHub refuses when a newer one came in.
+ */
+export async function mergePull(repo: string, number: number, sha: string): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new NotConnected("Connect GitHub first.");
+	const allowed = await api<{ allow_merge_commit?: boolean; allow_squash_merge?: boolean }>(
+		token,
+		`/repos/${repo}`,
+	);
+	const method =
+		allowed.allow_merge_commit !== false
+			? "merge"
+			: allowed.allow_squash_merge
+				? "squash"
+				: "rebase";
+	for (let attempt = 1; ; attempt++) {
+		try {
+			await api(
+				token,
+				`/repos/${repo}/pulls/${number}/merge`,
+				{ sha, merge_method: method },
+				"PUT",
+			);
+			return;
+		} catch (e) {
+			if (attempt === 3 || !TRY_AGAIN.test((e as Error).message)) throw e;
+			await new Promise((r) => setTimeout(r, 3000));
+		}
+	}
+}
+
+/** A file's text on the default branch. */
+export async function defaultBranchFile(repo: string, file: string): Promise<string> {
+	const token = await githubToken();
+	if (!token) throw new NotConnected("Connect GitHub first.");
+	const at = file.split("/").map(encodeURIComponent).join("/");
+	const found = await api<{ content: string }>(token, `/repos/${repo}/contents/${at}`);
+	return Buffer.from(found.content, "base64").toString("utf-8");
 }
 
 /** Where QA screenshots and new issues' files are kept: a branch of their own, never merged, so main stays clean. */

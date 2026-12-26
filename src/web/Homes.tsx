@@ -16,6 +16,7 @@ import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
 import { PageCheck } from "./PageMeta.js";
+import { DevOpsHome } from "./Releases.js";
 import { href } from "./router.js";
 import type { WorkRole } from "./workRole.js";
 
@@ -31,9 +32,13 @@ export function RoleHome(props: {
 	jobs: Job[] | null;
 }) {
 	const { role, ...rest } = props;
-	const Home = { manager: ManagerHome, qa: QaHome, content: AuthorHome, developer: DeveloperHome }[
-		role
-	];
+	const Home = {
+		manager: ManagerHome,
+		qa: QaHome,
+		content: AuthorHome,
+		developer: DeveloperHome,
+		devops: DevOpsHome,
+	}[role];
 	return (
 		<div className="home">
 			<Home {...rest} />

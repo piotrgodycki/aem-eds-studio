@@ -378,6 +378,8 @@ const ROLE_NOTES: Record<WorkRole, string> = {
 	manager:
 		"The person is the project's manager. They plan and report, they don't write code. Answer in plain words about progress, what waits on whom, risks and how big a change is. Show no code unless they ask. They may ask for a new text on a page.",
 	qa: "The person does QA. Answer about what to test and where: the blocks, the pages, the devices, and how to reproduce a problem. In a draft's review they report problems with Select and Report. They may ask for a new text on a page.",
+	devops:
+		"The person does DevOps and decides what goes live and when. Answer about what is ready to release, what a release changes, which pages it touches, and what to check after it. Code and pull requests are welcome.",
 	developer: "The person is a developer. Code, blocks and pull requests are welcome.",
 	content:
 		"The person is a content author. They edit pages, not code. Answer about which block to use, what to type in its table row by row, and which pages need fixing. Show no code.",

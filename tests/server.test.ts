@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.151" },
+			eds: { ok: true, version: "0.4.152" },
 			github: { connected: false },
 		});
 	});
@@ -679,6 +679,16 @@ describe("studio API", () => {
 		const r = await req("GET", `/api/projects/${id}/board`);
 		expect(r.status).toBe(404); // a local folder with no github.com origin
 		expect(String(r.json.error)).toMatch(/no GitHub repository/);
+	});
+
+	it("needs a GitHub origin for the releases, and something picked to start one", async () => {
+		const list = await req("GET", `/api/projects/${id}/releases`);
+		expect(list.status).toBe(404);
+		const empty = await req("POST", `/api/projects/${id}/releases`, {
+			pulls: [],
+			pages: [],
+		});
+		expect(empty.status).toBe(400);
 	});
 
 	it("chats: each message is one eds ask turn with the conversation so far", async () => {
