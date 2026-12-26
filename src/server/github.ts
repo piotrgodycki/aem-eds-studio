@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { promisify } from "node:util";
 import { canSaveToken, canSignIn, installUrl, saveToken, storedToken } from "./github-auth.js";
 import { log } from "./log.js";
@@ -431,12 +432,30 @@ export function gitAuthEnv(token: string): Record<string, string> {
 	};
 }
 
-export async function cloneRepo(fullName: string, dest: string): Promise<void> {
+/** Run git with the studio's GitHub token, when it has one. */
+async function gitOnGithub(args: string[], timeout = 5 * 60_000): Promise<void> {
 	const token = await githubToken();
-	await run("git", ["clone", "--quiet", "--", `https://github.com/${fullName}.git`, dest], {
+	await run("git", args, {
 		env: { ...process.env, ...(token ? gitAuthEnv(token) : { GIT_TERMINAL_PROMPT: "0" }) },
-		timeout: 5 * 60_000,
+		timeout,
 	});
+}
+
+const cloneUrl = (fullName: string) => `https://github.com/${fullName}.git`;
+
+export const cloneRepo = (fullName: string, dest: string) =>
+	gitOnGithub(["clone", "--quiet", "--", cloneUrl(fullName), dest]);
+
+/**
+ * The default branch's latest files in `dest`, a folder only the studio uses:
+ * cloned the first time, then fetched and put in place of the older ones. A chat
+ * turn waits for the update, so that one gives up early.
+ */
+export async function copyRepo(fullName: string, dest: string): Promise<void> {
+	if (!existsSync(dest))
+		return gitOnGithub(["clone", "--quiet", "--depth", "1", "--", cloneUrl(fullName), dest]);
+	await gitOnGithub(["-C", dest, "fetch", "--quiet", "--depth", "1", "origin", "HEAD"], 20_000);
+	await run("git", ["-C", dest, "reset", "--quiet", "--hard", "FETCH_HEAD"]);
 }
 
 /** owner/name from a local clone's origin, if it is on github.com. */

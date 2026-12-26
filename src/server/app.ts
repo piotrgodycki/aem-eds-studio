@@ -74,6 +74,7 @@ import {
 	waitForEvent,
 	waitForJob,
 } from "./jobs.js";
+import { editLinked, linkFolder, linkGithub } from "./linked.js";
 import { log, recentLog } from "./log.js";
 import { type DraftLike, projectMetrics } from "./metrics.js";
 import {
@@ -566,8 +567,23 @@ export function createApp(
 				...("content" in b ? { content: contentLink(b.content) } : {}),
 				...("rumDomain" in b ? { rumDomain: v.rumDomain(b.rumDomain) } : {}),
 				...("tracker" in b ? { tracker: tracker(b.tracker) } : {}),
+				...("linked" in b
+					? {
+							linked: editLinked((await project(c.req.param("id"))).linked ?? [], b.linked),
+						}
+					: {}),
 			}),
 		);
+	});
+	app.post("/api/projects/:id/linked", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const link = b.repo ? await linkGithub(v.repo(b.repo)) : linkFolder(b.path, p.path);
+		// Read again: a clone takes a while, and the project may have changed meanwhile.
+		const linked = (await project(p.id)).linked ?? [];
+		if (linked.some((l) => l.path === link.path))
+			throw new v.InputError(`${link.name} is already linked.`);
+		return c.json(await updateProject(p.id, { linked: [...linked, link] }), 201);
 	});
 	app.delete("/api/projects/:id", async (c) => {
 		const id = c.req.param("id");

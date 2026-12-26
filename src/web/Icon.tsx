@@ -80,14 +80,14 @@ export function Icon(props: { name: IconName; size?: number; className?: string;
 }
 
 /** The aem-eds-kit lockup: the >_ tile and the mono wordmark (site/styles.css .lockup). */
-export function Lockup(props: { href: string; name?: string }) {
+export function Lockup(props: { href: string }) {
 	return (
 		<a className="lockup" href={props.href}>
 			<span className="mark" aria-hidden="true">
 				<span className="mark-gt">&gt;</span>
 				<span className="mark-cur">_</span>
 			</span>
-			<span className="wordmark">{props.name ?? "aem-eds-studio"}</span>
+			<span className="wordmark">AEM EDS Studio</span>
 		</a>
 	);
 }

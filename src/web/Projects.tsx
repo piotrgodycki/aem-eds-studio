@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, desktop, type Project, type Repo, type Status } from "./api.js";
-import { ChooseRepos, ConnectGitHubButton } from "./GitHubConnect.js";
+import { useCallback, useEffect, useState } from "react";
+import { api, type Project, type Status } from "./api.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
+import { RepoSource } from "./RepoSource.js";
 import { href } from "./router.js";
 import { ADD_PROJECT_EVENT } from "./Tutorial.js";
 
@@ -28,6 +28,11 @@ export function Projects(props: {
 		window.addEventListener(ADD_PROJECT_EVENT, open);
 		return () => window.removeEventListener(ADD_PROJECT_EVENT, open);
 	}, []);
+
+	const open = (p: Project) => {
+		setAdding(false);
+		location.hash = href.project(p.id);
+	};
 
 	return (
 		<main className="page">
@@ -81,14 +86,19 @@ export function Projects(props: {
 			{error && <p className="error">{error}</p>}
 			{notice && <p className="ok-text">{notice}</p>}
 			{adding && (
-				<AddProject
+				<RepoSource
 					status={props.status}
-					onGithub={props.onGithub}
+					onConnected={props.onGithub}
 					onClose={() => setAdding(false)}
-					onAdded={(p) => {
-						setAdding(false);
-						location.hash = href.project(p.id);
-					}}
+					onGithub={async (repo) => open(await api.addGithub(repo))}
+					onFolder={async (path) => open(await api.addLocal(path))}
+					action="Add"
+					folderHint={
+						<>
+							An Edge Delivery project: the folder with <code>fstab.yaml</code> or{" "}
+							<code>blocks/</code>.
+						</>
+					}
 				/>
 			)}
 			{projects && projects.length === 0 && !adding && (
@@ -108,190 +118,14 @@ export function Projects(props: {
 						</span>
 						<strong>{p.name}</strong>
 						<span className="muted mono small">{p.path}</span>
+						{p.linked && (
+							<span className="muted small">
+								Works with {p.linked.map((l) => l.name).join(", ")}
+							</span>
+						)}
 					</a>
 				))}
 			</div>
 		</main>
-	);
-}
-
-function AddProject(props: {
-	status: Status | null;
-	onGithub: (g: Status["github"]) => void;
-	onClose: () => void;
-	onAdded: (p: Project) => void;
-}) {
-	const github = props.status?.github.connected;
-	const installUrl = props.status?.github.installUrl;
-	const [tab, setTab] = useState<"github" | "local">(
-		github === false && !props.status?.github.canSignIn ? "local" : "github",
-	);
-	const [repos, setRepos] = useState<Repo[] | null>(null);
-	const [filter, setFilter] = useState("");
-	const [path, setPath] = useState("");
-	const [busy, setBusy] = useState("");
-	const [error, setError] = useState("");
-
-	useEffect(() => {
-		if (tab === "github" && github && !repos)
-			api.repos().then(setRepos, (e: Error) => setError(e.message));
-	}, [tab, github, repos]);
-	// Back from picking repositories on GitHub: read the list again.
-	useEffect(() => {
-		if (!installUrl) return;
-		const reload = () => setRepos(null);
-		window.addEventListener("focus", reload);
-		return () => window.removeEventListener("focus", reload);
-	}, [installUrl]);
-
-	const shown = useMemo(
-		() =>
-			(repos ?? [])
-				.filter((r) => r.fullName.toLowerCase().includes(filter.toLowerCase()))
-				.slice(0, 50),
-		[repos, filter],
-	);
-
-	const add = async (fn: () => Promise<Project>, label: string) => {
-		setBusy(label);
-		setError("");
-		try {
-			props.onAdded(await fn());
-		} catch (e) {
-			setError((e as Error).message);
-		} finally {
-			setBusy("");
-		}
-	};
-
-	return (
-		<section className="panel">
-			<div className="tabs">
-				<button
-					type="button"
-					className={tab === "github" ? "on" : ""}
-					onClick={() => setTab("github")}
-				>
-					<Icon name="github" /> From GitHub
-				</button>
-				<button
-					type="button"
-					className={tab === "local" ? "on" : ""}
-					onClick={() => setTab("local")}
-				>
-					<Icon name="folder" /> Local folder
-				</button>
-				<button type="button" className="btn btn-ghost close" onClick={props.onClose}>
-					Cancel
-				</button>
-			</div>
-			{tab === "github" &&
-				(github ? (
-					<>
-						<input
-							className="wide"
-							placeholder="Filter your repositories…"
-							value={filter}
-							onChange={(e) => setFilter(e.target.value)}
-						/>
-						{!repos && !error && <p className="muted">Loading repositories…</p>}
-						{repos?.length === 0 && (
-							<p className="muted">
-								{installUrl
-									? "No repositories yet: install the studio's GitHub App on the ones it may use."
-									: "No repositories found for this token."}
-							</p>
-						)}
-						<ul className="repo-list">
-							{shown.map((r) => (
-								<li key={r.fullName}>
-									<div>
-										<strong>{r.fullName}</strong>
-										{r.private && <span className="tag">private</span>}
-										{r.description && <div className="muted small">{r.description}</div>}
-									</div>
-									<button
-										type="button"
-										className="btn btn-outline"
-										disabled={!!busy}
-										onClick={() => add(() => api.addGithub(r.fullName), r.fullName)}
-									>
-										{busy === r.fullName ? "Cloning…" : "Add"}
-									</button>
-								</li>
-							))}
-						</ul>
-						{installUrl && <ChooseRepos href={installUrl} />}
-					</>
-				) : (
-					<div className="connect-gh">
-						{props.status?.github.off ? (
-							<p className="muted">GitHub is turned off in Settings: add a local folder.</p>
-						) : props.status?.github.canSignIn ? (
-							<>
-								<p className="muted">
-									Connect your GitHub account to pick a repository. The token stays on this
-									computer, in the system keychain.
-								</p>
-								<ConnectGitHubButton onConnected={props.onGithub} />
-							</>
-						) : (
-							<p className="muted">
-								Not connected to GitHub. Paste a token in Settings, or in the browser start the
-								studio with <code>GITHUB_TOKEN</code> set. The token stays on this machine.
-							</p>
-						)}
-					</div>
-				))}
-			{tab === "local" && (
-				<div className="local-pick">
-					{desktop && (
-						<>
-							<button
-								type="button"
-								className="btn btn-accent"
-								disabled={!!busy}
-								onClick={async () => {
-									const dir = await desktop?.pickFolder();
-									if (dir) void add(() => api.addLocal(dir), "local");
-								}}
-							>
-								<Icon name="folder" /> {busy ? "Opening…" : "Choose folder…"}
-							</button>
-							<p className="muted small">
-								An Edge Delivery project: the folder with <code>fstab.yaml</code> or{" "}
-								<code>blocks/</code>.
-							</p>
-						</>
-					)}
-					<details open={!desktop}>
-						<summary className={desktop ? "muted small" : "sr-only"}>Or paste a path</summary>
-						<form
-							className="row"
-							onSubmit={(e) => {
-								e.preventDefault();
-								void add(() => api.addLocal(path.trim()), "local");
-							}}
-						>
-							<input
-								className="wide mono"
-								placeholder="/Users/you/projects/my-eds-site"
-								aria-label="Project folder path"
-								value={path}
-								onChange={(e) => setPath(e.target.value)}
-							/>
-							<button
-								type="submit"
-								className={desktop ? "btn btn-outline" : "btn btn-accent"}
-								disabled={!path.trim() || !!busy}
-							>
-								{busy ? "Opening…" : "Open"}
-							</button>
-						</form>
-					</details>
-				</div>
-			)}
-			{error && <p className="error">{error}</p>}
-		</section>
 	);
 }

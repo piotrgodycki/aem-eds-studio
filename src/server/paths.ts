@@ -7,4 +7,6 @@ export function studioHome(): string {
 }
 
 export const projectsFile = () => path.join(studioHome(), "projects.json");
+/** Copies of the repositories projects are linked to, only ever read. */
+export const linkedDir = () => path.join(studioHome(), "linked");
 export const workspacesDir = () => path.join(studioHome(), "workspaces");

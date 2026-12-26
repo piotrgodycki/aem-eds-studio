@@ -8,7 +8,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - Changes on the Code screen has two lists, Staged changes and Changes, the same ones as in VS Code and git. Plus stages a file, minus unstages it, and the button on a list's heading does it for all. A file staged and then edited again is in both, each with its own diff. A commit takes what is staged, or all changes when nothing is (STUDIO-448)
+- Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. The side menu and All projects show what a project works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
+
+### Fixed
+- A role's tour keeps its note inside the window. A part below the fold is scrolled into view first, a long list gets the note over its foot instead of far under it, and the ring stops at the project's sticky header. The note also slides from one step to the next instead of jumping (STUDIO-450)
+
+### Changed
+- The side menu is easier to read. Every screen of the project is in view at once in a window 800px tall, in brighter text and with no indentation, and the open one stands out. The last three chats and the open one are below the screens, the rest under Show all, and the pull requests are under them (STUDIO-442)
+- The side menu names only the open project, on top. Switch project leads to All projects (STUDIO-442)
+- The logo and the title of the window or browser tab say AEM EDS Studio, the app's own name, instead of aem-eds-studio (STUDIO-444)
+- While a project is open, the agents palette, in the app and on the desktop, calls work elsewhere "Another project", so another client's name stays off a shared screen (STUDIO-441)
 
 ## [0.4.12] - 2026-12-25
 

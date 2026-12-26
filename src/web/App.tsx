@@ -5,6 +5,7 @@ import {
 	api,
 	type Device,
 	desktop,
+	type LinkedRepo,
 	type Project,
 	type SetupCheck,
 	type Status,
@@ -14,6 +15,7 @@ import { DraftView } from "./DraftView.js";
 import { HelpDialog } from "./HelpDialog.js";
 import { Icon, type IconName, Lockup } from "./Icon.js";
 import { restoreKept } from "./kept.js";
+import { keepOpenProject } from "./openProject.js";
 import { PairedDevice, PairScreen, Unpaired, useOnComputer } from "./Pairing.js";
 import { Projects } from "./Projects.js";
 import { ProjectView } from "./ProjectView.js";
@@ -47,6 +49,8 @@ export function App() {
 	const [device, setDevice] = useState<Device | null>(null);
 	const [unpaired, setUnpaired] = useState(false);
 	const review = route.page === "draft";
+	const openId = "id" in route ? route.id : undefined;
+	useEffect(() => keepOpenProject(openId), [openId]);
 
 	useEffect(() => {
 		const onUnpaired = () => setUnpaired(true);
@@ -97,12 +101,17 @@ export function App() {
 		setSetupIssues(openIssues(checks).length);
 		api.status().then(setStatus, () => {});
 	}, []);
+	const onProjectChanged = useCallback(
+		(p: Project) => setProjects((list) => list.map((x) => (x.id === p.id ? p : x))),
+		[],
+	);
 	const setGithub = (github: Status["github"]) => setStatus((s) => s && { ...s, github });
 
-	const usageLink = (sub: boolean) => (
+	const open = "id" in route ? projects.find((p) => p.id === route.id) : undefined;
+	const usageLink = (
 		<button
 			type="button"
-			className={`side-link${sub ? " side-sub" : ""}`}
+			className="side-link"
 			title="Usage: plan limits and tokens"
 			onClick={() => setUsageOpen(true)}
 		>
@@ -155,28 +164,25 @@ export function App() {
 							</button>
 						</div>
 
+						{open && <OpenProject project={open} />}
+						{open?.linked && <WorksWith linked={open.linked} />}
 						<nav className="side-nav" aria-label="Main">
-							<SideLink
-								href={href.projects()}
-								icon="folder"
-								label="All projects"
-								on={route.page === "projects"}
-							/>
-							{projects.length > 0 && <div className="side-label">Projects</div>}
-							{projects.map((p) => (
-								<ProjectLinks key={p.id} project={p} route={route} usage={usageLink(true)} />
-							))}
-							{/* An open project lists Usage in its Studio group. */}
-							{route.page === "projects" && (
+							{open ? (
+								<ProjectNav key={open.id} project={open} route={route} usage={usageLink} />
+							) : (
 								<>
-									<div className="side-label">Studio</div>
-									{usageLink(false)}
+									<SideLink
+										href={href.projects()}
+										icon="folder"
+										label="All projects"
+										on={route.page === "projects"}
+									/>
+									{usageLink}
 								</>
 							)}
 						</nav>
 
 						<div className="side-foot">
-							{"id" in route && !collapsed && <PullsPanel projectId={route.id} />}
 							<UpdatePill />
 							<div className="side-actions">
 								{!collapsed && <RolePicker projectId={"id" in route ? route.id : undefined} />}
@@ -235,6 +241,7 @@ export function App() {
 								newBlock={route.newBlock}
 								block={route.block}
 								file={route.file}
+								onChanged={onProjectChanged}
 							/>
 						)}
 						{route.page === "draft" && (
@@ -243,7 +250,7 @@ export function App() {
 					</div>
 					{/* The review is about one draft: the palette would cover its preview. */}
 					{/* The desktop app has its own palette in the screen's corner, shown while the window is away. */}
-					{!review && !desktop && <AgentsPalette />}
+					{!review && !desktop && <AgentsPalette openProject={openId} />}
 				</div>
 			</OpenMenu.Provider>
 		</PairedDevice.Provider>
@@ -271,119 +278,87 @@ function SideLink(props: {
 	icon: IconName;
 	label: string;
 	on: boolean;
-	sub?: boolean;
 	/** A number at the right, e.g. the drafts in review. */
 	count?: number;
+	/** Something inside it is open, e.g. a chat thread: the icon lights up. */
+	holds?: boolean;
 	/** The name a role's tour points at this link by (roleTours.ts). */
 	tour?: string;
-	/** Shown instead of the icon when the menu is folded (a project's initial). */
-	initial?: string;
 }) {
 	return (
 		<a
 			href={props.href}
-			className={`side-link${props.on ? " on" : ""}${props.sub ? " side-sub" : ""}`}
+			className={`side-link${props.on ? " on" : ""}${props.holds ? " holds" : ""}`}
 			aria-current={props.on ? "page" : undefined}
 			title={props.label}
 			data-tour={props.tour}
 		>
-			<Icon name={props.icon} className={props.initial ? "side-icon" : undefined} />
-			{props.initial && (
-				<span className="side-initial" aria-hidden="true">
-					{props.initial}
-				</span>
-			)}
+			<Icon name={props.icon} />
 			<span className="side-text">{props.label}</span>
 			{!!props.count && <span className="side-count side-count-quiet">{props.count}</span>}
 		</a>
 	);
 }
 
-/**
- * Whether a fold in the side menu is open: as the user left it, remembered on
- * this computer, else `initial` (which may change, e.g. a project once opened).
- */
-function useFold(key: string, initial: boolean): [boolean, () => void] {
-	const storeKey = `studio.fold.${key}`;
-	const [saved, setSaved] = useState<boolean | null>(() => {
+/** Whether a group in the side menu is open: as the user left it, remembered on this computer. */
+function useFold(label: string): [boolean, () => void] {
+	const storeKey = `studio.fold.group.${label}`;
+	const [open, setOpen] = useState(() => {
 		try {
-			const v = localStorage.getItem(storeKey);
-			return v === null ? null : v === "1";
+			return localStorage.getItem(storeKey) !== "0";
 		} catch {
-			return null;
+			return true;
 		}
 	});
-	const open = saved ?? initial;
 	const toggle = () => {
 		try {
 			localStorage.setItem(storeKey, open ? "0" : "1");
 		} catch {}
-		setSaved(!open);
+		setOpen(!open);
 	};
 	return [open, toggle];
 }
 
-/** The chevron that opens or folds a part of the side menu. */
-function FoldButton(props: { open: boolean; onClick: () => void; label: string }) {
+/** The repositories linked to the open project (Project settings). One from GitHub opens there. */
+function WorksWith(props: { linked: LinkedRepo[] }) {
 	return (
-		<button
-			type="button"
-			className={`side-fold${props.open ? " open" : ""}`}
-			aria-expanded={props.open}
-			aria-label={`${props.open ? "Fold" : "Open"} ${props.label}`}
-			title={`${props.open ? "Fold" : "Open"} ${props.label}`}
-			onClick={props.onClick}
-		>
-			<Icon name="chevron" size={14} />
-		</button>
-	);
-}
-
-/**
- * A project in the side menu, folding like an accordion. The open project shows
- * every screen it has, in the same order for every role (sections.ts). Another
- * project unfolds to its chat and threads.
- */
-function ProjectLinks(props: { project: Project; route: Route; usage: React.ReactNode }) {
-	const { project: p, route } = props;
-	const here = "id" in route && route.id === p.id;
-	const [open, toggle] = useFold(`project.${p.id}`, here);
-	return (
-		<div className={`side-project${here ? " here" : ""}`}>
-			<div className="side-row">
-				<SideLink
-					href={href.project(p.id)}
-					icon={p.source.type === "github" ? "github" : "folder"}
-					label={p.name}
-					initial={p.name.slice(0, 1).toUpperCase()}
-					on={false}
-				/>
-				<FoldButton open={open} onClick={toggle} label={p.name} />
-			</div>
-			{open && here && <ProjectNav project={p} route={route} usage={props.usage} />}
-			{open && !here && <ChatLinks projectId={p.id} />}
+		<div className="side-linked">
+			<span>Works with</span>
+			{props.linked.map((l) =>
+				l.repo ? (
+					<a
+						key={l.path}
+						href={`https://github.com/${l.repo}`}
+						target="_blank"
+						rel="noreferrer"
+						title={l.note ?? `Open ${l.repo} on GitHub`}
+					>
+						{l.name}
+					</a>
+				) : (
+					<span key={l.path} title={l.note ?? l.path}>
+						{l.name}
+					</span>
+				),
+			)}
 		</div>
 	);
 }
 
-/** The chat's link with its threads under a fold. */
-function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) {
-	const [open, toggle] = useFold(`chat.${props.projectId}`, true);
+/** The open project, above its screens. It leads to All projects, the one place that names the others. */
+function OpenProject(props: { project: Project }) {
+	const { name } = props.project;
 	return (
-		<>
-			<div className="side-row">
-				<SideLink
-					href={href.project(props.projectId)}
-					icon="chat"
-					label="Chat"
-					on={!!props.on}
-					tour="nav-chat"
-					sub
-				/>
-				<FoldButton open={open} onClick={toggle} label="the threads" />
-			</div>
-			{open && <ThreadLinks projectId={props.projectId} current={props.thread} />}
-		</>
+		<a className="side-open" href={href.projects()} title={`${name}. Switch project`}>
+			<span className="side-open-initial" aria-hidden="true">
+				{name.slice(0, 1).toUpperCase()}
+			</span>
+			<span className="side-open-name">
+				<strong>{name}</strong>
+				<span>Switch project</span>
+			</span>
+			<Icon name="forward" size={14} />
+		</a>
 	);
 }
 
@@ -392,17 +367,11 @@ function ChatLinks(props: { projectId: string; on?: boolean; thread?: string }) 
  * it is folded, so the styles can keep the open screen in view, and all of them
  * in the menu of icons, which has no labels to unfold.
  */
-function SideGroup(props: { label?: string; children: React.ReactNode }) {
-	const [open, toggle] = useFold(`group.${props.label}`, true);
-	if (!props.label) return <div className="side-group">{props.children}</div>;
+function SideGroup(props: { label: string; children: React.ReactNode }) {
+	const [open, toggle] = useFold(props.label);
 	return (
 		<div className={`side-group${open ? "" : " folded"}`}>
-			<button
-				type="button"
-				className="side-label side-label-sub"
-				aria-expanded={open}
-				onClick={toggle}
-			>
+			<button type="button" className="side-label" aria-expanded={open} onClick={toggle}>
 				{props.label}
 				<Icon name="chevron" size={14} />
 			</button>
@@ -411,7 +380,10 @@ function SideGroup(props: { label?: string; children: React.ReactNode }) {
 	);
 }
 
-/** The open project's screens, with what waits in two of them: drafts in review and agents at work. */
+/**
+ * The open project's screens, with what waits in two of them (drafts in review and
+ * agents at work), then its recent chats and pull requests.
+ */
 function ProjectNav(props: { project: Project; route: Route; usage: React.ReactNode }) {
 	const { project: p, route } = props;
 	const [drafts, setDrafts] = useState(0);
@@ -427,45 +399,45 @@ function ProjectNav(props: { project: Project; route: Route; usage: React.ReactN
 	const tab = route.page === "project" ? route.tab : route.page === "draft" ? "drafts" : null;
 	const thread = route.page === "project" ? route.thread : undefined;
 	const count = (s: Section) => (s.tab === "drafts" ? drafts : s.tab === "agents" ? working : 0);
+	const links = (sections: Section[]) =>
+		sections
+			.filter((s) => onComputer || !s.computerOnly)
+			.map((s) => (
+				<SideLink
+					key={s.tab}
+					href={s.link(p.id)}
+					icon={s.icon}
+					label={s.label}
+					on={tab === s.tab && route.page === "project" && !thread}
+					holds={s.tab === "chat" && !!thread}
+					count={count(s)}
+					tour={`nav-${s.tab}`}
+				/>
+			));
 	return (
 		<>
-			{SECTION_GROUPS.map((group) => (
-				<SideGroup key={group.label ?? "top"} label={group.label}>
-					{group.sections
-						.filter((s) => onComputer || !s.computerOnly)
-						.map((s) =>
-							s.tab === "chat" ? (
-								<ChatLinks
-									key={s.tab}
-									projectId={p.id}
-									on={tab === "chat" && !thread}
-									thread={thread}
-								/>
-							) : (
-								<SideLink
-									key={s.tab}
-									href={s.link(p.id)}
-									icon={s.icon}
-									label={s.label}
-									on={tab === s.tab && route.page === "project"}
-									count={count(s)}
-									tour={`nav-${s.tab}`}
-									sub
-								/>
-							),
+			{SECTION_GROUPS.map(({ label, sections }) =>
+				label ? (
+					<SideGroup key={label} label={label}>
+						{links(sections)}
+						{label === "Work" && route.page === "draft" && (
+							<SideLink
+								href={href.draft(p.id, route.name)}
+								icon="pointer"
+								label={`Review: ${route.name}`}
+								on
+							/>
 						)}
-					{group.label === "Work" && route.page === "draft" && (
-						<SideLink
-							href={href.draft(p.id, route.name)}
-							icon="pointer"
-							label={`Review: ${route.name}`}
-							on
-							sub
-						/>
-					)}
-					{group.label === "Studio" && props.usage}
-				</SideGroup>
-			))}
+						{label === "Studio" && props.usage}
+					</SideGroup>
+				) : (
+					<div key="top" className="side-group">
+						{links(sections)}
+					</div>
+				),
+			)}
+			<ThreadLinks projectId={p.id} current={thread} />
+			<PullsPanel projectId={p.id} />
 		</>
 	);
 }
