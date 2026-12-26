@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { Icon, type IconName } from "./Icon.js";
-import { grouped, redo, type Steps, step, undo } from "./templateSteps.js";
+import { grouped, redo, type Steps, step, undo, variantChoices } from "./templateSteps.js";
 import { useOutside } from "./useOutside.js";
 
 type Section = TemplateSpec["sections"][number];
@@ -514,6 +514,7 @@ function Builder(props: {
 										key={`${si}-${bi}`}
 										project={project}
 										block={b}
+										variants={inv?.blocks.find((x) => x.name === b.name)?.variants ?? []}
 										on={on}
 										first={si === 0 && bi === 0}
 										last={si === spec.sections.length - 1 && bi === s.blocks.length - 1}
@@ -691,6 +692,8 @@ function TemplateMenu(props: {
 function BlockRow(props: {
 	project: Project;
 	block: Block;
+	/** The variants the block offers. */
+	variants: string[];
 	on: boolean;
 	first: boolean;
 	last: boolean;
@@ -769,6 +772,7 @@ function BlockRow(props: {
 				<BlockContent
 					project={props.project}
 					block={block}
+					variants={props.variants}
 					onVariant={props.onVariant}
 					onChange={props.onFields}
 				/>
@@ -781,10 +785,13 @@ function BlockRow(props: {
 function BlockContent(props: {
 	project: Project;
 	block: Block;
+	/** The variants the block offers. */
+	variants: string[];
 	onVariant: (variant: string[]) => void;
 	onChange: (fields: Record<string, string>) => void;
 }) {
 	const { block } = props;
+	const choices = variantChoices(props.variants, block.variant);
 	const [fields, setFields] = useState<Array<{ name: string; label: string }> | null>(null);
 	useEffect(() => {
 		api.blockFields(props.project.id, block.name).then(setFields, () => setFields([]));
@@ -812,15 +819,18 @@ function BlockContent(props: {
 			))}
 			<label className="small">
 				<span>Variant</span>
-				<input
-					key={block.variant.join(",")}
-					placeholder="None"
-					defaultValue={block.variant.join(", ")}
-					onBlur={(e) => {
-						const variant = names(e.target.value);
-						if (variant.join() !== block.variant.join()) props.onVariant(variant);
-					}}
-				/>
+				<select
+					value={block.variant.join(" ")}
+					disabled={!choices.length}
+					onChange={(e) => props.onVariant(e.target.value ? e.target.value.split(" ") : [])}
+				>
+					<option value="">{choices.length ? "Default" : "No variants"}</option>
+					{choices.map((v) => (
+						<option key={v} value={v}>
+							{v}
+						</option>
+					))}
+				</select>
 			</label>
 		</div>
 	);
