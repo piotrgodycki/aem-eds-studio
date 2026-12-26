@@ -96,7 +96,7 @@ export function RepoSource(props: {
 						{repos?.length === 0 && (
 							<p className="muted">
 								{installUrl
-									? "No repositories yet: install the studio's GitHub App on the ones it may use."
+									? "No repositories yet. Install the studio's GitHub App on some."
 									: "No repositories found for this token."}
 							</p>
 						)}
@@ -128,15 +128,14 @@ export function RepoSource(props: {
 						) : props.status?.github.canSignIn ? (
 							<>
 								<p className="muted">
-									Connect your GitHub account to pick a repository. The token stays on this
-									computer, in the system keychain.
+									Connect GitHub to pick a repository. The token stays in this computer's keychain.
 								</p>
 								<ConnectGitHubButton onConnected={props.onConnected} />
 							</>
 						) : (
 							<p className="muted">
-								Not connected to GitHub. Paste a token in Settings, or in the browser start the
-								studio with <code>GITHUB_TOKEN</code> set. The token stays on this machine.
+								Not connected to GitHub. Paste a token in Settings, or start the studio with{" "}
+								<code>GITHUB_TOKEN</code> set.
 							</p>
 						)}
 					</div>

@@ -68,7 +68,7 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 		const ok = await confirmAction({
 			title: "Delete this template?",
 			item: t.title,
-			detail: "The template and its starting content are removed. Pages already made from it stay.",
+			detail: "Deletes its starting content too. Pages made from it stay.",
 			action: "Delete",
 		});
 		if (!ok) return;
@@ -143,9 +143,7 @@ function TemplateList(props: {
 			<div className="template-empty">
 				<Icon name="copy" size={22} />
 				<strong>No templates yet</strong>
-				<p className="muted small">
-					Put the site's blocks in order once, and authors start new pages from it.
-				</p>
+				<p className="muted small">A ready layout authors start new pages from.</p>
 			</div>
 		);
 	const next = list.find((t) => hasBlocks(t) && !settled.includes(t.name));
@@ -596,8 +594,7 @@ function Builder(props: {
 						<p className="muted small">Starting the preview…</p>
 					)}
 					<p className="muted small">
-						The header and footer come from the site's /nav and /footer. Empty blocks show their own
-						sample.
+						The header and footer are the site's own. Empty blocks show a sample.
 					</p>
 				</section>
 			</div>

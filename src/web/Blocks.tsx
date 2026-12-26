@@ -183,11 +183,11 @@ function UsageNote(props: {
 				<div>
 					<strong>Blocks not checked yet</strong>
 					<p className="muted small">
-						The site's pages couldn't be read.{" "}
+						Couldn't read the site's pages.{" "}
 						{project.rumDomain
 							? "Check the site's domain and add the RUM key"
 							: "Set the site's domain and RUM key"}{" "}
-						to see which blocks are unused, rarely clicked or send no events.
+						to see how blocks are used.
 					</p>
 				</div>
 				<a className="btn btn-outline btn-sm push-right" href={href.performance(project.id)}>
@@ -284,7 +284,7 @@ function BlockPane(props: {
 				<div className="block-stage">
 					<p className={`block-problem ${error ? "error" : "muted"}`}>
 						{!onComputer
-							? "The preview shows on the computer the studio runs on."
+							? "The preview shows only on the studio's computer."
 							: error ||
 								(gallery
 									? `blocks/${name}/ has no ${name}.js or ${name}.css to show.`

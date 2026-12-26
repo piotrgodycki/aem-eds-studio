@@ -83,10 +83,10 @@ export function CodeChanges(props: {
 			title: isNew ? "Delete this new file?" : "Discard the changes in this file?",
 			item: c.path,
 			detail: isNew
-				? "It was never committed, so it can't be brought back."
+				? "Never committed, so it can't be brought back."
 				: code.staged.some((s) => s.path === c.path)
-					? "It goes back to what is staged, also what was changed outside the studio."
-					: "It goes back to the last commit, also what was changed outside the studio.",
+					? "Goes back to what is staged. Changes made outside the studio are lost too."
+					: "Goes back to the last commit. Changes made outside the studio are lost too.",
 			action: isNew ? "Delete file" : "Discard changes",
 			icon: isNew ? "trash" : "undo",
 		});

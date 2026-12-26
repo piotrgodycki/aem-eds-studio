@@ -323,7 +323,7 @@ function Message(props: {
 			)}
 			{m.queued && (
 				<span className="queued">
-					<span className="dot dot-running" /> Queued: the agent answers it after the current reply
+					<span className="dot dot-running" /> Queued until the current reply ends
 				</span>
 			)}
 			{m.confirmed && (

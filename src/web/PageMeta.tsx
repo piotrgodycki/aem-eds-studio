@@ -221,8 +221,8 @@ export function PageMetaCard(props: { project: Project }) {
 				</span>
 			</summary>
 			<p className="muted small">
-				The whole event is yours: its name and every field. A dot nests a field, so site.section
-				goes into site. Saved in .edsrc.json, and scripts/page-meta.js is written from it.
+				A dot nests a field: site.section goes into site. Saved in .edsrc.json and
+				scripts/page-meta.js.
 			</p>
 			<div className="pm-bar">
 				<label className="muted small">
@@ -246,7 +246,7 @@ export function PageMetaCard(props: { project: Project }) {
 									!list.length ||
 									(await confirmAction({
 										title: `Start from ${label}?`,
-										detail: "The fields here are replaced. Nothing is saved until you save.",
+										detail: "Replaces the fields here. Nothing is saved until you save.",
 										action: "Replace the fields",
 									}));
 								if (ok) setRows(keyed(fields));
@@ -452,7 +452,7 @@ function PropertyRow(props: {
 					<textarea
 						rows={2}
 						aria-label="What it returns, for the agent"
-						placeholder="What it returns, e.g. whether the visitor is signed in: the session cookie is there"
+						placeholder="What it returns, e.g. whether the visitor is signed in"
 						value={p.describe ?? ""}
 						onChange={(e) => props.onChange({ describe: e.target.value })}
 					/>
@@ -482,9 +482,7 @@ export function PageCheck(props: { project: Project; hasRules: boolean }) {
 		<div className="pm-check">
 			<div className="row">
 				<strong className="small">Pages</strong>
-				<span className="muted small">
-					the published pages against the required and allowed values
-				</span>
+				<span className="muted small">published pages against the rules</span>
 				<button
 					type="button"
 					className="btn btn-outline btn-sm push-right"
