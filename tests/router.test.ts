@@ -14,6 +14,17 @@ describe("the Blocks screen's routes", () => {
 			file: "blocks/hero/hero.js",
 		});
 	});
+	it("opens a file on the Code screen at a line", () => {
+		expect(href.code("site", "scripts/scripts.js", 30)).toBe(
+			"#/p/site/code/scripts%2Fscripts.js/30",
+		);
+		expect(parseRoute(href.code("site", "scripts/scripts.js", 30))).toMatchObject({
+			tab: "code",
+			file: "scripts/scripts.js",
+			line: 30,
+		});
+		expect(parseRoute("#/p/site/code/scripts%2Fscripts.js/x")).not.toHaveProperty("line");
+	});
 	it("opens the list with the New block form", () => {
 		expect(parseRoute(href.newBlock("site"))).toEqual({
 			page: "project",

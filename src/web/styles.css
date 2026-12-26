@@ -4912,7 +4912,7 @@ ul.tour-list {
 .perf {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
+	gap: 16px;
 	padding-top: 16px;
 }
 .perf-bar {
@@ -4921,36 +4921,152 @@ ul.tour-list {
 	align-items: center;
 	gap: 10px;
 }
-.perf-cards {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-	gap: 12px;
+.perf-bar .seg button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 }
-.perf-card {
+.perf-data {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 14px 16px;
+	gap: 16px;
+	transition: opacity 0.15s;
+}
+/* The old numbers stay, dimmed, while another device or period is read. */
+.perf-busy {
+	opacity: 0.55;
+}
+/* The verdict on the left, each vital on its scale on the right. */
+.perf-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+	gap: 24px;
+	align-items: center;
+	padding: 20px;
 	border: 1px solid var(--line);
 	border-radius: 12px;
 	background: var(--surface);
 }
-.perf-label {
-	font: 600 10.5px var(--mono);
-	letter-spacing: 0.08em;
-	color: var(--muted);
-}
-.perf-value {
-	font-size: 26px;
-	font-weight: 600;
-}
-.perf-split {
+.perf-say {
 	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+.perf-say strong {
+	font-size: 26px;
+	line-height: 1.15;
+}
+.perf-gauges {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 20px;
+}
+.perf-gauge {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.perf-gauge strong {
+	font-size: 22px;
+}
+.perf-scale {
+	position: relative;
+	padding-bottom: 16px;
+}
+.perf-scale-bar {
+	position: relative;
+	display: flex;
+	gap: 2px;
 	height: 6px;
-	margin-top: 8px;
-	overflow: hidden;
+}
+.perf-scale-bar i {
 	border-radius: 3px;
-	background: var(--line);
+	opacity: 0.45;
+}
+.perf-scale-bar i:last-of-type {
+	flex: 1;
+}
+/* The marker of the site's own value. */
+.perf-scale-bar b {
+	position: absolute;
+	top: -4px;
+	width: 4px;
+	height: 14px;
+	margin-left: -2px;
+	border-radius: 2px;
+	background: var(--paper);
+	box-shadow: 0 0 0 2px var(--surface);
+}
+.perf-scale-ticks span {
+	position: absolute;
+	bottom: 0;
+	transform: translateX(-50%);
+	font-size: 10px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+.perf-fixes {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.perf-fixes li {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 0;
+	border-top: 1px solid var(--line);
+}
+.perf-fixes li:last-child {
+	padding-bottom: 0;
+}
+.perf-fixes li > div {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.perf-fixes strong {
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.perf-num {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	font: 600 12px var(--mono);
+	background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.perf-label {
+	font: 600 11px var(--mono);
+	letter-spacing: 0.08em;
+}
+/* A rating or a value on its colour's tint, so it reads without the colour alone. */
+.perf-chip {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+	color: var(--muted);
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.perf-chip-good {
+	color: var(--ok);
+}
+.perf-chip-ni {
+	color: var(--warn);
+}
+.perf-chip-poor {
+	color: var(--bad);
 }
 .good {
 	color: var(--ok);
@@ -5003,9 +5119,31 @@ ul.tour-list {
 	border-bottom: 1px solid var(--line);
 	overflow-wrap: anywhere;
 }
+.perf-table tr:last-child td {
+	border-bottom: 0;
+}
+.perf-table a {
+	color: inherit;
+	text-decoration: none;
+}
+.perf-table a:hover {
+	text-decoration: underline;
+}
 /* A value stays on one line; only the page's path wraps. */
 .perf-table td:not(.mono) {
 	white-space: nowrap;
+}
+/* The page's views with a bar under them, against the busiest page of the list. */
+.perf-views {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 64px;
+}
+.perf-views i {
+	height: 3px;
+	border-radius: 2px;
+	background: var(--muted);
 }
 .perf-phases {
 	display: grid;
@@ -5025,20 +5163,61 @@ ul.tour-list {
 .perf-phase ul {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	margin: 10px 0 0;
+	margin: 8px -6px 0;
 	padding: 0;
 	list-style: none;
 	font-size: 12.5px;
 }
-.perf-phase li {
+.perf-fn {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
+	padding: 4px 6px;
+	border-radius: 6px;
 	overflow-wrap: anywhere;
+	color: inherit;
+	text-decoration: none;
 }
-.perf-phase li .muted {
+.perf-fn-file {
 	font-size: 11px;
+}
+/* A function that opens in Code says so when pointed at. */
+a.perf-fn:hover,
+a.perf-fn:focus-visible {
+	background: var(--surface);
+}
+a.perf-fn:hover .perf-fn-name {
+	color: var(--accent);
+}
+.perf-fn-warn .perf-fn-name {
+	color: var(--warn);
+}
+/* On a phone the path needs the room more than the views do. */
+@media (max-width: 560px) {
+	.perf-wide {
+		display: none;
+	}
+	.perf-table th,
+	.perf-table td {
+		padding-inline: 4px;
+	}
+	.perf-gauges {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.perf-fixes li {
+		flex-wrap: wrap;
+	}
+	.perf-fixes li > div {
+		flex-basis: calc(100% - 40px);
+	}
+	.perf-fixes .btn {
+		margin-left: 38px;
+	}
+}
+@media (max-width: 900px) {
+	.perf-hero {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 .perf-setup {
 	display: flex;
@@ -5048,8 +5227,21 @@ ul.tour-list {
 	border: 1px dashed var(--line);
 	border-radius: 12px;
 }
+.perf-setup p {
+	max-width: 70ch;
+	margin: 0;
+}
 .perf-setup .row {
 	flex-wrap: wrap;
+	align-items: flex-end;
+}
+.perf-setup label,
+.perf-field {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 200px;
 }
 /* A masked field with its eye inside the same box. */
 .hidden-field {
