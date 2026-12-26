@@ -10,6 +10,7 @@ import {
 	METRICS,
 	type Metric,
 	PHASES,
+	Phases,
 	Pages,
 	PhaseStep,
 	RATING_LABEL,
@@ -237,17 +238,9 @@ function FixList(props: Props) {
 					What runs when{" "}
 					<span className="muted small">Pick a function to open it in Code.</span>
 				</h3>
-				<div className="pv-lanes">
-					{PHASES.map(([key, name, when], i) => (
-						<div key={key} className="pv-lane">
-							<div className="pv-lane-head" title={when}>
-								<span className="perf-step">{i + 1}</span>
-								<strong>{name}</strong>
-							</div>
-							<Steps {...props} phase={key} />
-						</div>
-					))}
-				</div>
+				{props.inv.phases && (
+					<Phases projectId={props.project.id} phases={props.inv.phases} link={props.link} />
+				)}
 			</section>
 			{rum.pages.length > 0 && <Pages rum={rum} domain={props.project.rumDomain} />}
 			{props.project.rumDomain && (

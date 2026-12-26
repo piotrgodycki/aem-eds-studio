@@ -55,9 +55,9 @@ export function verdict(rum: RumResult): { tone: string; title: string } {
 }
 
 export const PHASES = [
-	["eager", "Eager", "Before the first paint. Decides LCP."],
-	["lazy", "Lazy", "Right after. The rest of the page."],
-	["delayed", "Delayed", "About 3 s after load. Martech, tag managers, chat."],
+	["eager", "Eager", "before the first paint, decides LCP"],
+	["lazy", "Lazy", "right after, the rest of the page"],
+	["delayed", "Delayed", "about 3 s after load: martech, tag managers, chat"],
 ] as const;
 
 /**
@@ -194,30 +194,7 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 						No loadEager, loadLazy or loadDelayed in scripts/scripts.js.
 					</p>
 				)}
-				{inv?.phases && (
-					<ol className="perf-flow">
-						{PHASES.map(([key, title, when], i) => {
-							const steps = inv.phases?.[key] ?? [];
-							return (
-								<li key={key} className="perf-phase">
-									<div className="perf-phase-head">
-										<span className="perf-step">{i + 1}</span>
-										<h4>{title}</h4>
-										<span className="muted small push-right">{steps.length}</span>
-									</div>
-									<p className="muted small">{when}</p>
-									<ul>
-										{steps.map((s) => (
-											<li key={s.name}>
-												<PhaseStep projectId={id} step={s} link={onComputer} />
-											</li>
-										))}
-									</ul>
-								</li>
-							);
-						})}
-					</ol>
-				)}
+				{inv?.phases && <Phases projectId={id} phases={inv.phases} link={onComputer} />}
 			</section>
 			{props.project.rumDomain && <GoLiveCheck projectId={id} domain={props.project.rumDomain} />}
 				</>
@@ -228,34 +205,60 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 
 type Step = NonNullable<Inventory["phases"]>["eager"][number];
 
-/** One function of a loading phase. With its place known, it opens there on the Code screen. */
+/** The three loading phases side by side. A function with a known place opens there in Code. */
+export function Phases(props: {
+	projectId: string;
+	phases: NonNullable<Inventory["phases"]>;
+	link: boolean;
+}) {
+	return (
+		<div className="perf-phases">
+			{PHASES.map(([key, title, when], i) => {
+				const steps = props.phases[key] ?? [];
+				const warn = steps.find((s) => s.warn)?.warn;
+				return (
+					<div key={key} className="perf-phase">
+						<h4>
+							{i + 1}. {title}
+						</h4>
+						<span className="muted small">{when}</span>
+						<ul>
+							{steps.map((s) => (
+								<li key={s.name}>
+									<PhaseStep projectId={props.projectId} step={s} link={props.link} />
+								</li>
+							))}
+						</ul>
+						{warn && <p className="warn-text small">{warn}</p>}
+					</div>
+				);
+			})}
+		</div>
+	);
+}
+
 export function PhaseStep(props: { projectId: string; step: Step; link: boolean }) {
 	const { step } = props;
 	const body = (
 		<>
-			<span className="mono perf-fn-name">{step.name}()</span>
-			<span className="muted mono perf-fn-file">
-				{step.file}
-				{step.line ? `:${step.line}` : ""}
+			<span className="mono perf-fn-name">
+				{step.warn ? "⚠ " : ""}
+				{step.name}
 			</span>
+			<span className="muted mono perf-fn-file">{step.file}</span>
 		</>
 	);
-	return (
-		<>
-			{props.link && step.path ? (
-				<a
-					className={`perf-fn${step.warn ? " perf-fn-warn" : ""}`}
-					href={href.code(props.projectId, step.path, step.line)}
-					title={`Open ${step.name} in Code`}
-				>
-					{body}
-					<Icon name="code" size={13} />
-				</a>
-			) : (
-				<span className={`perf-fn${step.warn ? " perf-fn-warn" : ""}`}>{body}</span>
-			)}
-			{step.warn && <p className="warn-text small perf-fn-note">{step.warn}</p>}
-		</>
+	const cls = `perf-fn${step.warn ? " perf-fn-warn" : ""}`;
+	return props.link && step.path ? (
+		<a
+			className={cls}
+			href={href.code(props.projectId, step.path, step.line)}
+			title={`Open ${step.name} in Code, ${step.path}${step.line ? ` line ${step.line}` : ""}`}
+		>
+			{body}
+		</a>
+	) : (
+		<span className={cls}>{body}</span>
 	);
 }
 
@@ -399,21 +402,33 @@ function RumSetup(props: {
 				}
 			}}
 		>
-			<p className="small muted">RUM domain and key, kept in the keychain.</p>
-			<div className="row">
-				<Hidden
-					label="RUM domain"
-					placeholder="www.example.com"
-					value={domain}
-					onChange={setDomain}
-				/>
-				{props.keyState.canSave ? (
-					<Hidden
-						label="RUM domain key"
-						placeholder={props.keyState.saved ? "Key saved" : "Domain key"}
-						value={key}
-						onChange={setKey}
+			<strong>Connect the site's speed data</strong>
+			<p className="small muted">
+				LCP, INP, CLS and the slowest pages come from RUM, Adobe's measurements of real visits.
+				Enter the site's domain and the RUM domain key Adobe issued for it. The key stays in this
+				computer's keychain.
+			</p>
+			<div className="row perf-setup-fields">
+				<label>
+					<span className="small muted">Site domain</span>
+					<input
+						className="mono"
+						placeholder="www.example.com"
+						value={domain}
+						onChange={(e) => setDomain(e.target.value.trim())}
+						autoComplete="off"
 					/>
+				</label>
+				{props.keyState.canSave ? (
+					<label>
+						<span className="small muted">RUM domain key</span>
+						<Hidden
+							label="RUM domain key"
+							placeholder={props.keyState.saved ? "Key saved" : "Domain key"}
+							value={key}
+							onChange={setKey}
+						/>
+					</label>
 				) : (
 					<span className="muted small">
 						{props.keyState.env ? "Key from EDS_RUM_DOMAINKEY." : "Set EDS_RUM_DOMAINKEY."}
