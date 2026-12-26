@@ -373,7 +373,14 @@ export interface Inventory {
 	/** What runs in each loading phase (aem-eds-kit 0.4.113+). */
 	phases?: Record<
 		"eager" | "lazy" | "delayed",
-		Array<{ name: string; file: string; warn?: string }>
+		Array<{
+			name: string;
+			file: string;
+			/** Where the function is in the project, for the Code screen (a newer aem-eds-kit). */
+			path?: string;
+			line?: number;
+			warn?: string;
+		}>
 	> | null;
 }
 

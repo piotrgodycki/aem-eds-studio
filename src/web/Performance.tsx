@@ -1,41 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-	api,
-	type CdnCheck,
-	type Inventory,
-	type Project,
-	type RumResult,
-	type Vital,
-} from "./api.js";
+import { api, type CdnCheck, type Inventory, type Project, type RumResult } from "./api.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
-
-/** Google's thresholds: good up to the first number, poor above the second. */
-const LIMITS = { lcp: [2500, 4000], inp: [200, 500], cls: [0.1, 0.25] } as const;
-type Metric = keyof typeof LIMITS;
-
-const SHOW: Record<Metric, (v: number | null) => string> = {
-	lcp: (v) => (v === null ? "–" : `${(v / 1000).toFixed(1)} s`),
-	inp: (v) => (v === null ? "–" : `${Math.round(v)} ms`),
-	cls: (v) => (v === null ? "–" : v.toFixed(2)),
-};
-
-const GOOD_UNDER: Record<Metric, string> = { lcp: "2.5 s", inp: "200 ms", cls: "0.1" };
-
-function rating(m: Metric, v: number | null): string {
-	if (v === null) return "muted";
-	return v <= LIMITS[m][0] ? "good" : v <= LIMITS[m][1] ? "ni" : "poor";
-}
-
-const PHASES = [
-	["eager", "1. Eager", "before the first paint, decides LCP"],
-	["lazy", "2. Lazy", "right after, the rest of the page"],
-	["delayed", "3. Delayed", "about 3 s after load: martech, tag managers, chat"],
-] as const;
+import {
+	type Finding,
+	FULL_NAME,
+	findings,
+	LIMITS,
+	METRICS,
+	type Metric,
+	PHASES,
+	type Phases,
+	rating,
+	SHOW,
+	type Step,
+	stepLink,
+	TONE_LABEL,
+	verdict,
+} from "./vitals.js";
 
 /**
- * The Performance tab: Core Web Vitals from the site's RUM data (eds rum), the
- * pages to look at, and what runs in each loading phase (eds inspect).
+ * The Performance tab: Core Web Vitals from the site's RUM data (eds rum), what to
+ * fix first, what runs in each loading phase (eds inspect) and the pages to look at.
  */
 export function Performance(props: { project: Project; onSaved: (p: Project) => void }) {
 	const id = props.project.id;
@@ -50,7 +36,15 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 		canSave: boolean;
 	} | null>(null);
 	const [inv, setInv] = useState<Inventory | null>(null);
+	const onComputer = useOnComputer();
 	const ready = !!props.project.rumDomain && !!(keyState?.saved || keyState?.env);
+	const fixes = findings({
+		rum: ready ? rum : null,
+		phases: inv?.phases,
+		projectId: id,
+		site: props.project.rumDomain,
+		codeLinks: onComputer,
+	});
 	const [showSetup, setShowSetup] = useState(false);
 
 	useEffect(() => {
@@ -75,24 +69,12 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 	return (
 		<div className="perf">
 			<div className="perf-bar">
-				<strong>Core Web Vitals</strong>
 				<span className="muted small">
 					{props.project.rumDomain
-						? `from RUM, 75th percentile, ${props.project.rumDomain}`
-						: "from the site's RUM data"}
+						? `Real visits to ${props.project.rumDomain}, 75th percentile`
+						: "Real visits, from the site's RUM data"}
 				</span>
-				{ready && (
-					<button
-						type="button"
-						className="icon-btn push-right"
-						aria-expanded={showSetup}
-						title={showSetup ? "Hide the RUM settings" : "The RUM domain and key"}
-						onClick={() => setShowSetup(!showSetup)}
-					>
-						<Icon name={showSetup ? "eye" : "eyeOff"} size={16} label="RUM settings" />
-					</button>
-				)}
-				<fieldset className={`seg${ready ? "" : " push-right"}`}>
+				<fieldset className="seg push-right">
 					<legend className="sr-only">Device</legend>
 					{(["mobile", "desktop"] as const).map((d) => (
 						<button
@@ -102,6 +84,7 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 							aria-pressed={device === d}
 							onClick={() => setDevice(d)}
 						>
+							<Icon name={d === "mobile" ? "phone" : "desktop"} size={14} />
 							{d === "mobile" ? "Mobile" : "Desktop"}
 						</button>
 					))}
@@ -120,6 +103,17 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 						</button>
 					))}
 				</fieldset>
+				{ready && (
+					<button
+						type="button"
+						className="icon-btn"
+						aria-expanded={showSetup}
+						title="The RUM domain and key"
+						onClick={() => setShowSetup(!showSetup)}
+					>
+						<Icon name="settings" size={16} label="RUM settings" />
+					</button>
+				)}
 			</div>
 			{(!ready || showSetup) && keyState && (
 				<RumSetup
@@ -132,55 +126,19 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 			{ready && busy && !rum && <p className="muted">Reading the RUM data…</p>}
 			{rumError && <p className="error small">{rumError}</p>}
 			{ready && rum && (
-				<>
-					<div className="perf-cards">
-						{(["lcp", "inp", "cls"] as const).map((m) => (
-							<VitalCard key={m} metric={m} vital={rum[m]} />
-						))}
-						<div className="perf-card">
-							<span className="perf-label">Page views</span>
-							<span className="perf-value">{compact(rum.pageViews)}</span>
-							<span className="muted small">RUM samples, each standing for many views</span>
-						</div>
-					</div>
-					{rum.pages.length > 0 && (
-						<section className="perf-section">
-							<h3>
-								Pages to look at <span className="muted small">the worst first, {device}</span>
-							</h3>
-							<table className="perf-table">
-								<thead>
-									<tr>
-										<th>Page</th>
-										<th>LCP</th>
-										<th>INP</th>
-										<th>CLS</th>
-										<th>Views</th>
-									</tr>
-								</thead>
-								<tbody>
-									{rum.pages.map((p) => (
-										<tr key={p.path}>
-											<td className="mono">{p.path}</td>
-											{(["lcp", "inp", "cls"] as const).map((m) => (
-												<td key={m} className={rating(m, p[m])}>
-													{SHOW[m](p[m])}
-												</td>
-											))}
-											<td>{compact(p.views)}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
-					)}
-				</>
+				<div className={`perf-data${busy ? " perf-busy" : ""}`}>
+					<Verdict rum={rum} />
+				</div>
 			)}
-			{props.project.rumDomain && <GoLiveCheck projectId={id} domain={props.project.rumDomain} />}
+			{(fixes.length > 0 || (ready && rum)) && <FixList fixes={fixes} />}
 			<section className="perf-section">
 				<h3>
 					What runs when{" "}
-					<span className="muted small">read from scripts/scripts.js and scripts/delayed.js</span>
+					<span className="muted small">
+						{onComputer
+							? "Pick a function to open it in Code."
+							: "read from scripts/scripts.js and scripts/delayed.js"}
+					</span>
 				</h3>
 				{!inv && <p className="muted small">Reading the project…</p>}
 				{inv && !inv.phases && (
@@ -188,59 +146,197 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 						No loadEager, loadLazy or loadDelayed in scripts/scripts.js.
 					</p>
 				)}
-				{inv?.phases && (
-					<div className="perf-phases">
-						{PHASES.map(([key, title, when]) => {
-							const steps = inv.phases?.[key] ?? [];
-							const warn = steps.find((s) => s.warn)?.warn;
-							return (
-								<div key={key} className="perf-phase">
-									<h4>{title}</h4>
-									<span className="muted small">{when}</span>
-									<ul>
-										{steps.map((s) => (
-											<li key={s.name} className={s.warn ? "warn-text" : ""}>
-												<span className="mono">
-													{s.warn ? "⚠ " : ""}
-													{s.name}
-												</span>
-												<span className="muted mono">{s.file}</span>
-											</li>
-										))}
-									</ul>
-									{warn && <p className="warn-text small">{warn}</p>}
-								</div>
-							);
-						})}
-					</div>
-				)}
+				{inv?.phases && <PhaseColumns projectId={id} phases={inv.phases} link={onComputer} />}
 			</section>
+			{ready && rum && rum.pages.length > 0 && <Pages rum={rum} domain={props.project.rumDomain} />}
+			{props.project.rumDomain && <GoLiveCheck projectId={id} domain={props.project.rumDomain} />}
 		</div>
+	);
+}
+
+/** The site's verdict, and each vital on a scale against its two thresholds. */
+function Verdict(props: { rum: RumResult }) {
+	const { rum } = props;
+	const { tone, title } = verdict(rum);
+	return (
+		<div className="perf-hero">
+			<div className="perf-say">
+				<span className={`perf-chip perf-chip-${tone}`}>{TONE_LABEL[tone]}</span>
+				<strong>{title}</strong>
+				<span className="muted small">
+					{compact(rum.pageViews)} page views on {rum.device} in the last {rum.days} days
+				</span>
+			</div>
+			<div className="perf-gauges">
+				{METRICS.map((m) => (
+					<div key={m} className="perf-gauge" title={FULL_NAME[m]}>
+						<span className="perf-label">{m.toUpperCase()}</span>
+						<strong className={rating(m, rum[m].p75)}>{SHOW[m](rum[m].p75)}</strong>
+						<Scale metric={m} value={rum[m].p75} />
+						<span className="muted small">{Math.round(rum[m].good * 100)}% of visits good</span>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/** How far past the poor threshold the scale goes, so a poor value still has room. */
+const SCALE_END = 1.5;
+
+/** Where the 75th percentile sits against the good and poor thresholds. */
+function Scale(props: { metric: Metric; value: number | null }) {
+	const [good, poor] = LIMITS[props.metric];
+	const share = (v: number) => `${Math.min(v / (poor * SCALE_END), 1) * 100}%`;
+	return (
+		<div className="perf-scale" aria-hidden="true">
+			<div className="perf-scale-bar">
+				<i className="good-bg" style={{ width: share(good) }} />
+				<i className="ni-bg" style={{ width: share(poor - good) }} />
+				<i className="poor-bg" />
+				{props.value !== null && <b style={{ left: share(props.value) }} />}
+			</div>
+			<div className="perf-scale-ticks mono">
+				<span style={{ left: share(good) }}>{SHOW[props.metric](good)}</span>
+				<span style={{ left: share(poor) }}>{SHOW[props.metric](poor)}</span>
+			</div>
+		</div>
+	);
+}
+
+function FixList(props: { fixes: Finding[] }) {
+	return (
+		<section className="perf-section">
+			<h3>
+				What to fix <span className="muted small">The biggest win first.</span>
+			</h3>
+			{props.fixes.length === 0 && <p className="muted small">Nothing to fix.</p>}
+			<ol className="perf-fixes">
+				{props.fixes.map((f, i) => (
+					<li key={f.title}>
+						<span className={`perf-num ${f.tone}`}>{i + 1}</span>
+						<div>
+							<strong className={f.code ? "mono" : ""}>{f.title}</strong>
+							<span className="muted small">{f.detail}</span>
+						</div>
+						{f.action && (
+							<a
+								className="btn btn-outline btn-sm"
+								href={f.action.href}
+								{...(f.action.external ? { target: "_blank", rel: "noreferrer" } : {})}
+							>
+								<Icon name={f.action.external ? "external" : "code"} size={14} /> {f.action.label}
+							</a>
+						)}
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
+
+/** The three loading phases side by side. A function with a known place opens there in Code. */
+function PhaseColumns(props: { projectId: string; phases: Phases; link: boolean }) {
+	return (
+		<div className="perf-phases">
+			{PHASES.map(([key, title, when], i) => {
+				const steps = props.phases[key] ?? [];
+				const warn = steps.find((s) => s.warn)?.warn;
+				return (
+					<div key={key} className="perf-phase">
+						<h4>
+							{i + 1}. {title}
+						</h4>
+						<span className="muted small">{when}</span>
+						<ul>
+							{steps.map((s) => (
+								<li key={s.name}>
+									<PhaseStep
+										step={s}
+										link={props.link ? stepLink(props.projectId, s) : undefined}
+									/>
+								</li>
+							))}
+						</ul>
+						{warn && <p className="warn-text small">{warn}</p>}
+					</div>
+				);
+			})}
+		</div>
+	);
+}
+
+function PhaseStep(props: { step: Step; link?: string }) {
+	const { step, link } = props;
+	const body = (
+		<>
+			<span className="mono perf-fn-name">
+				{step.warn ? "⚠ " : ""}
+				{step.name}
+			</span>
+			<span className="muted mono perf-fn-file">{step.file}</span>
+		</>
+	);
+	const cls = `perf-fn${step.warn ? " perf-fn-warn" : ""}`;
+	if (!link) return <span className={cls}>{body}</span>;
+	return (
+		<a className={cls} href={link} title={`Open ${step.name} in Code, ${step.path}:${step.line}`}>
+			{body}
+		</a>
+	);
+}
+
+/** The pages with the worst vitals, each opening on the live site. */
+function Pages(props: { rum: RumResult; domain?: string }) {
+	const most = Math.max(...props.rum.pages.map((p) => p.views), 1);
+	return (
+		<section className="perf-section">
+			<h3>
+				Pages to look at <span className="muted small">The worst first.</span>
+			</h3>
+			<table className="perf-table">
+				<thead>
+					<tr>
+						<th>Page</th>
+						<th>LCP</th>
+						<th>INP</th>
+						<th>CLS</th>
+						<th className="perf-wide">Views</th>
+					</tr>
+				</thead>
+				<tbody>
+					{props.rum.pages.map((p) => (
+						<tr key={p.path}>
+							<td className="mono">
+								{props.domain ? (
+									<a href={`https://${props.domain}${p.path}`} target="_blank" rel="noreferrer">
+										{p.path}
+									</a>
+								) : (
+									p.path
+								)}
+							</td>
+							{METRICS.map((m) => (
+								<td key={m}>
+									<span className={`perf-chip perf-chip-${rating(m, p[m])}`}>{SHOW[m](p[m])}</span>
+								</td>
+							))}
+							<td className="perf-wide">
+								<span className="perf-views">
+									{compact(p.views)}
+									<i style={{ width: `${(p.views / most) * 100}%` }} />
+								</span>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</section>
 	);
 }
 
 function compact(n: number): string {
 	return n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n));
-}
-
-function VitalCard(props: { metric: Metric; vital: Vital }) {
-	const { metric, vital } = props;
-	return (
-		<div className="perf-card">
-			<span className="perf-label">{metric.toUpperCase()}</span>
-			<span className={`perf-value ${rating(metric, vital.p75)}`}>{SHOW[metric](vital.p75)}</span>
-			<span className="muted small">good under {GOOD_UNDER[metric]}</span>
-			<div
-				className="perf-split"
-				role="img"
-				aria-label={`${Math.round(vital.good * 100)}% good, ${Math.round(vital.ni * 100)}% need work, ${Math.round(vital.poor * 100)}% poor`}
-			>
-				<i className="good-bg" style={{ width: `${vital.good * 100}%` }} />
-				<i className="ni-bg" style={{ width: `${vital.ni * 100}%` }} />
-				<i className="poor-bg" style={{ width: `${vital.poor * 100}%` }} />
-			</div>
-		</div>
-	);
 }
 
 /** The site's domain and its RUM domain key (kept in the keychain), before there is data. */
@@ -277,21 +373,33 @@ function RumSetup(props: {
 				}
 			}}
 		>
-			<p className="small muted">RUM domain and key, kept in the keychain.</p>
-			<div className="row">
-				<Hidden
-					label="RUM domain"
-					placeholder="www.example.com"
-					value={domain}
-					onChange={setDomain}
-				/>
-				{props.keyState.canSave ? (
-					<Hidden
-						label="RUM domain key"
-						placeholder={props.keyState.saved ? "Key saved" : "Domain key"}
-						value={key}
-						onChange={setKey}
+			<strong>Connect the site's speed data</strong>
+			<p className="small muted">
+				LCP, INP, CLS and the slowest pages come from RUM, Adobe's measurements of real visits.
+				Enter the site's domain and the RUM domain key Adobe issued for it. The key stays in this
+				computer's keychain.
+			</p>
+			<div className="row perf-setup-fields">
+				<label>
+					<span className="small muted">Site domain</span>
+					<input
+						className="mono"
+						placeholder="www.example.com"
+						value={domain}
+						onChange={(e) => setDomain(e.target.value.trim())}
+						autoComplete="off"
 					/>
+				</label>
+				{props.keyState.canSave ? (
+					<div className="perf-field">
+						<span className="small muted">RUM domain key</span>
+						<Hidden
+							label="RUM domain key"
+							placeholder={props.keyState.saved ? "Key saved" : "Domain key"}
+							value={key}
+							onChange={setKey}
+						/>
+					</div>
 				) : (
 					<span className="muted small">
 						{props.keyState.env ? "Key from EDS_RUM_DOMAINKEY." : "Set EDS_RUM_DOMAINKEY."}

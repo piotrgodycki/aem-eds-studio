@@ -14,8 +14,8 @@ const READ_EVERY_MS = 4000;
  * The Code screen: the project's own files in VS Code's editor, and what isn't
  * committed yet as a diff with the way to a pull request.
  */
-export function Code(props: { project: Project; file?: string }) {
-	const { project, file } = props;
+export function Code(props: { project: Project; file?: string; line?: number }) {
+	const { project, file, line } = props;
 	const [files, { tabs, active, saves }] = useCodeFiles(project.id);
 	const [code, setCode] = useState<CodeState | null>(null);
 	const [view, setView] = useState<"edit" | "changes">("edit");
@@ -47,8 +47,8 @@ export function Code(props: { project: Project; file?: string }) {
 	);
 
 	useEffect(() => {
-		if (file) open(file);
-	}, [file, open]);
+		if (file) open(file, line ? lineStart(line) : undefined);
+	}, [file, line, open]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a save changes what git says
 	useEffect(() => void read(), [read, saves]);
@@ -213,6 +213,11 @@ export function Code(props: { project: Project; file?: string }) {
 			</div>
 		</section>
 	);
+}
+
+/** The start of a line, as the place for the editor to show. */
+function lineStart(line: number): IRange {
+	return { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 };
 }
 
 const SAVE_LABEL: Record<OpenFile["state"], string> = {

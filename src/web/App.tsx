@@ -250,6 +250,7 @@ export function App() {
 								newBlock={route.newBlock}
 								block={route.block}
 								file={route.file}
+								line={route.line}
 								onChanged={onProjectChanged}
 							/>
 						)}

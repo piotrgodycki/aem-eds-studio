@@ -137,6 +137,7 @@ export function ProjectView(props: {
 	block?: string;
 	/** The file to open on the Code screen. */
 	file?: string;
+	line?: number;
 	/** Its settings were saved: the side menu shows some of them. */
 	onChanged: (p: Project) => void;
 }) {
@@ -283,7 +284,7 @@ export function ProjectView(props: {
 			{tab === "code" &&
 				(onComputer ? (
 					<Suspense fallback={<p className="muted">Loading the editor…</p>}>
-						<Code project={project} file={props.file} />
+						<Code project={project} file={props.file} line={props.line} />
 					</Suspense>
 				) : (
 					<p className="muted">Code opens only on the studio's computer.</p>

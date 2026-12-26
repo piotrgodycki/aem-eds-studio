@@ -7,10 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Performance starts with a verdict for the site, such as "LCP needs work", and shows LCP, INP and CLS each on a scale against Google's thresholds. What to fix lists the biggest win first: a vital that isn't good with its slowest page, a third party that runs too early, a page that falls out of a good vital. Each has a button to the page or to the function in Code (STUDIO-474)
+- A function under What runs when opens on the Code screen at the line that defines it. A link to a file on the Code screen can name a line. Needs aem-eds-kit 0.4.156 (STUDIO-474)
 - DevOps, a role for the person who releases, and Releases, a screen for everyone. It lists the pull requests and pages that are ready to go live and says what holds the rest back. Pick what goes out: the studio merges the code, waits for it on the live site, publishes the pages and checks that they open, that their blocks and scripts work and that they aren't slower than before. It stops at the first step that fails, and each release keeps its steps and notes. Needs aem-eds-kit 0.4.152 (STUDIO-452)
 - Changes on the Code screen has two lists, Staged changes and Changes, the same ones as in VS Code and git. Plus stages a file, minus unstages it, and the button on a list's heading does it for all. A file staged and then edited again is in both, each with its own diff. A commit takes what is staged, or all changes when nothing is (STUDIO-448)
 - Linked repositories in Project settings: the other repositories a project works with, such as a shared block library or the service it calls, from GitHub or a folder on this computer, each with a line on what it is for. The chat's agent can read them and says which one needs a change, and it changes only the open project. The side menu and All projects show what a project works with. Needs aem-eds-kit 0.4.151 (STUDIO-447)
 - Files on the Code screen have an icon for their type (CSS, HTML, JavaScript, TypeScript, JSON, Markdown, YAML, images, fonts and more), in the tree, on the open tabs and in Changes (STUDIO-439)
+
+### Changed
+- The form for the RUM domain and key on Performance says what they are for, and the domain is shown as typed instead of as dots. The settings are behind a gear (STUDIO-474)
 
 ### Fixed
 - A block build that fails because the agent isn't signed in says so above its log, with the sign-in button, and leaves the log folded. It also knows the agent's "Authentication error" (STUDIO-472)
