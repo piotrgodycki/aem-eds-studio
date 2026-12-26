@@ -61,7 +61,7 @@ export function TrackerRows(props: {
 		<>
 			<Row
 				label="Tracker"
-				hint="Where QA reports from review go, and where a draft's ticket links to. Jira uses the ticket key as its project."
+				hint="For QA reports and ticket links. Jira uses the ticket key as its project."
 			>
 				<fieldset className="seg">
 					<legend className="sr-only">Tracker</legend>
@@ -130,7 +130,7 @@ export function TrackerRows(props: {
 							aria-label="API token"
 							placeholder={
 								status.saved
-									? "Token saved in the keychain. Paste a new one to replace it"
+									? "Saved. Paste a new one to replace it"
 									: t.kind === "jira"
 										? "API token (id.atlassian.com, Security)"
 										: "Personal access token with Work Items read and write"

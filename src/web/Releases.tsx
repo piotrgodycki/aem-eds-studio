@@ -170,7 +170,7 @@ function LatestRelease(props: { project: Project; release: Release }) {
 			<ReleaseSteps steps={release.steps} />
 			{release.status === "done" && project.rumDomain && (
 				<p className="muted small">
-					Speed for real visitors needs a day of visits. Then see it in{" "}
+					Speed for real visitors shows after a day in{" "}
 					<a href={href.performance(project.id)}>Performance</a>.
 				</p>
 			)}
@@ -261,10 +261,7 @@ export function Releases(props: { project: Project }) {
 					</button>
 				</div>
 				{ready.length + data.pages.length === 0 ? (
-					<p className="muted small">
-						Nothing is ready. A pull request into {data.branch} shows here once nothing holds it
-						back, and a page once someone asks to publish it.
-					</p>
+					<p className="muted small">Nothing is ready to release.</p>
 				) : (
 					<ul className="release-list">
 						{ready.map((p) => (
@@ -308,7 +305,7 @@ export function Releases(props: { project: Project }) {
 					</ul>
 				)}
 				{!onComputer && (
-					<p className="muted small">A release starts on the computer the studio runs on.</p>
+					<p className="muted small">Releases start only on the studio's computer.</p>
 				)}
 			</section>
 			{canPick && pulls.length + pages.length > 0 && (
@@ -390,9 +387,7 @@ function WhoCanRelease(props: { projectId: string }) {
 					))}
 				</ul>
 			)}
-			<p className="muted small release-notes">
-				Publishing a page needs the publish role on the site in AEM.
-			</p>
+			<p className="muted small release-notes">Publishing a page needs the publish role in AEM.</p>
 		</section>
 	);
 }

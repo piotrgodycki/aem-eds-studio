@@ -91,14 +91,11 @@ export function ContentRows(props: {
 				)}
 				{info?.detected === "other" && !info.saved && (
 					<p className="muted small">
-						This site's content is in another place (its fstab.yaml), so there is no DA or Universal
-						Editor link to find.
+						This site's content has no DA or Universal Editor link (see fstab.yaml).
 					</p>
 				)}
 				{value.source === "ue" && !value.url && (
-					<p className="muted small">
-						Paste the Universal Editor's address from your browser, with your AEM author in it.
-					</p>
+					<p className="muted small">Paste the Universal Editor's address from your browser.</p>
 				)}
 				{info?.warning && <p className="warn-text small">{info.warning}</p>}
 			</Row>

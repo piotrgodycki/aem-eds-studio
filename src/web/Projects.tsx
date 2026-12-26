@@ -40,10 +40,7 @@ export function Projects(props: {
 				<div>
 					<span className="eyebrow">Studio</span>
 					<h1>Projects</h1>
-					<p className="muted">
-						Edge Delivery sites the studio works on: a GitHub repository or a folder on this
-						machine.
-					</p>
+					<p className="muted">The Edge Delivery sites you work on.</p>
 				</div>
 				{onComputer && (
 					<div className="row">
@@ -104,9 +101,7 @@ export function Projects(props: {
 			{projects && projects.length === 0 && !adding && (
 				<div className="empty">
 					<p>No projects yet.</p>
-					<p className="muted">
-						Add one from GitHub or open a local folder to start turning designs into blocks.
-					</p>
+					<p className="muted">Add one from GitHub or a local folder.</p>
 				</div>
 			)}
 			<div className="cards">

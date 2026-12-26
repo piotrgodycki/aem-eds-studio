@@ -56,9 +56,7 @@ export function EventsCard(props: { project: Project }) {
 				<Icon name="chevron" size={14} />
 				<strong>Your events</strong>
 				<span className="overview-count">{names.length}</span>
-				<span className="muted small overview-summary">
-					what blocks push instead of block_click, form_submit and block_view
-				</span>
+				<span className="muted small overview-summary">your own, instead of the default ones</span>
 			</summary>
 			{names.length > 0 && (
 				<ul className="events-list">

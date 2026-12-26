@@ -445,7 +445,7 @@ export function DraftView(props: { id: string; name: string }) {
 							href={draft.preview}
 							target="_blank"
 							rel="noreferrer"
-							title={`The draft's branch, ${draft.branch}, on aem.page: anyone can open it. It needs the AEM Code Sync app on the repository.`}
+							title={`${draft.branch} on aem.page. Anyone can open it. Needs the AEM Code Sync app.`}
 						>
 							<Icon name="globe" /> Live
 						</a>
@@ -612,9 +612,7 @@ function RefineBox(props: {
 			<textarea
 				rows={2}
 				aria-label="What to change"
-				placeholder={
-					props.busy ? "What next? It goes when this change is done" : "What should change?"
-				}
+				placeholder={props.busy ? "What next? Sent after this change" : "What should change?"}
 				value={text}
 				onChange={(e) => setText(e.target.value)}
 				onKeyDown={(e) => {
@@ -789,7 +787,7 @@ function ReviewSteps(props: {
 		const ok = await confirmAction({
 			title: "Discard this draft?",
 			item: props.name,
-			detail: "The draft and its changes go. The repository doesn't change.",
+			detail: "The draft and its changes are deleted. The repository stays as it is.",
 			action: "Discard draft",
 		});
 		if (!ok) return;

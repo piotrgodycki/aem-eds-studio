@@ -75,7 +75,9 @@ if (cmd === "agents") {
 		inventory: {
 			kind: "document",
 			content: { source: "Google Drive", url: "https://drive.google.com/x" },
-			blocks: [{ name: "hero", js: true, css: true, model: false, preview: false }],
+			blocks: [
+				{ name: "hero", js: true, css: true, model: false, preview: false, variants: ["dark"] },
+			],
 			components: { definitions: 0, models: 0, filters: 0 },
 			thirdParties: [{ name: "Google Tag Manager", files: ["scripts/delayed.js"] }],
 			analytics: {

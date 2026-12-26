@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { Icon, type IconName } from "./Icon.js";
-import { grouped, redo, type Steps, step, undo } from "./templateSteps.js";
+import { grouped, redo, type Steps, step, undo, variantChoices } from "./templateSteps.js";
 import { useOutside } from "./useOutside.js";
 
 type Section = TemplateSpec["sections"][number];
@@ -68,7 +68,7 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 		const ok = await confirmAction({
 			title: "Delete this template?",
 			item: t.title,
-			detail: "The template and its starting content are removed. Pages already made from it stay.",
+			detail: "Deletes its starting content too. Pages made from it stay.",
 			action: "Delete",
 		});
 		if (!ok) return;
@@ -143,9 +143,7 @@ function TemplateList(props: {
 			<div className="template-empty">
 				<Icon name="copy" size={22} />
 				<strong>No templates yet</strong>
-				<p className="muted small">
-					Put the site's blocks in order once, and authors start new pages from it.
-				</p>
+				<p className="muted small">A ready layout authors start new pages from.</p>
 			</div>
 		);
 	const next = list.find((t) => hasBlocks(t) && !settled.includes(t.name));
@@ -516,6 +514,7 @@ function Builder(props: {
 										key={`${si}-${bi}`}
 										project={project}
 										block={b}
+										variants={inv?.blocks.find((x) => x.name === b.name)?.variants ?? []}
 										on={on}
 										first={si === 0 && bi === 0}
 										last={si === spec.sections.length - 1 && bi === s.blocks.length - 1}
@@ -596,8 +595,7 @@ function Builder(props: {
 						<p className="muted small">Starting the preview…</p>
 					)}
 					<p className="muted small">
-						The header and footer come from the site's /nav and /footer. Empty blocks show their own
-						sample.
+						The header and footer are the site's own. Empty blocks show a sample.
 					</p>
 				</section>
 			</div>
@@ -694,6 +692,8 @@ function TemplateMenu(props: {
 function BlockRow(props: {
 	project: Project;
 	block: Block;
+	/** The variants the block offers. */
+	variants: string[];
 	on: boolean;
 	first: boolean;
 	last: boolean;
@@ -772,6 +772,7 @@ function BlockRow(props: {
 				<BlockContent
 					project={props.project}
 					block={block}
+					variants={props.variants}
 					onVariant={props.onVariant}
 					onChange={props.onFields}
 				/>
@@ -784,10 +785,13 @@ function BlockRow(props: {
 function BlockContent(props: {
 	project: Project;
 	block: Block;
+	/** The variants the block offers. */
+	variants: string[];
 	onVariant: (variant: string[]) => void;
 	onChange: (fields: Record<string, string>) => void;
 }) {
 	const { block } = props;
+	const choices = variantChoices(props.variants, block.variant);
 	const [fields, setFields] = useState<Array<{ name: string; label: string }> | null>(null);
 	useEffect(() => {
 		api.blockFields(props.project.id, block.name).then(setFields, () => setFields([]));
@@ -815,15 +819,18 @@ function BlockContent(props: {
 			))}
 			<label className="small">
 				<span>Variant</span>
-				<input
-					key={block.variant.join(",")}
-					placeholder="None"
-					defaultValue={block.variant.join(", ")}
-					onBlur={(e) => {
-						const variant = names(e.target.value);
-						if (variant.join() !== block.variant.join()) props.onVariant(variant);
-					}}
-				/>
+				<select
+					value={block.variant.join(" ")}
+					disabled={!choices.length}
+					onChange={(e) => props.onVariant(e.target.value ? e.target.value.split(" ") : [])}
+				>
+					<option value="">{choices.length ? "Default" : "No variants"}</option>
+					{choices.map((v) => (
+						<option key={v} value={v}>
+							{v}
+						</option>
+					))}
+				</select>
 			</label>
 		</div>
 	);

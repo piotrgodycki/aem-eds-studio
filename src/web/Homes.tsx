@@ -68,11 +68,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 			<span className="label">Drafts to review</span>
 			<section className="home-box" data-tour="home-drafts">
 				{!props.drafts && <p className="muted small">Loading…</p>}
-				{props.drafts && open.length === 0 && (
-					<p className="muted small">
-						Nothing to review. A block you build or change lands here as a draft.
-					</p>
-				)}
+				{props.drafts && open.length === 0 && <p className="muted small">Nothing to review yet.</p>}
 				<ul className="home-rows">
 					{open.map((d) => (
 						<li key={d.name}>
@@ -91,7 +87,7 @@ function DeveloperHome(props: { project: Project; drafts: Draft[] | null; jobs: 
 			<section className="home-box">
 				{live.length === 0 && (
 					<p className="muted small">
-						No agent is working. Every run is kept in <a href={href.agents(project.id)}>Agents</a>.
+						No agent is working. See past runs in <a href={href.agents(project.id)}>Agents</a>.
 					</p>
 				)}
 				<ul className="home-rows">
@@ -136,8 +132,7 @@ function Health(props: { project: Project; rum: RumResult | null }) {
 	if (!props.project.rumDomain)
 		return (
 			<p className="muted small">
-				No RUM yet: set the domain and key in{" "}
-				<a href={href.performance(props.project.id)}>Performance</a>.
+				No RUM yet. Set it up in <a href={href.performance(props.project.id)}>Performance</a>.
 			</p>
 		);
 	if (!props.rum) return <p className="muted small">Reading the RUM data…</p>;
@@ -311,7 +306,7 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 				</ul>
 			</section>
 			<p className="muted small">
-				Check opens the review: pick an element with Select, say what's wrong, and Report it.
+				In Check, pick an element with Select, then Report what's wrong.
 			</p>
 			<div className="home-two" data-tour="home-pages">
 				<section className="home-box">
@@ -320,8 +315,8 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 						<PageCheck project={project} hasRules />
 					) : (
 						<p className="muted small">
-							No page rules yet: set required or allowed values in{" "}
-							<a href={href.overview(project.id)}>Analytics and setup, page_meta</a>.
+							No page rules yet. Set them in{" "}
+							<a href={href.overview(project.id)}>Analytics and setup</a>.
 						</p>
 					)}
 				</section>
@@ -415,7 +410,7 @@ function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 					{rules ? (
 						<PageCheck project={project} hasRules />
 					) : (
-						<p className="muted small">No page rules set yet, so every page is fine as it is.</p>
+						<p className="muted small">No page rules set yet.</p>
 					)}
 				</section>
 				<section className="home-box">

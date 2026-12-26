@@ -346,7 +346,15 @@ export interface ProjectEvents {
 export interface Inventory {
 	kind: "universal-editor" | "document";
 	content: { source: string; url?: string } | null;
-	blocks: Array<{ name: string; js: boolean; css: boolean; model: boolean; preview: boolean }>;
+	blocks: Array<{
+		name: string;
+		js: boolean;
+		css: boolean;
+		model: boolean;
+		preview: boolean;
+		/** The styles an author can pick besides the default one (kit 0.4.153+). */
+		variants: string[];
+	}>;
 	components: { definitions: number; models: number; filters: number };
 	thirdParties: Found[];
 	analytics: {

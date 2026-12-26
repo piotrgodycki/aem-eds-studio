@@ -91,7 +91,7 @@ function Account(props: {
 							)}
 						</>
 					) : (
-						"Your own Adobe ID. AEM decides which pages you can change. Your agent keeps the sign-in on this computer."
+						"Your Adobe ID. AEM decides which pages you can change. The sign-in stays on this computer."
 					)}
 					{problem && <span className="error">{problem}</span>}
 				</>

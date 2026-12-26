@@ -78,7 +78,7 @@ export function BlockPreview(props: {
 							type="button"
 							className={`btn btn-sm ${picking ? "btn-accent" : "btn-outline"}`}
 							aria-pressed={picking}
-							title="Click an element to see its size, font, colours and spacing, or report it"
+							title="Click an element to inspect or report it"
 							onClick={() => {
 								setPicking(!picking);
 								setElement(null);
@@ -161,23 +161,23 @@ function problemOf(block: GalleryBlock, frame: FrameState): ProblemText | null {
 	if (block.needs === "store")
 		return {
 			title: "This block needs the store's data",
-			text: "It asks the shop what to show, and the preview has no shop to ask. See it on a page of the site.",
+			text: "It needs data from the shop. See it on a page of the site.",
 		};
 	if (block.needs === "page")
 		return {
 			title: `The ${block.name} belongs to the whole page`,
-			text: "It is built from its own document on the site, so it can't be shown alone. Every page has it.",
+			text: "It can't be shown alone. Every page of the site has it.",
 		};
 	if (frame.state === "failed")
 		return {
 			title: "The block's script stopped",
-			text: "It may need content or data the preview doesn't have.",
+			text: "It may need data the preview doesn't have.",
 			detail: frame.error,
 		};
 	if (frame.state === "empty")
 		return {
 			title: "The block shows nothing here",
-			text: "It ran, but left no text or picture. It may wait for data from another service.",
+			text: "It ran but showed nothing. It may wait for data from another service.",
 		};
 	return null;
 }

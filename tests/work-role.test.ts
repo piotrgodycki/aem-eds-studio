@@ -11,7 +11,7 @@ describe("roles", () => {
 	});
 
 	it("says what Home holds for every role", () => {
-		for (const [role] of ROLES) expect(HOME_LEAD[role]).toMatch(/^Your /);
+		for (const [role] of ROLES) expect(HOME_LEAD[role]).toMatch(/\.$/);
 	});
 
 	it("shapes the chat's welcome for each role, every starter leading somewhere", () => {
