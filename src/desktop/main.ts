@@ -152,7 +152,7 @@ async function start() {
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
 		const keychain = await savesTokens();
-		const ok = eds.ok && list.ok && keychain && title === "aem-eds-studio";
+		const ok = eds.ok && list.ok && keychain && title === "AEM EDS Studio";
 		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, status }));
 		await studio.close();
 		app.exit(ok ? 0 : 1);
