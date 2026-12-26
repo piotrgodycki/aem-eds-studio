@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A role's tour keeps its note inside the window. A part below the fold is scrolled into view first, a long list gets the note over its foot instead of far under it, and the ring stops at the project's sticky header. The note also slides from one step to the next instead of jumping (STUDIO-450)
 - A running release counts as work. Quitting and Restart to update ask before they stop it halfway, and with the window closed the app stays until the release ends (STUDIO-461)
 - Releases holds back a pull request whose latest review asks for changes, also in a repository whose rules don't need a review (STUDIO-462)
+- Two settings saved at the same moment are both kept, and so are two changes to a project. One of them could fail with an error or be lost (STUDIO-463)
 
 ### Changed
 - In the template builder a block's variant is picked from a list of the block's own variants instead of typed. The list is off for a block without variants. Needs aem-eds-kit 0.4.153 (STUDIO-457)

@@ -50,7 +50,8 @@ beforeAll(async () => {
 });
 afterAll(async () => {
 	stopAll();
-	await rm(tmp, { recursive: true, force: true });
+	// A job that just ended may still be writing its history.
+	await rm(tmp, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe("linked repositories", () => {
