@@ -698,8 +698,9 @@ export function createApp(
 					return result.pages as CheckedPage[];
 				},
 				publish: async (page) => {
-					const { error } = await publishPage(p, repo, page.path, page.issue);
-					if (error) throw new Error(error);
+					const result = await publishPage(p, repo, page.path, page.issue);
+					if ("live" in result) return result.warning;
+					throw new Error(result.error);
 				},
 			},
 		);
@@ -1106,14 +1107,16 @@ export function createApp(
 	});
 	/**
 	 * Publish a page with the person's own AEM role, a page kept in AEM from there. `refused` means
-	 * their role doesn't allow it. `issue` is the publish request to close once the page is live.
+	 * their role doesn't allow it, `warning` that the page is live but its request stays open. `issue` is the publish request to close once the page is live.
 	 */
 	const publishPage = async (
 		p: Project,
 		repo: string,
 		path: string,
 		issue?: number,
-	): Promise<{ live: string; error?: undefined } | { error: string; refused: boolean }> => {
+	): Promise<
+		{ live: string; warning?: string; error?: undefined } | { error: string; refused: boolean }
+	> => {
 		const [owner, name] = repo.split("/");
 		const aem = await aemFlags(p);
 		const { done, result } = await contentJob(
@@ -1132,8 +1135,15 @@ export function createApp(
 			typeof result?.url === "string"
 				? result.url
 				: `https://main--${host(name)}--${host(owner)}.aem.live${path}`;
-		if (issue !== undefined) await closeIssue(repo, issue, `Published: ${live}`);
-		return { live };
+		if (issue === undefined) return { live };
+		// The page is live either way, so a request left open is only a warning.
+		return closeIssue(repo, issue, `Published: ${live}`).then(
+			() => ({ live }),
+			(e: Error) => ({
+				live,
+				warning: `The page is live, but its request #${issue} is still open: ${e.message}`,
+			}),
+		);
 	};
 	// A refused publish (403) lets the page offer to ask a developer instead.
 	app.post("/api/projects/:id/content/publish", async (c) => {

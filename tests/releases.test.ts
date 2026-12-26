@@ -229,6 +229,7 @@ describe("a release", () => {
 		},
 		publish: async (p) => {
 			calls.push(`publish ${p.path}`);
+			return undefined;
 		},
 	};
 	const plan = {
@@ -282,6 +283,26 @@ describe("a release", () => {
 		expect(r.status).toBe("done");
 		expect(r.steps[0]).toMatchObject({ status: "warn", detail: "No Chromium" });
 		expect(releaseState(r).tone).toBe("warn");
+	});
+
+	it("goes on when a page is live but its request can't be closed, and says so", async () => {
+		await startRelease(
+			{ ...plan, pages: [page, { ...page, path: "/about" }] },
+			{
+				...tools,
+				publish: async (p) => {
+					calls.push(`publish ${p.path}`);
+					return p.path === "/pricing" ? "Its request is still open" : undefined;
+				},
+			},
+		);
+		const r = await ended();
+		expect(r.status).toBe("done");
+		expect(calls).toContain("publish /about");
+		expect(r.steps.find((s) => s.title === "Publish /pricing")).toMatchObject({
+			status: "warn",
+			detail: "Its request is still open",
+		});
 	});
 
 	it("runs one at a time in a project", async () => {

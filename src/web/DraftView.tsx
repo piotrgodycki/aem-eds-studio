@@ -864,7 +864,11 @@ function ReviewSteps(props: {
 						step(async () => {
 							const r = await api.openDraftPull(props.id, props.name, reviewers);
 							setPull(r.pull);
-							if (r.warning) setError(`Opened without screenshots: ${r.warning}`);
+							const problems = [
+								r.warning && `Opened without screenshots: ${r.warning}`,
+								r.pull.warning,
+							].filter(Boolean);
+							if (problems.length) setError(problems.join(". "));
 							window.open(r.pull.url, "_blank", "noreferrer");
 						})
 					}

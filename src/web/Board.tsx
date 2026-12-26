@@ -120,7 +120,8 @@ function PublishRequest(props: {
 					setBusy(true);
 					setError("");
 					try {
-						await api.publishContent(props.projectId, props.path, props.issue);
+						const { warning } = await api.publishContent(props.projectId, props.path, props.issue);
+						if (warning) setError(warning);
 						props.onDone();
 					} catch (e) {
 						setError((e as Error).message);

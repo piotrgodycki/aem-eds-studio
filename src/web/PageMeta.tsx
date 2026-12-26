@@ -11,6 +11,7 @@ import { confirmAction } from "./Confirm.js";
 import { useContent } from "./ContentLink.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
+import { PullLink } from "./PullLink.js";
 
 const SOURCES: Array<[PageMetaProperty["from"], string]> = [
 	["meta", "Page metadata"],
@@ -312,9 +313,7 @@ export function PageMetaCard(props: { project: Project }) {
 			)}
 			{pull && (
 				<p className="small">
-					<a href={pull.url} target="_blank" rel="noreferrer">
-						Pull request #{pull.number} ↗
-					</a>
+					<PullLink pull={pull} />
 				</p>
 			)}
 			{error && <p className="error small">{error}</p>}
