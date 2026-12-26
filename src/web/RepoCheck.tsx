@@ -28,7 +28,7 @@ export function RepoCheckSetting(props: { project: Project }) {
 		<Row
 			label="Who can merge"
 			stacked
-			hint="Everyone can open a pull request. Only developers should approve and merge it, and GitHub's rules on the default branch decide that."
+			hint="Only developers should approve and merge. GitHub's rules on the default branch decide that."
 		>
 			{result && (
 				<ul className="cdn-checks">

@@ -51,8 +51,8 @@ export function ReleaseDialog(props: {
 			>
 				<h2 id="release-title">Release {releaseSize(pulls.length, pages.length)}?</h2>
 				<p className="muted">
-					It goes live in this order. If a step fails, the release stops there and shows what is
-					already live.
+					Goes live in this order. If a step fails, the release stops and shows what is already
+					live.
 				</p>
 				<ReleaseSteps steps={steps.map((s) => ({ ...s, status: "waiting" }))} />
 				<label className="field">

@@ -164,8 +164,8 @@ export function BlockAnalytics(props: { project: Project; block: string; onClose
 					</datalist>
 					<p className="muted small">
 						{Object.keys(events?.defs ?? {}).length
-							? `Your events (${Object.keys(events?.defs ?? {}).join(", ")}) push their own fields. Edit them in Analytics and setup, Your events.`
-							: "Define your own events, with their fields, in Analytics and setup, Your events."}
+							? `Your events (${Object.keys(events?.defs ?? {}).join(", ")}) have their own fields, set in Analytics and setup.`
+							: "Define your own events in Analytics and setup."}
 					</p>
 				</section>
 				<section className="settings-section">
@@ -211,10 +211,7 @@ export function BlockAnalytics(props: { project: Project; block: string; onClose
 						<TicketField ticketKey={project.ticketKey} value={ticket} onChange={setTicket} />
 					</section>
 				)}
-				<p className="muted small">
-					It becomes a change to the block's draft: you review it, then accept it into a pull
-					request.
-				</p>
+				<p className="muted small">Saved as a change to the block's draft, for you to review.</p>
 				{error && <p className="error small">{error}</p>}
 				<div className="row setup-foot">
 					<button type="button" className="btn btn-ghost" onClick={onClose}>

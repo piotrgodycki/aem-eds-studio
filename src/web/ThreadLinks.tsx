@@ -120,7 +120,7 @@ export function ThreadLinks(props: { projectId: string; current?: string }) {
 								const ok = await confirmAction({
 									title: "Delete this thread?",
 									item: t.title,
-									detail: "Its messages and attached files go. Nothing in the project changes.",
+									detail: "Deletes its messages and attached files. The project stays as it is.",
 									action: "Delete thread",
 								});
 								if (!ok) return;

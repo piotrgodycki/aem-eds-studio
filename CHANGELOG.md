@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - In the template builder a block's variant is picked from a list of the block's own variants instead of typed. The list is off for a block without variants. Needs aem-eds-kit 0.4.153 (STUDIO-457)
+- Shorter texts across the app: the line under each screen's title, empty states, settings, dialogs, the role tours and the setup guide. Warnings before a step that can't be undone stay (STUDIO-455)
 - The side menu is easier to read. Every screen of the project is in view at once in a window 800px tall, in brighter text and with no indentation, and the open one stands out. The last three chats and the open one are below the screens, the rest under Show all, and the pull requests are under them (STUDIO-442)
 - The side menu names only the open project, on top. Switch project leads to All projects (STUDIO-442)
 - The logo and the title of the window or browser tab say AEM EDS Studio, the app's own name, instead of aem-eds-studio (STUDIO-444)

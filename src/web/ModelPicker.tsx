@@ -23,7 +23,7 @@ export const AGENTS: Array<{
 		id: "claude",
 		label: "Claude Code",
 		models: CLAUDE_MODELS,
-		hint: "Default is your plan's default. Claude Code runs the latest version of the one you pick; your plan decides which you can use.",
+		hint: "Your plan decides which models you can use.",
 	},
 	{ id: "cursor", label: "Cursor", hint: "the model set in Cursor" },
 	{ id: "codex", label: "Codex", hint: "the model set in Codex" },
@@ -131,8 +131,7 @@ export function ModelPicker(props: {
 			{agent?.models && <p className="muted small model-hint">{agent.hint}</p>}
 			{agent && outside(agent.id) && (
 				<p className="agent-warning small">
-					{agent.label} can't be kept inside this project here, so the studio won't run it. Pick
-					Claude Code or a local model.
+					{agent.label} can't be kept inside this project. Pick Claude Code or a local model.
 				</p>
 			)}
 		</>

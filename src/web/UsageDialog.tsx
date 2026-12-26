@@ -108,8 +108,7 @@ export function UsageDialog(props: { onClose: () => void }) {
 							<h3>Plan limits</h3>
 							{usage.limits.length === 0 ? (
 								<p className="muted small">
-									None reported yet. An agent that reports its plan's limits does so with each run,
-									and they show here after the next one.
+									None reported yet. They show after an agent's next run, if it reports them.
 								</p>
 							) : (
 								usage.limits.map((a) => (
@@ -169,9 +168,8 @@ export function UsageDialog(props: { onClose: () => void }) {
 								</div>
 							)}
 							<p className="muted small">
-								Counts the runs the studio started. Work in your terminal or the agent's own app
-								uses the same plan limits but isn't counted here. API value is what the tokens would
-								cost on the API, as the agent reports it; a subscription doesn't bill it.
+								Counts only runs the studio started. API value is what the tokens would cost on the
+								API. A subscription doesn't bill it.
 							</p>
 						</section>
 					</>

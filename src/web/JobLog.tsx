@@ -138,7 +138,7 @@ export function JobLog(props: {
 
 	const noLines =
 		status === "gone"
-			? "The studio restarted since this ran, so its log is gone. What it made is in Drafts."
+			? "The log is gone after a restart. What it made is in Drafts."
 			: "Starting eds…";
 	const signedOut =
 		status === "failed" ? signedOutAgent(lines.map((l) => l.text).join("\n")) : null;

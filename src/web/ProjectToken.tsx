@@ -6,12 +6,12 @@ import { Row } from "./SettingsShell.js";
 const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: string }> = {
 	da: {
 		title: "DA token",
-		text: "For changing the site's pages from the chat: the agent proposes a change, you accept it, and the studio writes the page in DA. Kept in the keychain.",
+		text: "For changing pages from the chat, once you accept a change. Kept in the keychain.",
 		env: "DA_TOKEN",
 	},
 	aem: {
 		title: "AEM token",
-		text: "Your own token for the site (the x-auth-token the Sidekick sends) or an admin API key. Your role on the site decides whether Publish works. Without the publish role, the studio asks a developer instead. Kept in the keychain.",
+		text: "The x-auth-token the Sidekick sends, or an admin API key. Publish needs the publish role on the site, else the studio asks a developer. Kept in the keychain.",
 		env: "EDS_ADMIN_TOKEN",
 	},
 };

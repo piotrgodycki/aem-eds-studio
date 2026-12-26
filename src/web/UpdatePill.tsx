@@ -75,7 +75,7 @@ export function UpdatePill() {
 				{agentsWorking
 					? `${agentsWorking === 1 ? "An agent is" : `${agentsWorking} agents are`} still working. Restarting stops the work.`
 					: update.inPlace
-						? "It is downloaded. Restart the studio to use it."
+						? "Restart the studio to use it."
 						: "Download it and install it over this one."}
 			</p>
 			<div className="update-note-foot">

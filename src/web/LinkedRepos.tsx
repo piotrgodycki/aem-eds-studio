@@ -32,12 +32,7 @@ export function LinkedRepos(props: { project: Project; onSaved: (p: Project) => 
 		<>
 			<Group>
 				{linked.map((l) => (
-					<Row
-						key={l.path}
-						label={l.name}
-						stacked
-						hint="What it is for, so the agent knows when to look there."
-					>
+					<Row key={l.path} label={l.name} stacked hint="What it is for. The agent reads this.">
 						<div className="row">
 							<input
 								aria-label={`What ${l.name} is for`}
@@ -63,7 +58,7 @@ export function LinkedRepos(props: { project: Project; onSaved: (p: Project) => 
 				{!adding && (
 					<Row
 						label="Link a repository"
-						hint="From GitHub or a folder on this computer. It doesn't have to be an Edge Delivery site."
+						hint="From GitHub or a folder on this computer. Any repository works."
 					>
 						<button type="button" className="btn btn-accent btn-sm" onClick={() => setAdding(true)}>
 							<Icon name="plus" size={14} /> Link

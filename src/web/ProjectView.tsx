@@ -286,7 +286,7 @@ export function ProjectView(props: {
 						<Code project={project} file={props.file} />
 					</Suspense>
 				) : (
-					<p className="muted">Code opens on the computer the studio runs on.</p>
+					<p className="muted">Code opens only on the studio's computer.</p>
 				))}
 			{tab === "overview" && <Overview project={project} />}
 			{tab === "performance" && <Performance project={project} onSaved={setProject} />}
@@ -336,10 +336,7 @@ export function ProjectView(props: {
 				<section className="drafts-panel">
 					{!drafts && <p className="muted">Loading…</p>}
 					{drafts && open.length === 0 && (
-						<p className="drafts-empty muted small">
-							Nothing to review yet. A block you generate or change lands here as a draft: the
-							repository changes only when someone accepts it.
-						</p>
+						<p className="drafts-empty muted small">Nothing to review yet.</p>
 					)}
 					<ul className="draft-list">
 						{open.map((d) => (
@@ -494,7 +491,7 @@ function DraftRow(props: { project: Project; draft: Draft; onDiscarded?: () => v
 						const ok = await confirmAction({
 							title: "Delete this draft?",
 							item: draft.name,
-							detail: "The draft and its changes go. The repository doesn't change.",
+							detail: "The draft and its changes are deleted. The repository stays as it is.",
 							action: "Delete draft",
 						});
 						if (!ok) return;

@@ -253,7 +253,7 @@ export function PickBox(props: {
 				<span className="muted small">
 					{props.onAdd
 						? "Enter sends it to the agent as a change"
-						: "Fonts, colours and spacing are the block's own. Its height depends on the sample text."}
+						: "The height depends on the sample text."}
 				</span>
 				<ScreenshotButton id={props.id} on={props.on} element={element} />
 				<button

@@ -49,12 +49,12 @@ export const ROLE_CHAT: Record<
 > = {
 	developer: {
 		heading: (p) => `What should we build in ${p}?`,
-		lead: "Describe it in your own words, ask about the project, or bring a design, a screenshot or a pull request. Nothing changes until you say yes.",
+		lead: "Describe it, or bring a design, a screenshot or a pull request. Nothing changes until you say yes.",
 		starters: DEVELOPER,
 	},
 	manager: {
 		heading: (p) => `What do you want to know about ${p}?`,
-		lead: "Ask in plain words about progress, what waits and what it would take, or for a new text on a page. Nothing changes until you say yes.",
+		lead: "Ask about progress, or for a new text on a page. Nothing changes until you say yes.",
 		starters: [
 			{
 				icon: "usage",
@@ -84,7 +84,7 @@ export const ROLE_CHAT: Record<
 	},
 	qa: {
 		heading: (p) => `What should we check in ${p}?`,
-		lead: "Ask what to test and where, how to reproduce something, or for a new text on a page. Report problems from a draft's review with Select.",
+		lead: "Ask what to test, or how to reproduce a problem. Report problems from a draft's review with Select.",
 		starters: [
 			{
 				icon: "check",
@@ -115,7 +115,7 @@ export const ROLE_CHAT: Record<
 	},
 	devops: {
 		heading: (p) => `What goes live in ${p}?`,
-		lead: "Ask what is ready, what a release changes or what broke. Nothing goes live until you say yes.",
+		lead: "Ask what a release changes or what broke. Nothing goes live until you say yes.",
 		starters: [
 			{
 				icon: "rocket",
@@ -145,7 +145,7 @@ export const ROLE_CHAT: Record<
 	},
 	content: {
 		heading: (p) => `What do you want to change in ${p}?`,
-		lead: "Ask which block fits, what to type in it, or which pages need fixing. The agent reads the site, nothing changes until you say yes.",
+		lead: "Ask which block fits, or which pages need fixing. Nothing changes until you say yes.",
 		starters: [
 			{
 				icon: "design",

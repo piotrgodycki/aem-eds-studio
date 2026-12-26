@@ -167,10 +167,7 @@ export function RoleDialog(props: { projectName: string; onPick: (r: WorkRole) =
 			>
 				<span className="eyebrow">Welcome to {props.projectName}</span>
 				<h2 id="role-title">What do you do on this project?</h2>
-				<p className="muted">
-					The studio opens on your screen and puts your tabs first. Everything else stays one click
-					away, and you can switch any time.
-				</p>
+				<p className="muted">This picks what Home shows. Every screen stays open to you.</p>
 				<fieldset className="role-cards">
 					<legend className="sr-only">Your role</legend>
 					{ROLES.map(([role, name]) => (
@@ -189,9 +186,7 @@ export function RoleDialog(props: { projectName: string; onPick: (r: WorkRole) =
 					))}
 				</fieldset>
 				<div className="role-foot">
-					<span className="muted small">
-						Kept on this device. Change it any time in the side menu.
-					</span>
+					<span className="muted small">You can change it any time in the side menu.</span>
 					<button type="button" className="btn btn-accent" onClick={() => props.onPick(picked)}>
 						Confirm
 					</button>

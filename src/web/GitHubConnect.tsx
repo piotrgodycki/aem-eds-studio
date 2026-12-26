@@ -175,8 +175,7 @@ function ConnectDialog(props: { onClose: () => void; onConnected: (g: Github) =>
 						</button>
 						<p className="muted small">
 							<span className="dot dot-running" /> Waiting for GitHub… The studio reaches only the
-							repositories you install it on, and the token stays on this computer, in the system
-							keychain.
+							repositories you pick. The token stays in this computer's keychain.
 						</p>
 					</>
 				)}

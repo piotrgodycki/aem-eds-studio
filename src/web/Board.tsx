@@ -273,7 +273,7 @@ export function Board(props: { projectId: string }) {
 				<p className="board-note muted small">
 					<Icon name="github" size={13} /> {error.message}{" "}
 					{error.connect
-						? "The token stays on this machine and is never sent to the window."
+						? "The token stays on this machine."
 						: "Showing the work in the studio only."}
 				</p>
 			)}

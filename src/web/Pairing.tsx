@@ -74,8 +74,7 @@ function PairCode(props: { onDone: () => void }) {
 	if (!code.links.length)
 		return (
 			<p className="muted small">
-				This computer has no network address another device could reach. Connect it to Wi-Fi or
-				Tailscale and try again.
+				Other devices can't reach this computer. Connect it to Wi-Fi or Tailscale and try again.
 			</p>
 		);
 	const link = code.links[Math.min(pick, code.links.length - 1)];
@@ -155,7 +154,7 @@ function DeviceRow(props: { device: Device; onRevoke: () => void }) {
 					const ok = await confirmAction({
 						title: "Revoke this device?",
 						item: device.name,
-						detail: "It loses access at once. Pair it again to bring it back.",
+						detail: "It loses access at once. You can pair it again.",
 						action: "Revoke",
 						icon: "stop",
 					});
@@ -199,20 +198,18 @@ function TailscaleRow(props: { tailscale: Tailscale; onChange: () => void }) {
 							<a href="https://tailscale.com/download" target="_blank" rel="noreferrer">
 								Tailscale
 							</a>{" "}
-							on this computer and the phone, the phone reaches the studio from anywhere, over
-							HTTPS.
+							on both devices, the phone reaches the studio from anywhere.
 						</>
 					) : !tailscale.httpsName ? (
-						"Turn on HTTPS certificates for your tailnet (Tailscale admin console → DNS), then come back."
+						"Turn on HTTPS certificates in the Tailscale admin console → DNS, then come back."
 					) : tailscale.serving ? (
 						<>
-							On: <code>https://{tailscale.httpsName}</code> leads to the studio. New pairing codes
-							use it first.
+							On: <code>https://{tailscale.httpsName}</code>
 						</>
 					) : (
 						<>
-							Serve the studio at <code>https://{tailscale.httpsName}</code>, with a certificate
-							from Tailscale. It runs <code>tailscale serve</code> on this computer.
+							Serve the studio at <code>https://{tailscale.httpsName}</code>. Runs{" "}
+							<code>tailscale serve</code> on this computer.
 						</>
 					)}
 				</span>
@@ -249,8 +246,8 @@ export function NetworkSection(props: { on: boolean }) {
 					<p className="muted small">
 						Listening on port {state.port}
 						{state.addresses.length ? ` at ${state.addresses.join(", ")}` : ""}. Only paired devices
-						get in, and they can read, chat and start or change drafts. Settings, sign-ins and
-						accepting into the repository stay on this computer.
+						get in. They can read, chat and work on drafts. Settings, sign-ins and Accept stay on
+						this computer.
 					</p>
 					<TailscaleRow tailscale={state.tailscale} onChange={() => void load()} />
 					{pairing ? (
@@ -343,11 +340,10 @@ export function PairScreen(props: { code: string }) {
 		<PairShell>
 			<h1 className="pair-title">Pair this device</h1>
 			<p className="muted">
-				It can then follow the chat, write in it and review drafts on the studio running on your
-				computer. Settings and sign-ins stay there.
+				Chat and review drafts from here. Settings and sign-ins stay on your computer.
 			</p>
 			<label className="field">
-				<span>Name it, so you know it on the computer</span>
+				<span>Device name</span>
 				<input
 					value={name}
 					maxLength={60}
@@ -367,7 +363,7 @@ export function PairScreen(props: { code: string }) {
 			</button>
 			{error && (
 				<p className="msg-error small">
-					{error} Make a new code on the computer: Settings → Network access → Pair a device.
+					{error} Make a new code in Settings → Network access on the computer.
 				</p>
 			)}
 		</PairShell>
@@ -380,11 +376,11 @@ export function Unpaired() {
 		<PairShell>
 			<h1 className="pair-title">This device isn't paired</h1>
 			<ol className="pair-how">
-				<li>On the computer running AEM EDS Studio, open Settings.</li>
+				<li>On the studio's computer, open Settings.</li>
 				<li>
 					Under <strong>Network access</strong>, choose <strong>Pair a device</strong>.
 				</li>
-				<li>Scan the QR code with this device, or open the link it shows.</li>
+				<li>Scan the QR code or open its link here.</li>
 			</ol>
 		</PairShell>
 	);

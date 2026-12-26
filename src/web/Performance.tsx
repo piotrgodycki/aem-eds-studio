@@ -375,7 +375,7 @@ function GoLiveCheck(props: { projectId: string; domain: string }) {
 			</h3>
 			{!checks && !error && (
 				<p className="muted small">
-					The HTTPS redirect, headers, robots.txt, sitemap, 404 and more. To set up the CDN, run{" "}
+					Checks redirects, headers, robots.txt, the sitemap and more. To set up the CDN, run{" "}
 					<code>
 						eds cdn setup &lt;cloudflare|fastly|akamai|cloudfront&gt; --host {props.domain}
 					</code>
