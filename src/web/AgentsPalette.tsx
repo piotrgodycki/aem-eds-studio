@@ -3,15 +3,17 @@ import { isLive, jobTitle } from "./Agents.js";
 import { type AgentTotals, api, desktop, type Job } from "./api.js";
 import { Icon } from "./Icon.js";
 import { jobState, stateLabel } from "./jobState.js";
+import { isElsewhere, keptOpenProject } from "./openProject.js";
 import { href } from "./router.js";
 
 /**
  * Working agents at a glance, across projects: a small palette that opens to
- * list them, and says when one finished. In the app it sits in the bottom-right
+ * list them, and says when one finished. While a project is open, work in the
+ * others shows without its name (openProject.ts). In the app it sits in the bottom-right
  * corner; the desktop app also shows it in its own window on the desktop
  * (`onDesktop`), which stays while the main window is closed.
  */
-export function AgentsPalette(props: { onDesktop?: boolean }) {
+export function AgentsPalette(props: { onDesktop?: boolean; openProject?: string }) {
 	const jobs = useAllJobs();
 	const [open, setOpen] = useState(false);
 	const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -39,7 +41,13 @@ export function AgentsPalette(props: { onDesktop?: boolean }) {
 					? "Failed"
 					: "Stopped";
 	const now = live[0] ?? latest;
-	const detail = `${jobTitle(now)} · ${now.project}`;
+	// Read again on every render: the main window may have opened another project.
+	const openProject = props.onDesktop ? keptOpenProject() : props.openProject;
+	const label = (j: Job) =>
+		isElsewhere(j, openProject)
+			? { title: "Another project" }
+			: { title: jobTitle(j), project: j.project };
+	const detail = Object.values(label(now)).join(" · ");
 	// Working: the mark turns like the logo, with how many. After: a dot in the finished job's colour.
 	const state = live.length ? "working" : jobState(latest);
 
@@ -61,9 +69,10 @@ export function AgentsPalette(props: { onDesktop?: boolean }) {
 								>
 									<span className={`dot dot-${jobState(j)}`} />
 									<span className="palette-what">
-										<strong>{jobTitle(j)}</strong>
+										<strong>{label(j).title}</strong>
 										<span className="muted small">
-											{j.project} · {isLive(j) ? since(j.startedAt) : stateLabel(jobState(j))}
+											{label(j).project && `${label(j).project} · `}
+											{isLive(j) ? since(j.startedAt) : stateLabel(jobState(j))}
 										</span>
 									</span>
 								</button>
