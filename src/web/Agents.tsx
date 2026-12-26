@@ -154,9 +154,7 @@ export function Agents(props: { projectId: string; jobs: Job[] | null; job?: str
 		return (
 			<div className="empty">
 				<p>No agent has worked in this project yet.</p>
-				<p className="muted small">
-					Building or changing a block, and answers in the chat, show up here with their log.
-				</p>
+				<p className="muted small">Block work and chat answers show here with their log.</p>
 			</div>
 		);
 

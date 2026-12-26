@@ -178,7 +178,7 @@ export function NewIssue(props: { project: Project }) {
 						<textarea
 							rows={4}
 							value={notes}
-							placeholder="What and why, in your own words. The agent writes the issue from them."
+							placeholder="What and why, in your own words."
 							onChange={(e) => setNotes(e.target.value)}
 						/>
 					</label>
@@ -217,9 +217,7 @@ export function NewIssue(props: { project: Project }) {
 							</label>
 						)}
 						{!files.length && (
-							<span className="muted small">
-								Screenshots or files: add, paste or drop them. The agent looks at them too.
-							</span>
+							<span className="muted small">Add, paste or drop screenshots or files.</span>
 						)}
 					</div>
 					<label className="small">
@@ -251,8 +249,7 @@ export function NewIssue(props: { project: Project }) {
 			{open && written && (
 				<div className="new-issue-form">
 					<p className="muted small">
-						The agent's text. Edit it here or ask the agent below: nothing is sent until you press
-						Create.
+						Edit it here or ask the agent below. Nothing is sent until you press Create.
 					</p>
 					<label className="small">
 						<span className="muted">Title</span>

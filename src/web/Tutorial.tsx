@@ -28,19 +28,13 @@ export function Tutorial(props: { onClose: () => void }) {
 			title: "From a design to a block, reviewed",
 			body: (
 				<>
-					<p>
-						The studio turns a design (Figma, Framer, Stitch or any page) into an AEM Edge Delivery
-						block, lets you review it in rounds and accepts it into the repository.
-					</p>
+					<p>The studio turns a design from Figma or any page into an AEM Edge Delivery block.</p>
 					<ol className="tour-list">
 						<li>An AI agent on this computer writes the block.</li>
-						<li>You review it on desktop, tablet and mobile, and ask for changes.</li>
+						<li>You review it and ask for changes.</li>
 						<li>Accept commits only the block, on a branch.</li>
 					</ol>
-					<p className="muted small">
-						Nothing reaches the repository until someone accepts it. Two things to set up first,
-						then the studio asks what you do on the project and shows you around.
-					</p>
+					<p className="muted small">Nothing reaches the repository until someone accepts it.</p>
 				</>
 			),
 		},
@@ -57,12 +51,11 @@ export function Tutorial(props: { onClose: () => void }) {
 			body: (
 				<>
 					<p>
-						A GitHub repository (the studio clones it for you) or an Edge Delivery folder on this
-						computer, chosen in the folder picker.
+						A GitHub repository, which the studio clones, or an Edge Delivery folder on this
+						computer.
 					</p>
 					<p className="muted small">
-						For GitHub, connect your account in Settings. Several projects can work at the same
-						time. You can open this guide again from Help.
+						For GitHub, connect your account in Settings. This guide is also in Help.
 					</p>
 				</>
 			),
@@ -146,8 +139,8 @@ function Agents() {
 	return (
 		<>
 			<p>
-				The studio uses an agent you already have, signed in with your own Claude, ChatGPT or Cursor
-				account. No API key, and nothing leaves this computer except what the agent sends.
+				Use your own Claude, ChatGPT or Cursor account. No API key. Nothing leaves this computer
+				except what the agent sends.
 			</p>
 			{error && <p className="error small">{error}</p>}
 			{!list && !error && <p className="muted small">Looking for agents…</p>}

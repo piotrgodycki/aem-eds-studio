@@ -64,8 +64,8 @@ export function AgentSignIn(props: { agent: string; compact?: boolean; onSignedI
 		<div className={`signin ${props.compact ? "signin-compact" : ""}`}>
 			{!props.compact && (
 				<p>
-					<strong>{a.name} isn't signed in on this computer.</strong> Sign in once with {a.account}
-					(no API key); the studio uses that login from then on.
+					<strong>{a.name} isn't signed in on this computer.</strong> Sign in once with {a.account}.
+					No API key needed.
 				</p>
 			)}
 			{waiting ? (

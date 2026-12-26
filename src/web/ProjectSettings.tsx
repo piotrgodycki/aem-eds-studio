@@ -118,7 +118,7 @@ export function ProjectSettings(props: {
 		const ok = await confirmAction({
 			title: "Remove this project?",
 			item: project.name,
-			detail: "The studio forgets it. Its folder and repository stay as they are.",
+			detail: "Its folder and repository stay as they are.",
 			action: "Remove project",
 			icon: "folder",
 		});
@@ -189,11 +189,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead title="General" lead="What every job in this project starts from." />
 					<Group title="Default agent">
-						<Row
-							label="Agent and model"
-							stacked
-							hint="Used for every job in this project. A job can pick another."
-						>
+						<Row label="Agent and model" stacked hint="The default. A job can pick another.">
 							<ModelPicker value={draft.agent} onChange={(m) => edit("agent", m)} />
 						</Row>
 					</Group>
@@ -202,8 +198,8 @@ export function ProjectSettings(props: {
 							label="Ticket key"
 							hint={
 								<>
-									Your tickets' key, e.g. STUDIO: each draft then asks for its ticket and goes on
-									feature/STUDIO-1 or bug/STUDIO-2. Empty: drafts go on draft/&lt;name&gt;.
+									With STUDIO, drafts go on feature/STUDIO-1 or bug/STUDIO-2. Empty:
+									draft/&lt;name&gt;.
 								</>
 							}
 						>
@@ -230,7 +226,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead
 						title="Content"
-						lead="Where the site's pages are edited, and the tokens for changing and publishing them."
+						lead="Where the site's pages are edited, and the tokens for it."
 					/>
 					<Group title="Authoring">
 						<ContentRows info={info} value={draft.content} onChange={(c) => edit("content", c)} />
@@ -256,7 +252,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead
 						title="Linked repositories"
-						lead="Repositories this project works with. The chat's agent can read them, and changes only this project."
+						lead="The chat's agent can read them, but changes only this project."
 					/>
 					<LinkedRepos project={project} onSaved={onSaved} />
 				</>
@@ -265,10 +261,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead title="Share" lead="Give a teammate the same setup." />
 					<Group>
-						<Row
-							label="Export settings"
-							hint="The project's settings as a file a teammate can import. It holds no secrets."
-						>
+						<Row label="Export settings" hint="A file a teammate can import. It holds no secrets.">
 							<button type="button" className="btn btn-outline btn-sm" onClick={exportSettings}>
 								<Icon name="download" size={14} /> Export
 							</button>
@@ -280,10 +273,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead title="Remove" lead="Take the project out of the studio." />
 					<Group danger>
-						<Row
-							label="Remove from studio"
-							hint="The studio forgets the project. Its folder and repository stay as they are."
-						>
+						<Row label="Remove from studio" hint="Its folder and repository stay as they are.">
 							<button type="button" className="btn btn-outline btn-danger btn-sm" onClick={remove}>
 								<Icon name="trash" size={14} /> Remove
 							</button>

@@ -200,11 +200,7 @@ function Review(props: {
 					)}
 				</details>
 			))}
-			{change.cut && (
-				<p className="muted small">
-					The change is too long to show whole. The pull request has all of it.
-				</p>
-			)}
+			{change.cut && <p className="muted small">Too long to show whole. See the pull request.</p>}
 			{change.skipped.length > 0 && (
 				<p className="small files-warn">
 					Left out, because an agent may not change them: {change.skipped.join(", ")}

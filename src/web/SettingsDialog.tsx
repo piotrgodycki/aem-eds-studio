@@ -57,7 +57,7 @@ function GithubAccount(props: {
 					</State>
 					{g.source === "env"
 						? "Set through GITHUB_TOKEN: unset it to sign out."
-						: "Signing out forgets the token on this computer. To withdraw the studio's access on GitHub too: github.com → Settings → Applications."}
+						: "Signing out forgets the token here. To withdraw access on GitHub too: github.com → Settings → Applications."}
 					{g.installUrl && <ChooseRepos href={g.installUrl} />}
 				</>
 			}
@@ -127,7 +127,7 @@ function PreviewPort(props: { port?: number; onSaved: (s: Settings) => void }) {
 			label="Preview port"
 			hint={
 				<>
-					The review's preview runs at 127.0.0.1 on this port. Empty or taken: any free port.
+					For the review's preview. Empty or taken: any free port.
 					{error && <span className="error">{error}</span>}
 				</>
 			}
@@ -311,10 +311,7 @@ function TokenFallback(props: { canSignIn: boolean; onSaved: (g: Status["github"
 function RoleRow() {
 	const [role, setRole] = useWorkRole();
 	return (
-		<Row
-			label="You work as"
-			hint="Shapes your Home and the chat's welcome. Nothing is locked by it."
-		>
+		<Row label="You work as" hint="Changes Home and the chat's welcome. Locks nothing.">
 			<fieldset className="seg">
 				<legend className="sr-only">You work as</legend>
 				{ROLES.map(([r, label]) => (
@@ -404,9 +401,8 @@ export function SettingsDialog(props: {
 								label="This device"
 								hint={
 									<>
-										Paired as <strong>{device.name}</strong>. Settings, sign-ins and tokens live on
-										the computer running the studio. Change them there. To unpair, revoke this
-										device in its Settings, Network access.
+										Paired as <strong>{device.name}</strong>. Other settings are on the studio's
+										computer. To unpair, revoke this device there in Network access.
 									</>
 								}
 							/>
@@ -418,7 +414,7 @@ export function SettingsDialog(props: {
 								{desktop?.palette && (
 									<Row
 										label="Agents on the desktop"
-										hint="A small palette with the agents at work, over other apps, also while this window is closed. Click an agent to come back here."
+										hint="Shows the agents at work over other apps, also while this window is closed."
 									>
 										<select
 											aria-label="Where the agents palette sits"
@@ -442,7 +438,7 @@ export function SettingsDialog(props: {
 								{desktop?.update && (
 									<SwitchRow
 										label="Automatic updates"
-										hint="Looks for a new version at start and every 4 hours, and downloads it. Off: only when you check."
+										hint="Checks at start and every 4 hours, and downloads it. Off: only when you check."
 										on={on("autoUpdates")}
 										onChange={(v) => flip("autoUpdates", v)}
 									/>
@@ -455,14 +451,11 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "connections" && (
 				<>
-					<PaneHead
-						title="Connections"
-						lead="The accounts and tokens the studio works with. Tokens stay in the system keychain."
-					/>
+					<PaneHead title="Connections" lead="Your accounts. Tokens stay in the system keychain." />
 					<Group title="GitHub">
 						<SwitchRow
 							label="Use GitHub"
-							hint="Projects from GitHub, the work board and accepting onto a branch. Off: local folders only, and nothing goes to GitHub. The sign-in stays saved."
+							hint="Off: local folders only, and nothing goes to GitHub. The sign-in stays saved."
 							on={on("github")}
 							onChange={(v) => flip("github", v)}
 						/>
@@ -485,12 +478,12 @@ export function SettingsDialog(props: {
 				<>
 					<PaneHead
 						title="Network access"
-						lead="Open the studio on your phone or another computer, once it is paired."
+						lead="Open the studio on another device, once it is paired."
 					/>
 					<Group>
 						<SwitchRow
 							label="Reach the studio from other devices"
-							hint="Your phone or another computer on the same Wi-Fi or Tailscale. Off: this computer only."
+							hint="On the same Wi-Fi or Tailscale. Off: this computer only."
 							on={network}
 							onChange={async (v) => setSettings(await api.updateSettings({ networkAccess: v }))}
 						/>
@@ -510,7 +503,7 @@ export function SettingsDialog(props: {
 				<>
 					<PaneHead
 						title="Logs"
-						lead="What the studio did since it started, and what went wrong: agent runs, GitHub, updates, errors. Tokens are masked. Older lines are in the log files."
+						lead="What the studio did since it started. Tokens are masked. Older lines are in the log files."
 					/>
 					<StudioLogs />
 				</>
@@ -519,10 +512,7 @@ export function SettingsDialog(props: {
 				<>
 					<PaneHead title="About" lead="What is running here." />
 					<Group>
-						<Row
-							label="Engine"
-							hint="The eds command line from aem-eds-kit does the work: generation, drafts, checks."
-						>
+						<Row label="Engine" hint="Runs on the eds command line from aem-eds-kit.">
 							<span className="mono small">
 								{status?.eds.ok
 									? `aem-eds-kit ${status.eds.version}`
