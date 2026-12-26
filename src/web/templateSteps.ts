@@ -48,3 +48,13 @@ export function grouped(blocks: string[]): Array<{ group: string; blocks: string
 		.filter(([, list]) => list.length)
 		.map(([group, list]) => ({ group, blocks: list }));
 }
+
+/**
+ * The variants to offer for a block in a template: the block's own, and before them
+ * the one the template already has when the block no longer offers it, so it can
+ * still be seen and changed.
+ */
+export function variantChoices(own: string[], picked: string[]): string[] {
+	const now = picked.join(" ");
+	return now && !own.includes(now) ? [now, ...own] : own;
+}
