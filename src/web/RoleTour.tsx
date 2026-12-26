@@ -1,41 +1,53 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { type Box, placeNote, scrollToShow, visiblePart } from "./coachPlace.js";
 import { endTour, ROLE_TOURS, useRunningTour } from "./roleTours.js";
 import { ROLES } from "./workRole.js";
 
-interface Box {
-	top: number;
-	left: number;
-	width: number;
-	height: number;
-}
+/** How often the part is looked for again: it can load after the note, or move when a list above it loads. */
+const LOOK_AGAIN_MS = 300;
 
-const NOTE_WIDTH = 320;
-const GAP = 12;
+const findPart = (target: string) => document.querySelector(`[data-tour="${target}"]`);
 
-/** Where the part a step points at is on screen, or null when it isn't shown (a phone hides the side menu). */
-function boxOf(target: string): Box | null {
-	const el = document.querySelector(`[data-tour="${target}"]`);
-	const r = el?.getBoundingClientRect();
-	if (!r || r.width === 0 || r.right <= 0 || r.top >= window.innerHeight) return null;
+const windowSize = () => ({ width: window.innerWidth, height: window.innerHeight });
+
+const rectOf = (el: Element): Box => {
+	const r = el.getBoundingClientRect();
 	return { top: r.top, left: r.left, width: r.width, height: r.height };
+};
+
+/**
+ * The piece of the window a part can show in. The project's name and tabs stick
+ * to the top of the page, so a part of the page shows only below them. A link of
+ * the side menu has the whole height.
+ */
+function viewOf(inMenu: boolean): Box {
+	const bar = inMenu ? null : document.querySelector(".project-top");
+	const top = bar?.getBoundingClientRect().bottom ?? 0;
+	return { top, left: 0, width: window.innerWidth, height: window.innerHeight - top };
 }
 
-/** Room a note needs under its part before it goes above it instead. */
-const NOTE_ROOM = 230;
-
-/** Beside a part of the side menu, else under the part (above it near the window's foot), kept inside the window. */
-function notePlace(box: Box): { top?: number; bottom?: number; left: number } {
-	const inMenu = box.left + box.width < window.innerWidth / 3 && box.width < 300;
-	const left = inMenu ? box.left + box.width + GAP : box.left;
-	const fit = { left: Math.max(GAP, Math.min(left, window.innerWidth - NOTE_WIDTH - GAP)) };
-	if (inMenu)
-		return { ...fit, top: Math.max(GAP, Math.min(box.top, window.innerHeight - NOTE_ROOM)) };
-	const below = box.top + box.height + GAP;
-	return below + NOTE_ROOM > window.innerHeight && box.top > NOTE_ROOM
-		? { ...fit, bottom: window.innerHeight - box.top + GAP }
-		: { ...fit, top: below };
+/** Where the part is on screen, or null when none of it is (a phone hides the side menu). */
+function boxOf(el: Element | null, inMenu: boolean): Box | null {
+	if (!el) return null;
+	const part = rectOf(el);
+	return part.width === 0 ? null : visiblePart(part, viewOf(inMenu));
 }
+
+/** Scrolls a part that is cut off into view: the page for a part of the page, the side menu for one of its links. */
+function bringIntoView(el: Element, inMenu: boolean): void {
+	if (inMenu) el.scrollIntoView({ block: "nearest" });
+	else window.scrollBy(0, scrollToShow(rectOf(el), viewOf(inMenu)));
+}
+
+const sameBox = (a: Box | null, b: Box | null) =>
+	a === b ||
+	(!!a &&
+		!!b &&
+		a.top === b.top &&
+		a.left === b.left &&
+		a.width === b.width &&
+		a.height === b.height);
 
 /**
  * The running tour: a note next to the part of the screen it is about, with a
@@ -45,6 +57,9 @@ export function RoleTour() {
 	const role = useRunningTour();
 	const [i, setI] = useState(0);
 	const [box, setBox] = useState<Box | null>(null);
+	const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+	const [win, setWin] = useState(windowSize);
+	const noteRef = useRef<HTMLDivElement>(null);
 	const steps = role ? ROLE_TOURS[role] : [];
 	const step = steps[i];
 
@@ -52,18 +67,47 @@ export function RoleTour() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when the role changes
 	useEffect(() => setI(0), [role]);
 
-	// The part can load after the note, move when the window is resized, or scroll.
+	// The step's part is scrolled into the window once, when it is first found.
+	// After that the ring follows it as the page scrolls or the window is resized.
 	useLayoutEffect(() => {
 		if (!step) return;
-		const read = () => setBox(boxOf(step.target));
+		const inMenu = step.target.startsWith("nav-");
+		let brought = false;
+		const read = () => {
+			const el = findPart(step.target);
+			if (el && !brought) {
+				brought = true;
+				bringIntoView(el, inMenu);
+			}
+			const next = boxOf(el, inMenu);
+			setBox((was) => (sameBox(was, next) ? was : next));
+			const size = windowSize();
+			setWin((was) => (was.width === size.width && was.height === size.height ? was : size));
+		};
 		read();
-		const t = setInterval(read, 300);
+		const t = setInterval(read, LOOK_AGAIN_MS);
 		window.addEventListener("resize", read);
+		// Scrolling does not bubble, so it is caught on its way down to the list that scrolls.
+		window.addEventListener("scroll", read, true);
 		return () => {
 			clearInterval(t);
 			window.removeEventListener("resize", read);
+			window.removeEventListener("scroll", read, true);
 		};
 	}, [step]);
+
+	// The note is placed by its real size, which changes with the step's text and the window's width.
+	useLayoutEffect(() => {
+		const el = noteRef.current;
+		if (!el) return;
+		const next = placeNote(
+			box,
+			{ width: el.offsetWidth, height: el.offsetHeight },
+			win,
+			step?.target.startsWith("nav-"),
+		);
+		setPlace((was) => (was?.top === next.top && was.left === next.left ? was : next));
+	}, [box, step, win]);
 
 	useEffect(() => {
 		if (!role) return;
@@ -89,10 +133,11 @@ export function RoleTour() {
 				/>
 			)}
 			<div
-				className={`coach panel${box ? "" : " coach-loose"}`}
+				ref={noteRef}
+				className="coach panel"
 				role="dialog"
 				aria-labelledby="coach-title"
-				style={box ? notePlace(box) : undefined}
+				style={place ?? { visibility: "hidden" }}
 			>
 				<span className="eyebrow">
 					{name} tour · {i + 1} of {steps.length}

@@ -6072,12 +6072,18 @@ ul.tour-list {
 	border-color: var(--accent);
 	background: var(--surface-2);
 	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+	/* A window lower than the note: the note scrolls instead of losing its buttons. */
+	max-height: calc(100dvh - 24px);
+	overflow-y: auto;
+	transition:
+		top 0.2s ease,
+		left 0.2s ease;
 }
-/* The part isn't on screen (a phone hides the side menu): the note sits at the bottom. */
-.coach.coach-loose {
-	left: 50%;
-	bottom: 16px;
-	transform: translateX(-50%);
+@media (prefers-reduced-motion: reduce) {
+	.coach,
+	.coach-ring {
+		transition: none;
+	}
 }
 .coach h3 {
 	margin: 0;
