@@ -610,6 +610,7 @@ export function createApp(opts: {
 				...(b.model !== undefined
 					? { model: { agent: v.agent(m.agent), model: v.model(m.model) } }
 					: {}),
+				...("name" in b ? { name: v.projectName(b.name) } : {}),
 				...("ticketKey" in b ? { ticketKey: v.ticketKey(b.ticketKey) } : {}),
 				...("content" in b ? { content: contentLink(b.content) } : {}),
 				...("rumDomain" in b ? { rumDomain: v.rumDomain(b.rumDomain) } : {}),

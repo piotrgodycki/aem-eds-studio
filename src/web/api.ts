@@ -900,6 +900,8 @@ export const api = {
 	addLocal: (path: string) => call<Project>("POST", "/api/projects", { path }),
 	addGithub: (repo: string) => call<Project>("POST", "/api/projects", { repo }),
 	setModel: (id: string, model: ModelChoice) => call<Project>("PATCH", p(id), { model }),
+	/** An empty name goes back to the repository or folder. */
+	setName: (id: string, name: string) => call<Project>("PATCH", p(id), { name }),
 	setTicketKey: (id: string, ticketKey: string) => call<Project>("PATCH", p(id), { ticketKey }),
 	content: (id: string) => call<ContentInfo>("GET", `${p(id)}/content`),
 	pageMeta: (id: string) =>

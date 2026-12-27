@@ -13,6 +13,8 @@ export interface TrackerDraft {
 
 /** What Project settings saves with one Save changes. */
 export interface ProjectDraft {
+	/** The name given in the studio. Empty: the project goes by its repository or folder. */
+	name: string;
 	agent: ModelChoice;
 	ticketKey: string;
 	tracker: TrackerDraft;
@@ -23,12 +25,19 @@ export interface ProjectDraft {
 
 export type DraftPart = keyof ProjectDraft;
 
-const PARTS: DraftPart[] = ["agent", "ticketKey", "tracker", "content", "rumDomain"];
+const PARTS: DraftPart[] = ["name", "agent", "ticketKey", "tracker", "content", "rumDomain"];
+
+/** The name a project has until the user gives it one: its repository, or its folder. */
+export const defaultName = (project: Project): string =>
+	project.source.type === "github"
+		? project.source.repo
+		: (project.path.split(/[\\/]/).filter(Boolean).at(-1) ?? project.path);
 
 /** The project's saved settings as a draft. The content link is the saved one, else the one found. */
 export function draftOf(project: Project, content: ContentInfo | null): ProjectDraft {
 	const t = project.tracker;
 	return {
+		name: project.name === defaultName(project) ? "" : project.name,
 		agent: project.model ?? {},
 		ticketKey: project.ticketKey ?? "",
 		tracker: {
@@ -61,6 +70,7 @@ export function contentOf(d: ContentLink): ContentLink | null {
 function saved(d: ProjectDraft, part: DraftPart): unknown {
 	if (part === "tracker")
 		return [trackerOf(d.tracker), d.tracker.kind === "github" ? "" : d.tracker.token];
+	if (part === "name") return d.name.trim();
 	if (part === "content") return contentOf(d.content);
 	if (part === "agent") return [d.agent.agent ?? "", d.agent.model ?? ""];
 	return d[part];

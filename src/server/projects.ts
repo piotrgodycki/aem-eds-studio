@@ -19,6 +19,7 @@ import {
 
 export interface Project {
 	id: string;
+	/** What the studio calls it: its repository or folder, until the user names it in Project settings. */
 	name: string;
 	/** Absolute path of the project's folder (a local folder or the studio's clone). */
 	path: string;
@@ -134,10 +135,21 @@ export async function addGithubProject(fullName: string): Promise<Project> {
 	});
 }
 
+/** The name a project has until the user gives it one. */
+const defaultName = (p: Project): string =>
+	p.source.type === "github" ? p.source.repo : path.basename(p.path);
+
 type ProjectPatch = Partial<
 	Pick<
 		Project,
-		"model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked" | "issueTemplates"
+		| "name"
+		| "model"
+		| "ticketKey"
+		| "content"
+		| "rumDomain"
+		| "tracker"
+		| "linked"
+		| "issueTemplates"
 	>
 >;
 
@@ -154,6 +166,7 @@ export const updateProject = (
 	});
 
 function applyPatch(p: Project, patch: ProjectPatch): void {
+	if ("name" in patch) p.name = patch.name || defaultName(p);
 	if ("model" in patch) p.model = patch.model;
 	if ("ticketKey" in patch) {
 		if (patch.ticketKey) p.ticketKey = patch.ticketKey;
@@ -209,7 +222,8 @@ export function exportSettings(p: Project, repo: string | null): ProjectSettings
 	return {
 		format: "aem-eds-studio/project",
 		version: 1,
-		name: p.name,
+		// The name given in the studio stays on this computer.
+		name: defaultName(p),
 		repo,
 		...(p.source.type === "local" ? { path: p.path } : {}),
 		...(p.model ? { model: p.model } : {}),

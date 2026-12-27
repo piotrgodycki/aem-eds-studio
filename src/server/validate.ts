@@ -263,6 +263,15 @@ export function rumDomain(v: unknown): string | undefined {
 	return d;
 }
 
+/** The name a project goes by in the studio; empty goes back to its repository or folder. */
+export function projectName(v: unknown): string | undefined {
+	if (v === undefined || v === null) return undefined;
+	const name = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : null;
+	if (name === null || name.length > 60)
+		throw new InputError("A project's name is up to 60 characters.");
+	return name || undefined;
+}
+
 /** A ticket key like STUDIO; empty clears it. */
 export function ticketKey(v: unknown): string | undefined {
 	if (v === undefined || v === null || v === "") return undefined;
