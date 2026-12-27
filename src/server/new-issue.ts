@@ -1,8 +1,8 @@
 /**
- * A Manager's new issue from the Report. The agent writes it from the person's
- * notes (eds issue write), the person edits and accepts the text, and only then
- * is it opened: a GitHub issue in Markdown, a Jira issue in its wiki markup, or
- * an Azure DevOps work item in HTML.
+ * A Manager's new issue from the Report. The person writes into the template of
+ * its kind, the agent improves the text on request (eds issue write), and only
+ * Create opens it: a GitHub issue in Markdown, a Jira issue in its wiki markup,
+ * an Azure DevOps work item in HTML, and a message in Slack, one or several.
  */
 
 import { randomBytes } from "node:crypto";
@@ -12,16 +12,152 @@ import path from "node:path";
 import type { TicketFile } from "./tracker.js";
 import { blockName, InputError, issueFiles } from "./validate.js";
 
-export type IssueKind = "feature" | "bug" | "task";
+export const ISSUE_KINDS = ["epic", "feature", "bug", "task"] as const;
+export type IssueKind = (typeof ISSUE_KINDS)[number];
 
 /** The tracker's own type for each kind (tracker.ts tries other names where a project lacks one). */
-export const TICKET_TYPE = { feature: "Feature", bug: "Bug", task: "Task" } as const;
+export const TICKET_TYPE = { epic: "Epic", feature: "Feature", bug: "Bug", task: "Task" } as const;
 
-const kindOf = (v: unknown): IssueKind => {
-	const kind = (["feature", "bug", "task"] as const).find((k) => k === v);
-	if (!kind) throw new InputError("Pick Feature, Bug or Task.");
+/** GitHub has no issue types of its own here, so an epic is an issue with this label. */
+export const githubLabels = (kind: IssueKind): string[] => (kind === "epic" ? ["epic"] : []);
+
+export const kindOf = (v: unknown): IssueKind => {
+	const kind = ISSUE_KINDS.find((k) => k === v);
+	if (!kind) throw new InputError("Pick Epic, Feature, Bug or Task.");
 	return kind;
 };
+
+/** A kind's template: the headings in order with a hint under each, and rules for the agent. */
+export interface IssueTemplate {
+	sections: string;
+	rules?: string;
+}
+/** The templates a project changed. A kind it left alone uses the default. */
+export type IssueTemplates = Partial<Record<IssueKind, IssueTemplate>>;
+
+export const DEFAULT_TEMPLATES: Record<IssueKind, IssueTemplate> = {
+	epic: {
+		sections: [
+			"## Goal",
+			"Why it matters, and for whom.",
+			"",
+			"## In scope",
+			"- What it includes.",
+			"",
+			"## Out of scope",
+			"- What it leaves out.",
+			"",
+			"## Done when",
+			"- [ ] How we know it is finished.",
+		].join("\n"),
+	},
+	feature: {
+		sections: [
+			"## Goal",
+			"Who needs it and why.",
+			"",
+			"## What to build",
+			"What the visitor or the author gets.",
+			"",
+			"## Acceptance criteria",
+			"- [ ] What QA can check.",
+		].join("\n"),
+	},
+	bug: {
+		sections: [
+			"## What happens",
+			"What the visitor sees now.",
+			"",
+			"## Expected",
+			"What they should see instead.",
+			"",
+			"## Steps to reproduce",
+			"1. How to see it.",
+			"",
+			"## Where",
+			"Page, device and browser.",
+		].join("\n"),
+	},
+	task: {
+		sections: [
+			"## What to do",
+			"The job, in a sentence or two.",
+			"",
+			"## Done when",
+			"- [ ] How we know it is finished.",
+		].join("\n"),
+	},
+};
+
+/** A template as the Manager saved it: it needs at least one heading for the agent to follow. */
+export function issueTemplate(v: unknown): IssueTemplate {
+	const b = (v ?? {}) as Record<string, unknown>;
+	const sections = typeof b.sections === "string" ? b.sections.trim().slice(0, 4000) : "";
+	if (!/^#{1,6}\s+\S/m.test(sections))
+		throw new InputError("A template needs at least one heading.");
+	const rules = typeof b.rules === "string" ? b.rules.trim().slice(0, 2000) : "";
+	return { sections, ...(rules ? { rules } : {}) };
+}
+
+/** A template that says what the default does is not kept as the project's own. */
+export const isDefaultTemplate = (kind: IssueKind, t: IssueTemplate): boolean =>
+	!t.rules && t.sections === DEFAULT_TEMPLATES[kind].sections;
+
+/** The template a kind is written with: the project's own, else the default. */
+export const templateFor = (own: IssueTemplates | undefined, kind: IssueKind): IssueTemplate =>
+	own?.[kind] ?? DEFAULT_TEMPLATES[kind];
+
+/** Every kind's template for the page, with whether the project changed it. */
+export const templatesFor = (own: IssueTemplates | undefined) =>
+	Object.fromEntries(
+		ISSUE_KINDS.map((k) => [k, { rules: "", ...templateFor(own, k), edited: !!own?.[k] }]),
+	) as Record<IssueKind, Required<IssueTemplate> & { edited: boolean }>;
+
+/** Where an accepted issue can go: GitHub, the project's tracker and Slack. */
+export const ISSUE_TARGETS = ["github", "tracker", "slack"] as const;
+export type IssueTarget = (typeof ISSUE_TARGETS)[number];
+
+/** The places the person ticked. None given means the old rule: the tracker, else GitHub. */
+export function issueTargets(v: unknown, hasTracker: boolean): IssueTarget[] {
+	if (v === undefined) return [hasTracker ? "tracker" : "github"];
+	const picked = Array.isArray(v) ? ISSUE_TARGETS.filter((t) => v.includes(t)) : [];
+	if (!picked.length) throw new InputError("Pick where the issue goes.");
+	return picked;
+}
+
+const slackEscape = (v: string) =>
+	v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * The Slack message for a new issue: its kind and title, then the links to what
+ * was opened. With nothing opened (Slack alone) the text itself goes instead.
+ */
+export function slackText(
+	issue: { kind: IssueKind; title: string; body: string },
+	opened: Array<{ label: string; url: string }>,
+): string {
+	const head = `*New ${issue.kind}: ${slackEscape(issue.title)}*`;
+	if (opened.length)
+		return [head, ...opened.map((o) => `<${o.url}|${slackEscape(o.label)}>`)].join("\n");
+	const text = issue.body
+		.replace(/^#{1,6}\s+(.*)$/gm, "*$1*")
+		.replace(/\*\*([^*\n]+)\*\*/g, "*$1*");
+	return `${head}\n${slackEscape(text).slice(0, 2500)}`;
+}
+
+/** Post a message through the project's Slack incoming webhook. */
+export async function postToSlack(
+	webhook: string,
+	text: string,
+	f: typeof fetch = fetch,
+): Promise<void> {
+	const res = await f(webhook, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ text }),
+	});
+	if (!res.ok) throw new Error(`Slack refused the message (${res.status}). Check the webhook.`);
+}
 
 const titleOf = (v: unknown): string => {
 	const title = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 200) : "";

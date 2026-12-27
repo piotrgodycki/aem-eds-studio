@@ -2,7 +2,7 @@ import type { TokenStore } from "./github-auth.js";
 import { InputError } from "./validate.js";
 
 /**
- * A project's own secrets (its RUM domain key, its DA and AEM tokens), kept like the
+ * A project's own secrets (its RUM domain key, its DA and AEM tokens, its Slack webhook), kept like the
  * GitHub token: in the system keychain (desktop app), one per project, never
  * sent to the page. eds gets them in an environment variable, so they aren't on
  * a command line. The same variable set where the studio runs still works, for
@@ -66,4 +66,12 @@ export const daToken = projectSecret({
 	env: "DA_TOKEN",
 	pattern: /^[\w.-]{20,4000}$/,
 	what: "a DA token",
+});
+
+/** The project's Slack incoming webhook: whoever has it can post to its channel, so it is a secret. */
+export const slackWebhook = projectSecret({
+	prefix: "slack",
+	env: "EDS_SLACK_WEBHOOK",
+	pattern: /^https:\/\/hooks\.slack\.com\/services\/[\w/]{10,200}$/,
+	what: "a Slack webhook (https://hooks.slack.com/services/…)",
 });

@@ -4,15 +4,25 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	acceptedIssue,
+	DEFAULT_TEMPLATES,
 	githubBody,
 	githubFiles,
+	githubLabels,
 	htmlBody,
+	isDefaultTemplate,
 	issueNotes,
+	issueTargets,
+	issueTemplate,
 	jiraBody,
+	postToSlack,
 	readIssueFiles,
 	saveIssueFiles,
+	slackText,
+	templateFor,
+	templatesFor,
 } from "../src/server/new-issue.js";
 import { InputError, issueFiles, issueFilesId } from "../src/server/validate.js";
+import { hasOwnText, templateHints, templateSkeleton } from "../src/web/issueTemplate.js";
 
 const markdown = [
 	"## Goal",
@@ -26,7 +36,7 @@ const markdown = [
 ].join("\n");
 
 describe("a Manager's new issue", () => {
-	it("checks the notes for the agent: feature, bug or task, a title, maybe a block", () => {
+	it("checks the notes for the agent: one of the four kinds, a title, maybe a block", () => {
 		expect(
 			issueNotes({ kind: "task", title: "  Tidy \n hero ", details: "x", block: "hero" }),
 		).toEqual({
@@ -35,7 +45,8 @@ describe("a Manager's new issue", () => {
 			notes: "x",
 			block: "hero",
 		});
-		expect(() => issueNotes({ kind: "epic", title: "x" })).toThrow(InputError);
+		expect(issueNotes({ kind: "epic", title: "x" }).kind).toBe("epic");
+		expect(() => issueNotes({ kind: "story", title: "x" })).toThrow(InputError);
 		expect(() => issueNotes({ kind: "bug", title: " " })).toThrow(InputError);
 		expect(() => issueNotes({ kind: "bug", title: "x", block: "--help" })).toThrow(InputError);
 	});
@@ -112,5 +123,90 @@ describe("a new issue's files", () => {
 		expect(md).toContain("![1-phone.png](https://x/1.png)");
 		expect(md).toContain("- [2-spec.pdf](https://x/2.pdf)");
 		expect(githubFiles([])).toBe("");
+	});
+});
+
+describe("a project's issue templates", () => {
+	it("uses the project's own template for a kind, else the default", () => {
+		const own = { bug: { sections: "## Seen\nWhat shows.", rules: "Name the device." } };
+		expect(templateFor(own, "bug")).toBe(own.bug);
+		expect(templateFor(own, "task")).toBe(DEFAULT_TEMPLATES.task);
+		const all = templatesFor(own);
+		expect(all.bug).toEqual({ ...own.bug, edited: true });
+		expect(all.epic).toMatchObject({ rules: "", edited: false });
+	});
+
+	it("keeps a template only with a heading, and not when it is the default again", () => {
+		expect(() => issueTemplate({ sections: "just words" })).toThrow("at least one heading");
+		expect(issueTemplate({ sections: " ## Goal\nWhy. ", rules: " " })).toEqual({
+			sections: "## Goal\nWhy.",
+		});
+		expect(isDefaultTemplate("task", { sections: DEFAULT_TEMPLATES.task.sections })).toBe(true);
+		expect(
+			isDefaultTemplate("task", { sections: DEFAULT_TEMPLATES.task.sections, rules: "Short." }),
+		).toBe(false);
+	});
+
+	it("gives the form each heading's hint and the headings to start from", () => {
+		const sections = DEFAULT_TEMPLATES.bug.sections;
+		expect(templateHints(sections)).toEqual({
+			"What happens": "What the visitor sees now.",
+			Expected: "What they should see instead.",
+			"Steps to reproduce": "How to see it.",
+			Where: "Page, device and browser.",
+		});
+		expect(templateHints(DEFAULT_TEMPLATES.task.sections)["Done when"]).toBe(
+			"How we know it is finished.",
+		);
+		const skeleton = templateSkeleton(sections);
+		expect(skeleton).toBe("## What happens\n\n## Expected\n\n## Steps to reproduce\n\n## Where");
+		expect(hasOwnText(skeleton)).toBe(false);
+		expect(hasOwnText(`${skeleton}\nOn phones`)).toBe(true);
+	});
+});
+
+describe("where a new issue goes", () => {
+	it("goes where the person ticked, and to the tracker or GitHub when nothing says", () => {
+		expect(issueTargets(["slack", "github", "fax"], true)).toEqual(["github", "slack"]);
+		expect(issueTargets(undefined, true)).toEqual(["tracker"]);
+		expect(issueTargets(undefined, false)).toEqual(["github"]);
+		expect(() => issueTargets([], true)).toThrow("Pick where the issue goes");
+	});
+
+	it("labels an epic on GitHub, which has no types of its own", () => {
+		expect(githubLabels("epic")).toEqual(["epic"]);
+		expect(githubLabels("bug")).toEqual([]);
+	});
+
+	it("tells Slack the title and the links, or the text when nothing was opened", () => {
+		const issue = {
+			kind: "bug" as const,
+			title: "No price <on> mobile",
+			body: "## Where\n**Hero** & more",
+		};
+		expect(
+			slackText(issue, [{ label: "SITE-12", url: "https://acme.atlassian.net/browse/SITE-12" }]),
+		).toBe(
+			"*New bug: No price &lt;on&gt; mobile*\n<https://acme.atlassian.net/browse/SITE-12|SITE-12>",
+		);
+		expect(slackText(issue, [])).toBe(
+			"*New bug: No price &lt;on&gt; mobile*\n*Where*\n*Hero* &amp; more",
+		);
+	});
+
+	it("posts to the webhook and says when Slack refuses", async () => {
+		const calls: Array<{ url: string; body: string }> = [];
+		const ok = (async (url: string, init: RequestInit) => {
+			calls.push({ url, body: String(init.body) });
+			return new Response("ok");
+		}) as typeof fetch;
+		await postToSlack("https://hooks.slack.com/services/T/B/x", "hello", ok);
+		expect(calls).toEqual([
+			{ url: "https://hooks.slack.com/services/T/B/x", body: '{"text":"hello"}' },
+		]);
+		const refused = (async () => new Response("no", { status: 404 })) as typeof fetch;
+		await expect(
+			postToSlack("https://hooks.slack.com/services/T/B/x", "x", refused),
+		).rejects.toThrow("Slack refused the message (404)");
 	});
 });

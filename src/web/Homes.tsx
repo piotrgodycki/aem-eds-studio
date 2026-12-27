@@ -230,7 +230,7 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 				</section>
 			</div>
 			<NewIssue project={project} />
-			<div className="row">
+			<div className="row row-middle">
 				<button
 					type="button"
 					className="btn btn-outline btn-sm"

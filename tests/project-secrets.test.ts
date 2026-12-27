@@ -5,6 +5,7 @@ import {
 	daToken,
 	rumKey,
 	setProjectSecretStores,
+	slackWebhook,
 } from "../src/server/project-secrets.js";
 import {
 	contentChange,
@@ -48,6 +49,19 @@ describe("the person's AEM token", () => {
 		expect(await aemToken.get("p1")).toBe("from-the-environment");
 		setProjectSecretStores(memoryStores());
 		await expect(aemToken.save("p1", "a token with spaces in it")).rejects.toThrow(InputError);
+	});
+});
+
+describe("a project's Slack webhook", () => {
+	it("is kept only when it is a Slack incoming webhook", async () => {
+		setProjectSecretStores(memoryStores());
+		await slackWebhook.save("p1", " https://hooks.slack.com/services/T000/B000/abcDEF123 ");
+		expect(await slackWebhook.get("p1")).toBe(
+			"https://hooks.slack.com/services/T000/B000/abcDEF123",
+		);
+		await expect(
+			slackWebhook.save("p1", "https://example.com/services/T000/B000/abc"),
+		).rejects.toThrow(InputError);
 	});
 });
 

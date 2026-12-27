@@ -4,6 +4,11 @@ import { Hidden } from "./Performance.js";
 import { Row } from "./SettingsShell.js";
 
 const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: string }> = {
+	slack: {
+		title: "Slack webhook",
+		text: "An incoming webhook of your Slack channel (https://hooks.slack.com/services/…). A new issue can be announced there. Kept in the keychain.",
+		env: "EDS_SLACK_WEBHOOK",
+	},
 	da: {
 		title: "DA token",
 		text: "For changing pages from the chat, once you accept a change. Kept in the keychain.",
@@ -17,7 +22,7 @@ const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: strin
 };
 
 /**
- * A project token (DA, or the person's AEM token) in Project settings. It is
+ * A project token (DA, the person's AEM token, or the Slack webhook) in Project settings. It is
  * kept in the keychain on the studio's computer and never comes back to the page.
  */
 export function ProjectTokenSetting(props: { project: Project; kind: ProjectTokenKind }) {
@@ -51,7 +56,7 @@ export function ProjectTokenSetting(props: { project: Project; kind: ProjectToke
 				>
 					<Hidden
 						label={info.title}
-						placeholder={state.saved ? "Token saved" : info.title}
+						placeholder={state.saved ? "Saved. Paste a new one to replace it" : info.title}
 						value={token}
 						onChange={setToken}
 					/>
@@ -71,9 +76,7 @@ export function ProjectTokenSetting(props: { project: Project; kind: ProjectToke
 				</form>
 			) : (
 				<p className="muted small">
-					{state.env
-						? `The token comes from ${info.env}.`
-						: `Set ${info.env} where the studio runs.`}
+					{state.env ? `It comes from ${info.env}.` : `Set ${info.env} where the studio runs.`}
 				</p>
 			)}
 			{error && <p className="error small">{error}</p>}
