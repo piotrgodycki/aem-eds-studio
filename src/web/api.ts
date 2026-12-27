@@ -457,6 +457,23 @@ export interface TemplateSpec {
 	}>;
 }
 
+/** How a template on this computer stands against the team's, on the repository's main branch. */
+export interface TemplateShare {
+	state: "local" | "team" | "changed" | "review";
+	/** The team has a version of it. */
+	onMain: boolean;
+	pull?: { number: number; url: string };
+}
+export type SharedTemplate = TemplateSpec & { share: TemplateShare };
+
+/** A page made from a template (`eds template page`, kit 0.4.161+). */
+export interface NewPage {
+	path: string;
+	/** Its address in the DA editor. */
+	editor: string;
+	preview: string | null;
+}
+
 /** What the chat's agent may propose: a block from a design, a change to a block, a change to a page. */
 type ChatAction =
 	| { type: "block" | "refine"; name: string; design?: string; feedback?: string }
@@ -843,9 +860,24 @@ export const api = {
 		call<AemConnection[]>("DELETE", `/api/aem/connections/${agent}`),
 	projects: () => call<Project[]>("GET", "/api/projects"),
 	inventory: (id: string) => call<Inventory>("GET", `${p(id)}/inventory`),
-	templates: (id: string) => call<TemplateSpec[]>("GET", `${p(id)}/templates`),
+	templates: (id: string) => call<SharedTemplate[]>("GET", `${p(id)}/templates`),
 	saveTemplate: (id: string, spec: TemplateSpec) =>
-		call<TemplateSpec>("PUT", `${p(id)}/templates/${encodeURIComponent(spec.name)}`, spec),
+		call<SharedTemplate>("PUT", `${p(id)}/templates/${encodeURIComponent(spec.name)}`, spec),
+	/** Opens the pull request that gives the team this template, or with `remove` takes it away. */
+	shareTemplate: (id: string, name: string, remove = false) =>
+		call<{ number: number; url: string; warning?: string }>(
+			"POST",
+			`${p(id)}/templates/${encodeURIComponent(name)}/share`,
+			{ remove },
+		),
+	/** Back to the team's version. */
+	revertTemplate: (id: string, name: string) =>
+		call<SharedTemplate>("POST", `${p(id)}/templates/${encodeURIComponent(name)}/revert`),
+	newPage: (
+		id: string,
+		template: string,
+		page: { path: string; title: string; description: string },
+	) => call<NewPage>("POST", `${p(id)}/templates/${encodeURIComponent(template)}/page`, page),
 	deleteTemplate: (id: string, name: string) =>
 		call<{ removed: boolean }>("DELETE", `${p(id)}/templates/${encodeURIComponent(name)}`),
 	/** The address of a template's picture. `visit` keeps the page from showing the one it loaded before a change. */

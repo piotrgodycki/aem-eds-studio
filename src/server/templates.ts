@@ -5,21 +5,28 @@ import type { TemplateSpec } from "./validate.js";
 
 /**
  * The template builder's specs, kept in the project's tmp/eds-cli/templates/ (not
- * committed) while they are being built. `eds template preview` reads them from there.
+ * committed), where `eds template preview` reads them. The team's own are copied
+ * there from the repository (team-templates.ts).
  */
 
-const dir = (projectPath: string) => path.join(projectPath, "tmp", "eds-cli", "templates");
+export const templatesDir = (projectPath: string) =>
+	path.join(projectPath, "tmp", "eds-cli", "templates");
 
 export const specFile = (projectPath: string, name: string) =>
-	path.join(dir(projectPath), `${name}.json`);
+	path.join(templatesDir(projectPath), `${name}.json`);
+
+/** A spec as it is written, here and in the repository. */
+export const specText = (spec: TemplateSpec) => `${JSON.stringify(spec, null, 2)}\n`;
 
 export async function listTemplates(projectPath: string): Promise<TemplateSpec[]> {
-	if (!existsSync(dir(projectPath))) return [];
-	const files = (await readdir(dir(projectPath))).filter((f) => f.endsWith(".json")).sort();
+	if (!existsSync(templatesDir(projectPath))) return [];
+	const files = (await readdir(templatesDir(projectPath)))
+		.filter((f) => f.endsWith(".json"))
+		.sort();
 	const specs: TemplateSpec[] = [];
 	for (const f of files) {
 		try {
-			specs.push(JSON.parse(await readFile(path.join(dir(projectPath), f), "utf-8")));
+			specs.push(JSON.parse(await readFile(path.join(templatesDir(projectPath), f), "utf-8")));
 		} catch {
 			// a spec that doesn't read is left out of the list
 		}
@@ -28,8 +35,8 @@ export async function listTemplates(projectPath: string): Promise<TemplateSpec[]
 }
 
 export async function saveTemplate(projectPath: string, spec: TemplateSpec): Promise<void> {
-	await mkdir(dir(projectPath), { recursive: true });
-	await writeFile(specFile(projectPath, spec.name), `${JSON.stringify(spec, null, 2)}\n`);
+	await mkdir(templatesDir(projectPath), { recursive: true });
+	await writeFile(specFile(projectPath, spec.name), specText(spec));
 }
 
 /** Removes a template's spec and its picture. False when there was no such template. */
@@ -41,7 +48,7 @@ export async function deleteTemplate(projectPath: string, name: string): Promise
 }
 
 const pictureFile = (projectPath: string, name: string) =>
-	path.join(dir(projectPath), `${name}.png`);
+	path.join(templatesDir(projectPath), `${name}.png`);
 
 const changedAt = (file: string) =>
 	stat(file).then(
