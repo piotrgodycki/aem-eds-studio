@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RumResult } from "../src/web/api.js";
-import { findings, type Phases, rating, verdict } from "../src/web/vitals.js";
+import { explorerLink, findings, type Phases, rating, verdict } from "../src/web/vitals.js";
 
 const vital = (p75: number | null) => ({ p75, good: 0.8, ni: 0.15, poor: 0.05 });
 const rum = (lcp: number | null, inp: number | null, cls: number | null): RumResult => ({
@@ -81,5 +81,18 @@ describe("what to fix", () => {
 	it("is empty for a site that passes", () => {
 		const fine = { ...rum(2000, 150, 0.05), pages: [] };
 		expect(findings({ ...given, rum: fine, phases: { ...phases, eager: [] } })).toEqual([]);
+	});
+});
+
+describe("the link to Adobe's RUM Explorer", () => {
+	it("opens the domain's month, and never carries a key", () => {
+		const link = explorerLink("www.example.com");
+		expect(link).toBe(
+			"https://www.aem.live/tools/oversight/explorer.html?domain=www.example.com&view=month",
+		);
+		expect(link).not.toContain("domainkey");
+	});
+	it("opens the dashboard alone before a domain is picked", () => {
+		expect(explorerLink("")).toBe("https://www.aem.live/tools/oversight/explorer.html");
 	});
 });

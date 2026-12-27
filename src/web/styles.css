@@ -5451,17 +5451,8 @@ a.perf-fn:hover .perf-fn-name {
 	max-width: 70ch;
 	margin: 0;
 }
-.perf-setup .row {
-	flex-wrap: wrap;
-	align-items: flex-end;
-}
-.perf-setup label,
-.perf-field {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 4px;
-	min-width: 200px;
+.perf-setup > .btn {
+	align-self: flex-start;
 }
 /* A masked field with its eye inside the same box. */
 .hidden-field {

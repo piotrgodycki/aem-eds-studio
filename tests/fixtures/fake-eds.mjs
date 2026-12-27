@@ -124,6 +124,15 @@ if (cmd === "agents") {
 		url: null,
 	});
 	end();
+} else if (cmd === "rum" && sub === "--sites") {
+	out({
+		type: "rum-sites",
+		sites: [
+			{ host: "www.example.com", from: "the live site's own address" },
+			{ host: "main--site--acme.aem.live", from: "the repository on aem.live" },
+		],
+	});
+	end();
 } else if (cmd === "repo" && sub === "check") {
 	out({
 		type: "repo-check",

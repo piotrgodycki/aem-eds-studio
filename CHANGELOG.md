@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Project settings has a Performance section for the site's RUM data. Site lists the domains to pick from: the project's production domain, the repository on aem.live and aem.page, and Another domain to type one, each with where it comes from. The RUM domain key is saved there like the other tokens, with Remove. Needs aem-eds-kit 0.4.159 (STUDIO-491)
+- RUM Explorer, on Performance and in Project settings, opens Adobe's own dashboard for the site's domain. The domain key is never part of the link (STUDIO-491)
 - Status on a card of the Work board: pick a column to move the card by hand. It is kept as a `status: …` label on GitHub and wins over the board's own sorting until Back to automatic. Done closes an issue (STUDIO-501)
 - Estimate and Log time on a card. Type an estimate, or Suggest asks the agent, which reads the card and the code and answers with a range and why. Log time takes hours with a note. Both live in one comment the studio keeps on the issue or pull request, so the team sees them on GitHub. Tiles and rows show the time against the estimate (STUDIO-501)
 - Estimates learn from the project: finished cards with their estimate and real time go to the agent's next suggestion, and a card says how past estimates held (STUDIO-501)
@@ -26,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Icons on Setup: Show opens every picture in the project's `icons/` (SVG, PNG and the rest) with its name under it, on a light or a dark background, with a search. A picture opens its file on the Code screen (STUDIO-495)
 
 ### Changed
+- The RUM domain and key moved from the Performance tab to Project settings. The tab explains what they are for and opens the settings on that section (STUDIO-491)
 - Each of the recent chats in the side menu has the chat icon, orange on the open one (STUDIO-503)
 - Analytics and setup is two screens in the Site group. Analytics has the tags, what every page sends and the events blocks push, in three groups with a line on each, under a strip with the GTM container and the counts. Setup has how the site is built, one fact a row with what it is and a link to where it lives: the editor, Blocks, `styles.css`. It also says how many blocks have no preview and counts the Universal Editor filters. Fonts are listed by name, with the fallback faces counted. Custom events is now Events in code. Old links to the screen open Analytics (STUDIO-495)
 - Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)

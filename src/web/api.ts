@@ -512,6 +512,13 @@ export interface RumResult {
 	}>;
 }
 
+/** A domain the project is known by, which may have RUM data. */
+export interface RumSite {
+	host: string;
+	/** Where the studio knows it from, in a few words. */
+	from: string;
+}
+
 /** One finding of the go-live check of the site's domain (eds cdn check). */
 export interface CdnCheck {
 	id: string;
@@ -862,10 +869,13 @@ export const api = {
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),
+	rumSites: (id: string) => call<RumSite[]>("GET", `${p(id)}/rum/sites`),
 	rumKey: (id: string) =>
 		call<{ saved: boolean; env: boolean; canSave: boolean }>("GET", `${p(id)}/rum/key`),
 	saveRumKey: (id: string, key: string) =>
 		call<{ saved: boolean; env: boolean; canSave: boolean }>("PUT", `${p(id)}/rum/key`, { key }),
+	clearRumKey: (id: string) =>
+		call<{ saved: boolean; env: boolean; canSave: boolean }>("DELETE", `${p(id)}/rum/key`),
 	setRumDomain: (id: string, rumDomain: string) => call<Project>("PATCH", p(id), { rumDomain }),
 	/** Analytics for a block (eds track block --draft): a change to its draft. */
 	trackBlock: (id: string, name: string, b: TrackChoice & { ticket?: Ticket }) =>

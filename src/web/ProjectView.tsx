@@ -27,7 +27,7 @@ import { JobLog } from "./JobLog.js";
 import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
 import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
-import { ProjectSettings } from "./ProjectSettings.js";
+import { ProjectSettings, type SettingsPane } from "./ProjectSettings.js";
 import { useOpenMenu } from "./phone.js";
 import { Releases } from "./Releases.js";
 import { RoleDialog } from "./RoleDialog.js";
@@ -152,7 +152,10 @@ export function ProjectView(props: {
 	const [job, setJob] = useState<Job | null>(null);
 	const [namingTemplate, setNamingTemplate] = useState(false);
 	const templateNamed = useCallback(() => setNamingTemplate(false), []);
-	const [settingsOpen, setSettingsOpen] = useState(false);
+	/** The pane Project settings is open on, null while it is closed. */
+	const [settingsPane, setSettingsPane] = useState<SettingsPane | null>(null);
+	/** Goes up when Project settings closes: the Performance tab reads the RUM key's state again. */
+	const [settingsClosed, setSettingsClosed] = useState(0);
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const jobs = useProjectJobs(props.id);
 	const working = jobs?.filter(isLive).length ?? 0;
@@ -205,7 +208,7 @@ export function ProjectView(props: {
 					tab={tab}
 					drafts={open.length}
 					working={working}
-					onSettings={onComputer ? () => setSettingsOpen(true) : undefined}
+					onSettings={onComputer ? () => setSettingsPane("general") : undefined}
 					onHistory={() => setHistoryOpen(true)}
 				/>
 				{/* One compact line: the name and what matters about it, settings at the right. */}
@@ -231,7 +234,7 @@ export function ProjectView(props: {
 							<button
 								type="button"
 								className="btn btn-outline btn-sm"
-								onClick={() => setSettingsOpen(true)}
+								onClick={() => setSettingsPane("general")}
 							>
 								<Icon name="settings" size={14} /> Project settings
 							</button>
@@ -239,14 +242,18 @@ export function ProjectView(props: {
 					</div>
 				</div>
 				{historyOpen && <HistoryDialog project={project} onClose={() => setHistoryOpen(false)} />}
-				{settingsOpen && (
+				{settingsPane && (
 					<ProjectSettings
 						project={project}
+						pane={settingsPane}
 						onSaved={(p) => {
 							setProject(p);
 							props.onChanged(p);
 						}}
-						onClose={() => setSettingsOpen(false)}
+						onClose={() => {
+							setSettingsPane(null);
+							setSettingsClosed((n) => n + 1);
+						}}
 					/>
 				)}
 
@@ -294,7 +301,13 @@ export function ProjectView(props: {
 				))}
 			{tab === "analytics" && <Analytics project={project} />}
 			{tab === "setup" && <SiteSetup project={project} />}
-			{tab === "performance" && <Performance project={project} onSaved={setProject} />}
+			{tab === "performance" && (
+				<Performance
+					project={project}
+					settingsClosed={settingsClosed}
+					onSettings={() => setSettingsPane("performance")}
+				/>
+			)}
 			{tab === "board" && <Board projectId={project.id} card={props.card} />}
 			{tab === "releases" && <Releases project={project} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}
