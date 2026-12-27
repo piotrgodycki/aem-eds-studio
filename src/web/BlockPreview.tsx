@@ -22,6 +22,9 @@ const MAX_HEIGHT = 20000;
 /** How high each device's screen is, for a block sized in vh. */
 const SCREEN_HEIGHT: Record<DeviceKind, number> = { desktop: 900, tablet: 1024, mobile: 844 };
 
+/** The dropdown's choice of every variant, which no class name can be. */
+const ALL = "*";
+
 /** A block in every variant, or one of them, at a device's width. */
 export function BlockPreview(props: {
 	projectId: string;
@@ -58,20 +61,21 @@ export function BlockPreview(props: {
 			{!block.needs && (
 				<div className="block-bar">
 					{block.variants.length > 0 && (
-						<fieldset className="seg">
-							<legend className="sr-only">Variant</legend>
-							{[null, ...variants].map((v) => (
-								<button
-									key={v ?? "all"}
-									type="button"
-									aria-pressed={only === v}
-									className={only === v ? "on" : ""}
-									onClick={() => setOnly(v)}
-								>
-									{v === null ? "All" : v || "Default"}
-								</button>
+						<select
+							aria-label="Variant"
+							value={only ?? ALL}
+							onChange={(e) => {
+								setOnly(e.target.value === ALL ? null : e.target.value);
+								setElement(null);
+							}}
+						>
+							<option value={ALL}>All variants</option>
+							{variants.map((v) => (
+								<option key={v} value={v}>
+									{v || "Default"}
+								</option>
 							))}
-						</fieldset>
+						</select>
 					)}
 					{!problem && (
 						<button
