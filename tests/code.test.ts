@@ -11,11 +11,13 @@ import {
 	codeState,
 	commitCode,
 	FileChanged,
+	makeFolder,
+	moveCode,
 	pushCode,
 	readCode,
 	writeCode,
 } from "../src/server/code.js";
-import { folderTree } from "../src/web/CodeTree.js";
+import { folderTree, moveTarget } from "../src/web/CodeTree.js";
 
 let tmp = "";
 let root = "";
@@ -181,6 +183,45 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		expect(existsSync(path.join(root, "blocks/a/b.js"))).toBe(false);
 	});
 
+	it("makes folders, and lists the empty ones git doesn't know", async () => {
+		await makeFolder(root, "blocks/hero/icons");
+		await makeFolder(root, "blocks/cards/img");
+		await put("new/a.js", "");
+		await makeFolder(root, "new/empty");
+		await mkdir(path.join(root, "tmp/ignored"), { recursive: true });
+		await mkdir(path.join(root, "tmp/eds-cli/drafts"), { recursive: true });
+		expect((await codeState(root)).emptyFolders).toEqual([
+			"blocks/cards/img",
+			"blocks/hero/icons",
+			"new/empty",
+		]);
+		await expect(makeFolder(root, "blocks/cards")).rejects.toThrow("there already");
+		for (const folder of ["tmp", "tmp/x"])
+			await expect(makeFolder(root, folder)).rejects.toThrow("ignores");
+		await expect(makeFolder(root, "../out")).rejects.toThrow("can't be edited here");
+	});
+
+	it("moves and renames files and folders, never over another", async () => {
+		await moveCode(root, { from: "old.css", to: "styles/new.css" });
+		await moveCode(root, { from: "blocks/cards", to: "blocks/tiles" });
+		expect(await onDisk("styles/new.css")).toBe("a {}\n");
+		const state = await codeState(root);
+		expect(state.files).toEqual([
+			".gitignore",
+			"blocks/tiles/cards.js",
+			"styles/new.css",
+			"styles/styles.css",
+		]);
+		const move = (from: string, to: string) => moveCode(root, { from, to });
+		await expect(move("styles/new.css", "styles/styles.css")).rejects.toThrow("there already");
+		await expect(move("blocks", "blocks/tiles/blocks")).rejects.toThrow("into itself");
+		await expect(move("gone.css", "a.css")).rejects.toThrow("any more");
+		await expect(move("blocks", "tmp")).rejects.toThrow("ignores");
+		await expect(move("styles", "../styles")).rejects.toThrow("can't be edited here");
+		await expect(move(".env", "env.txt")).rejects.toThrow("ignores");
+		expect(await onDisk("styles/styles.css")).toContain("--link-color");
+	});
+
 	it("stays inside the project, and out of git's own and ignored files", async () => {
 		await writeFile(path.join(tmp, "secret.txt"), "secret");
 		for (const file of ["../secret.txt", "/etc/passwd", ".git/config", "a/../../secret.txt", ""])
@@ -277,5 +318,13 @@ describe("the file tree", () => {
 			{ name: "cards.js", path: "blocks/cards/cards.js" },
 		]);
 		expect(tree.folders[0].files[0].name).toBe("a.md");
+	});
+	it("shows empty folders, and knows where a dragged entry lands", () => {
+		const tree = folderTree(["blocks/cards/cards.js"], ["blocks/hero"]);
+		expect(tree.folders[0].folders.map((f) => f.name)).toEqual(["cards", "hero"]);
+		expect(moveTarget("blocks/cards/cards.js", "blocks/hero")).toBe("blocks/hero/cards.js");
+		expect(moveTarget("blocks/cards", "")).toBe("cards");
+		expect(moveTarget("blocks/cards", "blocks")).toBeNull();
+		expect(moveTarget("blocks/cards", "blocks/cards/img")).toBeNull();
 	});
 });

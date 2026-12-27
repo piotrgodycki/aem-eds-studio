@@ -106,7 +106,6 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 				>
 					<Icon name="branch" size={14} /> {code.branch ?? "no branch"}
 				</span>
-				{view === "edit" && <NewFile onCreate={(path) => files.create(path)} />}
 				<fieldset className="device-switch">
 					<legend className="sr-only">Show</legend>
 					<button
@@ -131,7 +130,17 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 			<div className="code-body">
 				<div className="code-side">
 					{view === "edit" ? (
-						<CodeTree files={code.files} changes={uncommitted} active={activePath} onOpen={open} />
+						<CodeTree
+							files={code.files}
+							emptyFolders={code.emptyFolders}
+							changes={uncommitted}
+							active={activePath}
+							onOpen={open}
+							onCreate={(kind, path) =>
+								(kind === "file" ? files.create(path) : files.createFolder(path)).then(read)
+							}
+							onMove={(from, to) => files.move(from, to).then(read)}
+						/>
 					) : (
 						<CodeChanges
 							project={project}
@@ -236,48 +245,6 @@ function SaveState(props: { file: OpenFile }) {
 			{SAVE_LABEL[state]}
 			{error && `: ${error}`}
 		</span>
-	);
-}
-
-/** A new file by its path in the project; its folders are made too. */
-function NewFile(props: { onCreate: (path: string) => Promise<void> }) {
-	const [path, setPath] = useState<string | null>(null);
-	const [error, setError] = useState("");
-	if (path === null)
-		return (
-			<button type="button" className="btn btn-ghost btn-sm" onClick={() => setPath("")}>
-				<Icon name="plus" size={14} /> New file
-			</button>
-		);
-	return (
-		<form
-			className="code-new"
-			onSubmit={(e) => {
-				e.preventDefault();
-				props.onCreate(path.trim()).then(
-					() => {
-						setPath(null);
-						setError("");
-					},
-					(err: Error) => setError(err.message),
-				);
-			}}
-		>
-			<input
-				className="mono"
-				aria-label="Path of the new file"
-				placeholder="blocks/cards/cards.js"
-				value={path}
-				onChange={(e) => setPath(e.target.value)}
-				onKeyDown={(e) => e.key === "Escape" && setPath(null)}
-				// biome-ignore lint/a11y/noAutofocus: the field opens because New file was just pressed
-				autoFocus
-			/>
-			<button type="submit" className="btn btn-outline btn-sm" disabled={!path.trim()}>
-				Create
-			</button>
-			{error && <span className="error small">{error}</span>}
-		</form>
 	);
 }
 
