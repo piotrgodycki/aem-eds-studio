@@ -27,6 +27,8 @@ import {
 	commitCode,
 	commitRequest,
 	FileChanged,
+	makeFolder,
+	moveCode,
 	pushCode,
 	readCode,
 	writeCode,
@@ -975,6 +977,15 @@ export function createApp(opts: {
 	app.put("/api/projects/:id/code/file", async (c) =>
 		c.json(await writeCode((await project(c.req.param("id"))).path, await body(c))),
 	);
+	app.post("/api/projects/:id/code/folder", async (c) => {
+		await makeFolder((await project(c.req.param("id"))).path, (await body(c)).path);
+		return c.json({ ok: true });
+	});
+	/** Move or rename a file or a folder. */
+	app.post("/api/projects/:id/code/move", async (c) => {
+		await moveCode((await project(c.req.param("id"))).path, await body(c));
+		return c.json({ ok: true });
+	});
 	/** Stage, unstage or discard files. */
 	app.post("/api/projects/:id/code/changes", async (c) => {
 		await changeStaged((await project(c.req.param("id"))).path, await body(c));
