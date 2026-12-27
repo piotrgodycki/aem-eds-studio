@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- New page from a template, on the Templates screen, in the builder and on the Author's Home: a title, a folder and a description, and the page is saved in Document Authoring with the template's blocks and starting content, and previewed. It never replaces a page that exists and isn't published. Fill it in with the agent opens the chat with the request started. Not yet for sites with their pages in AEM. Needs aem-eds-kit 0.4.161 (STUDIO-212)
+- Share with the team, on a template: a pull request adds it to the repository (`.studio/templates/`), and once merged everyone who opens the project has it. Each template says whether it is the team's, changed here, in review or only on this computer. Changes and removals go by pull request too, and Back to the team's version drops yours (STUDIO-212)
+- Tablet in a template's preview, 768px wide (STUDIO-212)
+- The pull request of an accepted draft shows on one screen whether the block is ready: the results of `eds block check` and the project's lint, a link to the design with its picture next to the block's, and the agent, its model and what the block cost. Needs aem-eds-kit 0.4.160 (STUDIO-129)
+
 ### Changed
 - The README's screenshots show the current app, with the new side menu (STUDIO-508)
 

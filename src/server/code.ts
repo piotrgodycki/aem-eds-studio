@@ -59,7 +59,7 @@ interface GitOptions {
 }
 
 /** Run git in the project; its output as bytes. Paths are taken as they are, never as patterns. */
-function git(cwd: string, args: string[], o: GitOptions = {}): Promise<Buffer> {
+export function git(cwd: string, args: string[], o: GitOptions = {}): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
 		const child = spawn("git", args, {
 			cwd,
@@ -87,7 +87,7 @@ function git(cwd: string, args: string[], o: GitOptions = {}): Promise<Buffer> {
 }
 
 /** A read must not take git's lock: the developer's editor and terminal use the same repository. */
-const readGit = async (cwd: string, args: string[]) =>
+export const readGit = async (cwd: string, args: string[]) =>
 	(await git(cwd, args, { env: { GIT_OPTIONAL_LOCKS: "0" } })).toString();
 
 const lines = (out: string) => out.split("\0").filter(Boolean);
@@ -110,6 +110,19 @@ async function isDefaultBranch(root: string, branch: string): Promise<boolean> {
 	]).catch(() => "");
 	const known = remote.trim().replace(/^origin\//, "");
 	return known ? branch === known : branch === "main" || branch === "master";
+}
+
+/** Origin's copy of the branch pull requests go into, or null when it isn't known here. */
+export async function defaultRef(root: string): Promise<string | null> {
+	const named = await readGit(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]).catch(
+		() => "",
+	);
+	for (const ref of [named.trim(), "refs/remotes/origin/main", "refs/remotes/origin/master"]) {
+		const known =
+			ref && (await readGit(root, ["rev-parse", "--verify", "--quiet", ref]).catch(() => ""));
+		if (known) return ref;
+	}
+	return null;
 }
 
 /** The last commit, or git's empty tree before the first one. */

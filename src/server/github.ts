@@ -175,6 +175,28 @@ export async function pullForBranch(repo: string, branch: string): Promise<Opene
 	return mine ? { number: mine.number, url: mine.html_url } : null;
 }
 
+/** The open pull requests from the repository's own branches that start with `prefix`. */
+export async function pullsFrom(
+	repo: string,
+	prefix: string,
+): Promise<Array<OpenedPull & { branch: string }>> {
+	const token = await githubToken();
+	if (!token) return [];
+	const open = await api<
+		Array<{
+			number: number;
+			html_url: string;
+			head: { ref: string; repo: { full_name: string } | null };
+		}>
+	>(token, `/repos/${repo}/pulls?state=open&per_page=100`);
+	return open
+		.filter(
+			({ head }) =>
+				head.ref.startsWith(prefix) && head.repo?.full_name.toLowerCase() === repo.toLowerCase(),
+		)
+		.map((pr) => ({ number: pr.number, url: pr.html_url, branch: pr.head.ref }));
+}
+
 /** The repository's default branch, e.g. main. */
 export async function defaultBranch(repo: string): Promise<string> {
 	const token = await githubToken();
