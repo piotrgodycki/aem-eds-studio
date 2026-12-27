@@ -460,6 +460,16 @@ describe("studio API", () => {
 		}
 	});
 
+	it("lists the domains the project may have RUM data for", async () => {
+		const r = await req("GET", `/api/projects/${id}/rum/sites`);
+		expect(r.status).toBe(200);
+		expect(r.json).toEqual([
+			{ host: "www.example.com", from: "the live site's own address" },
+			{ host: "main--site--acme.aem.live", from: "the repository on aem.live" },
+		]);
+		expect((await edsCalls())[0].slice(-2)).toEqual(["rum", "--sites"]);
+	});
+
 	it("asks GitHub who can merge and who may publish only for a GitHub project", async () => {
 		expect((await req("GET", `/api/projects/${id}/repo-check`)).status).toBe(400);
 		const asked = await req("POST", `/api/projects/${id}/content/publish-request`, {

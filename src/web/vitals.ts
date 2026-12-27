@@ -128,3 +128,12 @@ export function findings(given: {
 		}
 	return [...out, ...single.slice(0, PAGES_NAMED)];
 }
+
+/**
+ * Adobe's own dashboard of the RUM data, opened for a domain. The domain key is never
+ * part of the address, where the browser's history would keep it: the dashboard asks.
+ */
+export function explorerLink(domain: string): string {
+	const explorer = "https://www.aem.live/tools/oversight/explorer.html";
+	return domain ? `${explorer}?domain=${encodeURIComponent(domain)}&view=month` : explorer;
+}

@@ -1257,6 +1257,20 @@ export function createApp(opts: {
 		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
 
+	// The domains the project is known by, to pick the one RUM records (eds rum --sites).
+	// An older kit has no such list: the form then asks to type the domain.
+	app.get("/api/projects/:id/rum/sites", async (c) => {
+		const p = await project(c.req.param("id"));
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["rum", "--sites"],
+		});
+		const done = await waitForJob(job.id);
+		return c.json(done.events.find((e) => e.type === "rum-sites")?.sites ?? []);
+	});
+
 	app.get("/api/projects/:id/rum", async (c) => {
 		const p = await project(c.req.param("id"));
 		if (!p.rumDomain) return c.json({ error: "Set the site's domain first." }, 400);

@@ -5247,6 +5247,15 @@ a.perf-fn:hover .perf-fn-name {
 	max-width: 70ch;
 	margin: 0;
 }
+/* The button is as tall as the fields beside it. */
+.perf-setup .row > .btn {
+	align-self: flex-end;
+	height: 40px;
+}
+.perf-setup input,
+.perf-setup select {
+	height: 40px;
+}
 .perf-setup .row {
 	flex-wrap: wrap;
 	align-items: flex-end;

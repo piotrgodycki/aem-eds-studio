@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type CdnCheck, type Inventory, type Project, type RumResult } from "./api.js";
+import {
+	api,
+	type CdnCheck,
+	type Inventory,
+	type Project,
+	type RumResult,
+	type RumSite,
+} from "./api.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
 import {
+	explorerLink,
 	type Finding,
 	FULL_NAME,
 	findings,
@@ -74,6 +82,17 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 						? `Real visits to ${props.project.rumDomain}, 75th percentile`
 						: "Real visits, from the site's RUM data"}
 				</span>
+				{props.project.rumDomain && (
+					<a
+						className="btn btn-ghost btn-sm"
+						href={explorerLink(props.project.rumDomain)}
+						target="_blank"
+						rel="noreferrer"
+						title="The same data on Adobe's own dashboard. It asks for the domain key."
+					>
+						<Icon name="external" size={14} /> RUM Explorer
+					</a>
+				)}
 				<fieldset className="seg push-right">
 					<legend className="sr-only">Device</legend>
 					{(["mobile", "desktop"] as const).map((d) => (
@@ -339,6 +358,8 @@ function compact(n: number): string {
 	return n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n));
 }
 
+const OTHER = "other";
+
 /** The site's domain and its RUM domain key (kept in the keychain), before there is data. */
 function RumSetup(props: {
 	project: Project;
@@ -351,6 +372,19 @@ function RumSetup(props: {
 	const [key, setKey] = useState("");
 	const [error, setError] = useState("");
 	const [saved, setSaved] = useState(false);
+	const [sites, setSites] = useState<RumSite[]>([]);
+	/** The domain is typed, not picked: it isn't one the project is known by. */
+	const [typed, setTyped] = useState(false);
+	const savedDomain = props.project.rumDomain ?? "";
+	useEffect(() => {
+		api.rumSites(props.project.id).then(
+			(found) => {
+				setSites(found);
+				setTyped(!!savedDomain && !found.some((site) => site.host === savedDomain));
+			},
+			() => setSites([]),
+		);
+	}, [props.project.id, savedDomain]);
 	if (!onComputer)
 		return <p className="muted small">The RUM domain and key are set on the studio's computer.</p>;
 	return (
@@ -375,21 +409,49 @@ function RumSetup(props: {
 		>
 			<strong>Connect the site's speed data</strong>
 			<p className="small muted">
-				LCP, INP, CLS and the slowest pages come from RUM, Adobe's measurements of real visits.
-				Enter the site's domain and the RUM domain key Adobe issued for it. The key stays in this
-				computer's keychain.
+				LCP, INP, CLS and the slowest pages come from RUM, Adobe's measurements of real visits. Pick
+				the site and enter the RUM domain key Adobe issued for its domain. The key stays in this
+				computer's keychain.{" "}
+				<a href={explorerLink(domain)} target="_blank" rel="noreferrer">
+					Open Adobe's RUM Explorer
+				</a>
 			</p>
 			<div className="row perf-setup-fields">
-				<label>
-					<span className="small muted">Site domain</span>
-					<input
-						className="mono"
-						placeholder="www.example.com"
-						value={domain}
-						onChange={(e) => setDomain(e.target.value.trim())}
-						autoComplete="off"
-					/>
-				</label>
+				{sites.length > 0 && (
+					<label>
+						<span className="small muted">Site</span>
+						<select
+							className="mono"
+							value={typed ? OTHER : domain}
+							onChange={(e) => {
+								setTyped(e.target.value === OTHER);
+								setDomain(e.target.value === OTHER ? "" : e.target.value);
+							}}
+						>
+							<option value="" disabled>
+								Pick the site
+							</option>
+							{sites.map((site) => (
+								<option key={site.host} value={site.host}>
+									{site.host} ({site.from})
+								</option>
+							))}
+							<option value={OTHER}>Another domain…</option>
+						</select>
+					</label>
+				)}
+				{(typed || sites.length === 0) && (
+					<label>
+						<span className="small muted">Domain</span>
+						<input
+							className="mono"
+							placeholder="www.example.com"
+							value={domain}
+							onChange={(e) => setDomain(e.target.value.trim())}
+							autoComplete="off"
+						/>
+					</label>
+				)}
 				{props.keyState.canSave ? (
 					<div className="perf-field">
 						<span className="small muted">RUM domain key</span>
@@ -405,7 +467,7 @@ function RumSetup(props: {
 						{props.keyState.env ? "Key from EDS_RUM_DOMAINKEY." : "Set EDS_RUM_DOMAINKEY."}
 					</span>
 				)}
-				<button type="submit" className="btn btn-accent btn-sm" disabled={!domain}>
+				<button type="submit" className="btn btn-accent" disabled={!domain}>
 					Save
 				</button>
 			</div>
