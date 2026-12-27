@@ -12,6 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 
+### Fixed
+- The right-click menu in the editor on the Code screen has a background again, in the studio's colors, so its items no longer lie over the code (STUDIO-477)
+
 ## [0.4.13] - 2026-12-26
 
 ### Added
