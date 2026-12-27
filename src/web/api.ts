@@ -949,6 +949,8 @@ export const api = {
 	addLocal: (path: string) => call<Project>("POST", "/api/projects", { path }),
 	addGithub: (repo: string) => call<Project>("POST", "/api/projects", { repo }),
 	setModel: (id: string, model: ModelChoice) => call<Project>("PATCH", p(id), { model }),
+	/** An empty name goes back to the repository or folder. */
+	setName: (id: string, name: string) => call<Project>("PATCH", p(id), { name }),
 	setTicketKey: (id: string, ticketKey: string) => call<Project>("PATCH", p(id), { ticketKey }),
 	content: (id: string) => call<ContentInfo>("GET", `${p(id)}/content`),
 	pageMeta: (id: string) =>
@@ -1206,7 +1208,7 @@ export const api = {
 	discard: (id: string, name: string) =>
 		call<{ discarded: string }>("POST", `${d(id, name)}/discard`, {}),
 	allJobs: () => call<Job[]>("GET", "/api/jobs"),
-	exportSettings: (id: string) => call<Record<string, unknown>>("GET", `${p(id)}/export`),
+	exportSettings: (id: string) => call<{ name: string }>("GET", `${p(id)}/export`),
 	importSettings: (settings: unknown) =>
 		call<{ project: Project; created: boolean }>("POST", "/api/projects/import", { settings }),
 	releases: (id: string) => call<ReleasesData>("GET", `${p(id)}/releases`),

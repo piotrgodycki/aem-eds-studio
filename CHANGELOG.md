@@ -16,8 +16,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Drag a card on the Work board to another column, the same as its Status. An issue dropped on Done is closed, a pull request gets there only by merging (STUDIO-131)
 - A card shows the agent working on it, once its issue or pull request is attached in the chat, with Pause and Stop. Stop ends the run and the issue goes back to To do (STUDIO-131)
 - Pause puts a `paused` label on GitHub and keeps agents off the card for the whole team. Resume asks the agent the same again from the start (STUDIO-131)
+- Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- The README's screenshots show the current app, with the new side menu (STUDIO-508)
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed

@@ -685,6 +685,18 @@ describe("studio API", () => {
 		expect(String(clash.json.error)).toMatch(/conflicts in: blocks\/clash\/clash.css/);
 	});
 
+	it("names a project only in the studio, and takes the name back", async () => {
+		const url = `/api/projects/${id}`;
+		expect((await req("PATCH", url, { name: "  Coffee   Site " })).json).toMatchObject({
+			name: "Coffee Site",
+			path: site,
+		});
+		expect((await req("GET", `${url}/export`)).json.name).toBe(path.basename(site));
+		expect((await req("PATCH", url, { ticketKey: "STUDIO" })).json.name).toBe("Coffee Site");
+		expect((await req("PATCH", url, { name: "x".repeat(61) })).status).toBe(400);
+		expect((await req("PATCH", url, { name: "" })).json.name).toBe(path.basename(site));
+	});
+
 	it("exports settings without secrets and imports them back", async () => {
 		await req("PATCH", `/api/projects/${id}`, { model: { agent: "claude", model: "haiku" } });
 		const ex = await req("GET", `/api/projects/${id}/export`);
