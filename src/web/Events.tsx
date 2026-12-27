@@ -27,7 +27,7 @@ const BUILTINS: Array<[key: string, label: string]> = [
 	["position", "Block position on the page"],
 ];
 
-/** The project's events and the blocks that push each one, for the block dialog and Overview. */
+/** The project's events and the blocks that push each one, for the block dialog and the Analytics screen. */
 export function useProjectEvents(projectId: string): [ProjectEvents | null, () => void] {
 	const [events, setEvents] = useState<ProjectEvents | null>(null);
 	const load = useCallback(() => {
@@ -38,7 +38,7 @@ export function useProjectEvents(projectId: string): [ProjectEvents | null, () =
 }
 
 /**
- * The project's own events in Overview: each with its fields, read where the
+ * The project's own events on the Analytics screen: each with its fields, read where the
  * event happens. Saving writes .edsrc.json and every block that pushes it, as
  * a pull request on a GitHub project.
  */

@@ -315,8 +315,7 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 						<PageCheck project={project} hasRules />
 					) : (
 						<p className="muted small">
-							No page rules yet. Set them in{" "}
-							<a href={href.overview(project.id)}>Analytics and setup</a>.
+							No page rules yet. Set them in <a href={href.analytics(project.id)}>Analytics</a>.
 						</p>
 					)}
 				</section>
