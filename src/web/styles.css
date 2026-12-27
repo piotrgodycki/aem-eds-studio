@@ -2438,6 +2438,9 @@ ul.tour-list {
 	.sidebar .side-more {
 		padding: 8px 12px;
 	}
+	.sidebar .side-more {
+		padding-left: 38px;
+	}
 	.side-foot {
 		gap: 12px;
 		padding-top: 14px;
@@ -3485,10 +3488,17 @@ ul.tour-list {
 .side-threads a {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
 	padding: 5px 10px;
 	font-size: 13px;
 	color: var(--text-2);
+}
+.side-threads a svg {
+	flex: none;
+	color: var(--muted);
+}
+.side-threads li.on a svg {
+	color: var(--accent);
 }
 .side-thread-title {
 	flex: 1;
@@ -3528,7 +3538,8 @@ ul.tour-list {
 	visibility: visible;
 }
 .side-more {
-	padding: 4px 10px;
+	/* In line with the titles, past their icon. */
+	padding: 4px 10px 4px 36px;
 	border: 0;
 	background: none;
 	color: var(--muted);
