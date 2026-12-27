@@ -7943,3 +7943,63 @@ label.release-pick {
 		display: none;
 	}
 }
+
+/* Setup: the pictures in icons/, each on a tile with its name under it (STUDIO-495). */
+.setup-icons {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 0 16px 16px;
+}
+.setup-icons-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.setup-icons-bar input {
+	flex: 1;
+	min-width: 0;
+	max-width: 280px;
+}
+.setup-icon-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.setup-icon-grid a {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	color: inherit;
+	text-decoration: none;
+}
+/* Most icons are drawn in one dark colour, so the tile is light unless Dark is picked. */
+.setup-icon-tile {
+	display: grid;
+	place-items: center;
+	height: 72px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #f3f3f1;
+}
+.setup-icon-grid.on-dark .setup-icon-tile {
+	background: #161616;
+}
+.setup-icon-grid a:hover .setup-icon-tile {
+	border-color: var(--accent);
+}
+.setup-icon-tile img {
+	max-width: 40px;
+	max-height: 40px;
+}
+.setup-icon-name {
+	text-align: center;
+	overflow-wrap: anywhere;
+	color: var(--muted);
+}
+.setup-row .icon.flip {
+	transform: rotate(180deg);
+}

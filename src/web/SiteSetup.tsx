@@ -1,4 +1,5 @@
-import type { Project } from "./api.js";
+import { useEffect, useState } from "react";
+import { api, type Project } from "./api.js";
 import { useContent } from "./ContentLink.js";
 import { fontNames } from "./fontNames.js";
 import { Icon } from "./Icon.js";
@@ -24,9 +25,6 @@ export function SiteSetup(props: { project: Project }) {
 					<Refresh busy={busy} onClick={() => void read()} />
 				</div>
 				<dl className="setup-rows">
-					<Row label="Authoring" hint="How authors edit pages.">
-						<strong>{ue ? "Universal Editor" : "Document-based"}</strong>
-					</Row>
 					<Row
 						label="Content"
 						hint="Where the pages are kept."
@@ -100,9 +98,7 @@ export function SiteSetup(props: { project: Project }) {
 							<span className="muted">System fonts only</span>
 						)}
 					</Row>
-					<Row label="Icons" hint="SVG files in icons/.">
-						<strong>{inv.icons}</strong>
-					</Row>
+					<IconsRow projectId={id} count={inv.icons} />
 				</dl>
 			</div>
 		</div>
@@ -124,5 +120,92 @@ function Row(props: {
 			<dd>{props.children}</dd>
 			<span className="setup-row-action">{props.action}</span>
 		</div>
+	);
+}
+
+/** Icons folds open to every picture in icons/, on a light or a dark tile, with its name under it. */
+function IconsRow(props: { projectId: string; count: number }) {
+	const [open, setOpen] = useState(false);
+	const [icons, setIcons] = useState<string[] | null>(null);
+	const [error, setError] = useState("");
+	const [find, setFind] = useState("");
+	const [dark, setDark] = useState(false);
+	useEffect(() => {
+		if (!open) return;
+		api.icons(props.projectId).then(setIcons, (e: Error) => setError(e.message));
+	}, [open, props.projectId]);
+	const count = icons?.length ?? props.count;
+	const shown = (icons ?? []).filter((n) => n.toLowerCase().includes(find.trim().toLowerCase()));
+	return (
+		<>
+			<Row
+				label="Icons"
+				hint="Pictures in icons/."
+				action={
+					count > 0 && (
+						<button
+							type="button"
+							className="btn btn-ghost btn-sm"
+							aria-expanded={open}
+							onClick={() => setOpen(!open)}
+						>
+							{open ? "Hide" : "Show"}{" "}
+							<Icon name="chevron" size={13} className={open ? "flip" : undefined} />
+						</button>
+					)
+				}
+			>
+				<strong>{count}</strong>
+			</Row>
+			{open && (
+				<div className="setup-icons">
+					{error && <p className="error small">{error}</p>}
+					{icons && (
+						<div className="setup-icons-bar">
+							<input
+								type="search"
+								placeholder="Find an icon"
+								aria-label="Find an icon"
+								value={find}
+								onChange={(e) => setFind(e.target.value)}
+							/>
+							<fieldset className="seg">
+								<legend className="sr-only">Background</legend>
+								<button
+									type="button"
+									className={dark ? undefined : "on"}
+									aria-pressed={!dark}
+									onClick={() => setDark(false)}
+								>
+									Light
+								</button>
+								<button
+									type="button"
+									className={dark ? "on" : undefined}
+									aria-pressed={dark}
+									onClick={() => setDark(true)}
+								>
+									Dark
+								</button>
+							</fieldset>
+						</div>
+					)}
+					{!icons && !error && <p className="muted small">Reading icons/…</p>}
+					{icons && !shown.length && <p className="muted small">No icon has that in its name.</p>}
+					<ul className={dark ? "setup-icon-grid on-dark" : "setup-icon-grid"}>
+						{shown.map((name) => (
+							<li key={name}>
+								<a href={href.code(props.projectId, `icons/${name}`)} title={`icons/${name}`}>
+									<span className="setup-icon-tile">
+										<img src={api.iconImage(props.projectId, name)} alt="" loading="lazy" />
+									</span>
+									<span className="small setup-icon-name">{name}</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+		</>
 	);
 }

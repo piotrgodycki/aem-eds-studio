@@ -96,7 +96,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Setup",
 				icon: "folder",
 				link: href.setup,
-				lead: "How the site is built: authoring, content, blocks and styles.",
+				lead: "How the site is built: content, blocks, styles and icons.",
 			},
 		],
 	},
