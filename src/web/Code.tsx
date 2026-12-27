@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type CodeChange, type CodeState, type Project } from "./api.js";
+import { BranchMenu } from "./BranchMenu.js";
 import { CodeChanges, type Side } from "./CodeChanges.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
@@ -100,12 +101,12 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 		<section className="code-screen">
 			<div className="code-bar">
 				<h2>Code</h2>
-				<span
-					className="muted small code-branch"
-					title="The branch checked out in the project's folder"
-				>
-					<Icon name="branch" size={14} /> {code.branch ?? "no branch"}
-				</span>
+				<BranchMenu
+					project={project}
+					current={code.branch}
+					uncommitted={uncommitted.length}
+					onSwitch={(to) => files.switchBranch(to)}
+				/>
 				<fieldset className="device-switch">
 					<legend className="sr-only">Show</legend>
 					<button
