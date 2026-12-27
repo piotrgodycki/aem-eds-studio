@@ -1292,6 +1292,48 @@ label.btn {
 	width: 100%;
 	height: auto;
 }
+/* Dragging a card: the columns that take it are outlined, the others step back (STUDIO-131). */
+.board-card[draggable="true"] {
+	cursor: grab;
+}
+.board-card.is-dragged {
+	opacity: 0.4;
+}
+.board-col.can-drop {
+	border-style: dashed;
+	border-color: var(--muted);
+}
+.board-col.no-drop {
+	opacity: 0.5;
+}
+.board-col.is-over {
+	border-style: solid;
+	border-color: var(--accent);
+}
+/* The agent on a card. Its buttons sit above the tile's link. */
+.card-agent {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.card-agent p {
+	margin: 0;
+}
+.card-agent-who {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-2);
+}
+.card-agent-do {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.board-card .card-agent > * {
+	position: relative;
+	z-index: 1;
+}
 /* The board as a list: a row per card under its column's name (STUDIO-493). */
 .board-list {
 	display: flex;

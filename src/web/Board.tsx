@@ -9,7 +9,8 @@ import {
 	type Job,
 } from "./api.js";
 import { CardDetails, CardTags, CI_TEXT, cardName } from "./BoardDetails.js";
-import { waitsOn } from "./boardCard.js";
+import { agentsOn, canMove, waitsOn } from "./boardCard.js";
+import { CardAgent } from "./CardAgent.js";
 import { daysAgo, draftLine } from "./drafts.js";
 import { timeLine } from "./duration.js";
 import { Icon } from "./Icon.js";
@@ -93,7 +94,7 @@ function keepView(view: View) {
 /** The card's title opens its details. As a tile the whole card is the link (styles.css). */
 function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
 	return (
-		<a href={to(card)} className="board-title board-open">
+		<a href={to(card)} className="board-title board-open" draggable={false}>
 			{card.title}
 		</a>
 	);
@@ -102,11 +103,30 @@ function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
 /** The address of a card's details. */
 type Open = (card: BoardCard) => string;
 
-function CardView({ card, to }: { card: BoardCard; to: Open }) {
+function CardView(props: {
+	card: BoardCard;
+	to: Open;
+	projectId: string;
+	job?: Job;
+	dragged: boolean;
+	onDrag: (card: BoardCard | null) => void;
+	onChange: () => void;
+}) {
+	const { card, to } = props;
 	const waits = waitsOn(card);
 	const spent = timeLine(card.time);
 	return (
-		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
+		<li
+			className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}${props.dragged ? " is-dragged" : ""}`}
+			draggable={card.column !== "done"}
+			onDragStart={(e) => {
+				e.dataTransfer.effectAllowed = "move";
+				// Firefox starts a drag only when it carries something.
+				e.dataTransfer.setData("text/plain", card.url);
+				props.onDrag(card);
+			}}
+			onDragEnd={() => props.onDrag(null)}
+		>
 			<div className="board-card-top">
 				<span className="mono small muted">{cardName(card)}</span>
 				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
@@ -120,6 +140,14 @@ function CardView({ card, to }: { card: BoardCard; to: Open }) {
 				{waits && <span>{waits}</span>}
 				{spent && <span className="mono board-time">{spent}</span>}
 			</div>
+			{(props.job || card.paused) && (
+				<CardAgent
+					projectId={props.projectId}
+					card={card}
+					job={props.job}
+					onChange={props.onChange}
+				/>
+			)}
 		</li>
 	);
 }
@@ -231,6 +259,10 @@ function StudioCardView({ card }: { card: StudioCard }) {
 export function Board(props: { projectId: string; card?: string }) {
 	const [data, setData] = useState<BoardData | null>(null);
 	const [studio, setStudio] = useState<StudioCard[]>([]);
+	const [jobs, setJobs] = useState<Job[]>([]);
+	const [dragged, setDragged] = useState<BoardCard | null>(null);
+	const [over, setOver] = useState<BoardColumn | null>(null);
+	const [moveError, setMoveError] = useState("");
 	const [error, setError] = useState<{ message: string; connect?: boolean } | null>(null);
 	const [role, setRole] = useState<keyof typeof ROLES>("all");
 	const [loading, setLoading] = useState(false);
@@ -252,11 +284,14 @@ export function Board(props: { projectId: string; card?: string }) {
 		void load();
 	}, [load]);
 	// The studio's work changes by the minute: read it again while something runs.
-	const running = studio.some((c) => c.running);
+	const running = jobs.length > 0;
 	useEffect(() => {
 		const read = () =>
 			Promise.all([api.jobs(props.projectId), api.drafts(props.projectId)]).then(
-				([jobs, drafts]) => setStudio(studioCards(props.projectId, jobs, drafts)),
+				([jobs, drafts]) => {
+					setJobs(jobs.filter(isLive));
+					setStudio(studioCards(props.projectId, jobs, drafts));
+				},
 				() => {},
 			);
 		void read();
@@ -265,9 +300,25 @@ export function Board(props: { projectId: string; card?: string }) {
 		return () => clearInterval(t);
 	}, [props.projectId, running]);
 
+	/** Same as Status on the card: the column shows at once, then the board says what GitHub holds. */
+	const move = async (card: BoardCard, column: BoardColumn) => {
+		setMoveError("");
+		setData(
+			(d) =>
+				d && { ...d, cards: d.cards.map((c) => (c === card ? { ...c, column, manual: true } : c)) },
+		);
+		try {
+			await api.setCardStatus(props.projectId, card, column);
+		} catch (e) {
+			setMoveError(`${cardName(card)} wasn't moved: ${(e as Error).message}`);
+		}
+		await load();
+	};
+
+	const { cards: all, jobOf } = agentsOn(data?.cards ?? [], jobs);
 	const to: Open = (card) => href.boardCard(props.projectId, card);
 	if (props.card && (data || error)) {
-		const open = data?.cards.find((c) => `${c.kind}-${c.number}` === props.card);
+		const open = all.find((c) => `${c.kind}-${c.number}` === props.card);
 		const back = href.board(props.projectId);
 		return open ? (
 			<CardDetails
@@ -276,6 +327,7 @@ export function Board(props: { projectId: string; card?: string }) {
 				accuracy={data?.accuracy ?? null}
 				back={back}
 				projectId={props.projectId}
+				job={jobOf(open)}
 				onChange={load}
 			/>
 		) : (
@@ -288,7 +340,7 @@ export function Board(props: { projectId: string; card?: string }) {
 	const shown = COLUMNS.filter((c) => ROLES[role].includes(c.id));
 	const columns = shown.map((col) => ({
 		col,
-		cards: (data?.cards ?? []).filter((c) => c.column === col.id),
+		cards: all.filter((c) => c.column === col.id),
 		own: studio.filter((c) => c.column === col.id),
 	}));
 	return (
@@ -349,6 +401,7 @@ export function Board(props: { projectId: string; card?: string }) {
 						: "Showing the work in the studio only."}
 				</p>
 			)}
+			{moveError && <p className="error small">{moveError}</p>}
 			{(data || error) && view === "board" && (
 				<div
 					className="board-cols"
@@ -357,18 +410,48 @@ export function Board(props: { projectId: string; card?: string }) {
 					}}
 				>
 					{columns.map(({ col, cards, own }) => (
-						<div key={col.id} className={`board-col col-${col.id}`}>
+						// biome-ignore lint/a11y/noStaticElementInteractions: dragging is the mouse's way; Status on the card does the same from the keyboard.
+						<div
+							key={col.id}
+							className={`board-col col-${col.id}${dragged ? (canMove(dragged, col.id) ? " can-drop" : " no-drop") : ""}${over === col.id ? " is-over" : ""}`}
+							onDragOver={(e) => {
+								if (!dragged || !canMove(dragged, col.id)) return;
+								e.preventDefault();
+								setOver(col.id);
+							}}
+							onDragLeave={(e) => {
+								if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+							}}
+							onDrop={(e) => {
+								e.preventDefault();
+								setOver(null);
+								if (dragged && canMove(dragged, col.id)) void move(dragged, col.id);
+							}}
+						>
 							<div className="board-col-head">
 								<span className="eyebrow">{col.title}</span>
 								<span className="count">{cards.length + own.length}</span>
 							</div>
-							<p className="muted small">{col.hint}</p>
+							<p className="muted small">
+								{dragged?.kind === "issue" && col.id === "done"
+									? "Drop to close the issue"
+									: col.hint}
+							</p>
 							<ul>
 								{own.map((c) => (
 									<StudioCardView key={c.key} card={c} />
 								))}
 								{cards.map((c) => (
-									<CardView key={`${c.kind}-${c.number}`} card={c} to={to} />
+									<CardView
+										key={`${c.kind}-${c.number}`}
+										card={c}
+										to={to}
+										projectId={props.projectId}
+										job={jobOf(c)}
+										dragged={c === dragged}
+										onDrag={setDragged}
+										onChange={load}
+									/>
 								))}
 								{cards.length + own.length === 0 && (
 									<li className="board-empty muted small">{col.empty}</li>

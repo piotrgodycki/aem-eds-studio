@@ -1,4 +1,4 @@
-import type { BoardCard } from "./api.js";
+import type { BoardCard, BoardColumn, Job } from "./api.js";
 import { timeLine } from "./duration.js";
 
 /**
@@ -29,4 +29,24 @@ export function cardText(card: BoardCard, status: string): string {
 		facts.join(" · "),
 		...(card.body ? ["", card.body] : []),
 	].join("\n");
+}
+
+/** Where a card can be dropped: another column, and Done only for an issue, which it closes. */
+export function canMove(card: Pick<BoardCard, "kind" | "column">, to: BoardColumn): boolean {
+	if (card.column === "done" || card.column === to) return false;
+	return to !== "done" || card.kind === "issue";
+}
+
+/**
+ * The agents' runs on the board's cards. An issue in To do shows In progress
+ * while an agent works on it, and goes back by itself when the run ends.
+ */
+export function agentsOn(cards: BoardCard[], live: Job[]) {
+	const jobOf = (card: BoardCard) => live.find((j) => j.cards?.includes(card.number));
+	return {
+		jobOf,
+		cards: cards.map((c) =>
+			c.column === "prepared" && jobOf(c) ? { ...c, column: "progress" as const } : c,
+		),
+	};
 }

@@ -305,6 +305,8 @@ export interface BoardCard {
 	body: string;
 	/** The column was set by hand (a status label on GitHub). */
 	manual: boolean;
+	/** Agents leave the card until it is resumed (the `paused` label on GitHub). */
+	paused?: boolean;
 	time: CardTime;
 }
 /** A card's estimate and logged time, in minutes, kept in the studio's comment on GitHub. */
@@ -635,6 +637,8 @@ export interface Job {
 	number?: number;
 	/** What it's about besides its block, e.g. the chat thread's title. */
 	subject?: string;
+	/** The issues and pull requests it works on, by number. */
+	cards?: number[];
 	args: string[];
 	status: "queued" | "running" | "done" | "failed" | "stopped";
 	startedAt: string;
@@ -1170,6 +1174,9 @@ export const api = {
 	/** Put a card in a column by hand, or null to let the board sort it again. "done" closes an issue. */
 	setCardStatus: (id: string, card: BoardCard, status: BoardColumn | null) =>
 		call<{ ok: true }>("PUT", `${p(id)}/board/${card.number}/status`, { status, kind: card.kind }),
+	/** Paused ends the agent's run on the card and keeps new ones from starting; resumed sends the request again. */
+	setCardPaused: (id: string, number: number, paused: boolean) =>
+		call<{ ok: true }>("PUT", `${p(id)}/board/${number}/paused`, { paused }),
 	setCardEstimate: (id: string, number: number, minutes: number | null) =>
 		call<CardTime>("PUT", `${p(id)}/board/${number}/estimate`, { minutes }),
 	/** The agent reads the card and the code and answers with a range. Takes a minute or two. */
