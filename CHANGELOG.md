@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
 - New folder on the Code screen, and moving files and folders: drag them onto a folder, with an Undo, or use Rename and Move to in their menu (right click or the three dots). Names are typed in the tree, open tabs follow a moved file, and a move never lands on something that is there already. Relative imports aren't changed (STUDIO-484)
 
 ### Fixed

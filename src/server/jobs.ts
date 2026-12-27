@@ -87,6 +87,12 @@ const describe = (lock: string) => {
 	return m?.[1] ? `block "${m[1]}" is busy` : "the project is busy (git)";
 };
 
+/** What runs in the project's folder now, for work that can't share it; undefined when nothing does. */
+export function projectBusy(projectId: string): string | undefined {
+	const lock = conflict(`project:${projectId}`, held.keys());
+	return lock && describe(lock);
+}
+
 /** Spawn `eds --json <args>` in the project now, or queue it until its locks are free. */
 export async function startJob(opts: StartOptions): Promise<Job> {
 	const eds = await resolveEds(); // fail fast, before queueing
