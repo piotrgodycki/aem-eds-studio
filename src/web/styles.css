@@ -6454,7 +6454,70 @@ a.perf-fn:hover .perf-fn-name {
 	border: 0;
 	background: none;
 }
-.code-branch,
+.branch-menu {
+	position: relative;
+	min-width: 0;
+}
+.branch-btn {
+	max-width: 280px;
+	font-family: var(--mono);
+	font-weight: 400;
+}
+.branch-pop {
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 6px);
+	left: 0;
+	width: 340px;
+	max-width: calc(100vw - 32px);
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--ink);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.branch-list {
+	max-height: 320px;
+	overflow-y: auto;
+}
+.branch-pop h3 {
+	margin: 0;
+	padding: 8px 10px 4px;
+	color: var(--muted);
+	font: 600 12px var(--sans);
+}
+.branch-check {
+	flex: none;
+	width: 13px;
+	color: var(--accent);
+}
+.branch-at {
+	flex: none;
+	margin-left: auto;
+	font-size: 11px;
+}
+.branch-new {
+	width: 100%;
+	margin-top: 8px;
+}
+.branch-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.branch-form-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.branch-form-head h3 {
+	padding: 0;
+	color: var(--paper);
+	font-size: 14px;
+}
+.branch-form .btn-accent {
+	justify-content: center;
+}
 .code-new {
 	display: inline-flex;
 	align-items: center;
@@ -6686,6 +6749,19 @@ a.perf-fn:hover .perf-fn-name {
 	font-size: 12px;
 }
 @media (max-width: 760px) {
+	/* The menu spans the bar instead of starting at its button. */
+	.code-bar {
+		position: relative;
+	}
+	.branch-menu {
+		position: static;
+	}
+	.branch-pop {
+		top: 52px;
+		left: 16px;
+		right: 16px;
+		width: auto;
+	}
 	.code-screen {
 		margin: 0 -16px;
 	}

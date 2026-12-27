@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
+
 ## [0.4.13] - 2026-12-26
 
 ### Added

@@ -207,6 +207,20 @@ class CodeFiles {
 		this.publish({ saves: this.snapshot.saves + 1 });
 	}
 
+	/** Save what is open, switch the branch, then show each file as it is there. */
+	async switchBranch(to: Parameters<typeof api.switchBranch>[1]): Promise<void> {
+		if (!(await this.saveAll())) throw new Error("A file here isn't saved yet. Look at its tab.");
+		await api.switchBranch(this.projectId, to);
+		await Promise.all(
+			[...this.files.keys()].map(async (path) => {
+				const read = await api.codeFile(this.projectId, path).catch(() => null);
+				if (!read || read.version === null) this.drop(path);
+				else this.take(path, read);
+			}),
+		);
+		this.publish({ saves: this.snapshot.saves + 1 });
+	}
+
 	private unsaved(path: string): boolean {
 		return (this.files.get(path)?.state ?? "saved") !== "saved";
 	}

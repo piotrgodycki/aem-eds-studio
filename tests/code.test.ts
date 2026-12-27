@@ -7,12 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/app.js";
 import {
 	changeStaged,
+	codeBranches,
 	codeSources,
 	codeState,
 	commitCode,
 	FileChanged,
 	pushCode,
 	readCode,
+	switchBranch,
 	writeCode,
 } from "../src/server/code.js";
 import { folderTree } from "../src/web/CodeTree.js";
@@ -256,6 +258,67 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		git("remote", "remove", "origin");
 		await put("old.css", "b {}\n");
 		expect(await commitCode(root, { message: "Old", take: "all" })).toBe("main");
+	});
+
+	describe("branches", () => {
+		/** A branch from main whose one commit writes `file`. */
+		const branchWith = async (name: string, file: string, text: string) => {
+			git("switch", "-q", "-c", name, "main");
+			await put(file, text);
+			git("add", file);
+			git("commit", "-q", "-m", name);
+			git("switch", "-q", "main");
+		};
+
+		it("lists the ones here and the ones only on origin", async () => {
+			await branchWith("feature/STUDIO-1", "a.css", "");
+			await branchWith("feature/STUDIO-2", "b.css", "");
+			git("push", "-q", "origin", "main", "feature/STUDIO-1", "feature/STUDIO-2");
+			git("branch", "-q", "-D", "feature/STUDIO-2");
+			git("remote", "set-head", "origin", "main");
+			const { branches, base } = await codeBranches(root);
+			expect(base).toBe("main");
+			expect(new Map(branches.map((b) => [b.name, b.remote]))).toEqual(
+				new Map([
+					["main", undefined],
+					["feature/STUDIO-1", undefined],
+					["feature/STUDIO-2", true],
+				]),
+			);
+			await switchBranch(root, { branch: "feature/STUDIO-2" });
+			expect(git("rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/feature/STUDIO-2");
+		});
+
+		it("takes uncommitted files along, and never writes over one", async () => {
+			await branchWith("feature/STUDIO-1", "a.css", "");
+			await branchWith("bug/STUDIO-2", "old.css", "theirs {}\n");
+			await put("old.css", "mine {}\n");
+			await switchBranch(root, { branch: "feature/STUDIO-1" });
+			expect(await onDisk("old.css")).toBe("mine {}\n");
+			await expect(switchBranch(root, { branch: "bug/STUDIO-2" })).rejects.toThrow(
+				"old.css would be overwritten",
+			);
+			expect((await codeState(root)).branch).toBe("feature/STUDIO-1");
+			expect(await onDisk("old.css")).toBe("mine {}\n");
+		});
+
+		it("starts one from origin's newer main, or from where the project is", async () => {
+			await put("newer.css", "");
+			git("add", "newer.css");
+			git("commit", "-q", "-m", "newer");
+			const newer = git("rev-parse", "HEAD");
+			git("push", "-q", "origin", "main");
+			git("reset", "-q", "--hard", "HEAD~1");
+			const older = git("rev-parse", "HEAD");
+			await switchBranch(root, { branch: "feature/STUDIO-1", create: true });
+			expect(git("rev-parse", "HEAD")).toBe(older);
+			await switchBranch(root, { branch: "feature/STUDIO-2", create: true, from: "main" });
+			expect(git("rev-parse", "HEAD")).toBe(newer);
+			const again = { branch: "feature/STUDIO-1", create: true };
+			await expect(switchBranch(root, again)).rejects.toThrow("already");
+			const nowhere = { branch: "feature/STUDIO-3", create: true, from: "gone" };
+			await expect(switchBranch(root, nowhere)).rejects.toThrow("no branch gone");
+		});
 	});
 
 	it("isn't there for a paired device", async () => {
