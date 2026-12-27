@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Agents, isLive, useProjectJobs } from "./Agents.js";
+import { Analytics } from "./Analytics.js";
 import {
 	api,
 	type ContentLink,
@@ -24,7 +25,6 @@ import { RoleHome } from "./Homes.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
 import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
-import { Overview } from "./Overview.js";
 import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
 import { ProjectSettings, type SettingsPane } from "./ProjectSettings.js";
@@ -34,6 +34,7 @@ import { RoleDialog } from "./RoleDialog.js";
 import { RoleTour } from "./RoleTour.js";
 import { startTour } from "./roleTours.js";
 import { href, type ProjectTab } from "./router.js";
+import { SiteSetup } from "./SiteSetup.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
 import { HOME_LEAD, SECTIONS } from "./sections.js";
 import { Templates } from "./Templates.js";
@@ -298,7 +299,8 @@ export function ProjectView(props: {
 				) : (
 					<p className="muted">Code opens only on the studio's computer.</p>
 				))}
-			{tab === "overview" && <Overview project={project} />}
+			{tab === "analytics" && <Analytics project={project} />}
+			{tab === "setup" && <SiteSetup project={project} />}
 			{tab === "performance" && (
 				<Performance
 					project={project}

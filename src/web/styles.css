@@ -4435,7 +4435,7 @@ ul.tour-list {
 .draft-talk-now.failed {
 	color: var(--bad);
 }
-/* The project's Overview: what it already has (eds inspect). */
+/* Analytics and Setup: what the project already has (eds inspect). */
 .overview {
 	display: flex;
 	flex-direction: column;
@@ -4445,26 +4445,6 @@ ul.tour-list {
 	display: flex;
 	align-items: flex-start;
 	gap: 16px;
-}
-.overview-facts {
-	flex: 1;
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-	gap: 10px;
-}
-.overview-fact {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 10px 12px;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--surface);
-	min-width: 0;
-}
-.overview-fact strong {
-	font-weight: 500;
-	overflow-wrap: anywhere;
 }
 /* Groups of folding cards (STUDIO-291): a folded card still says what's in it. */
 .overview-group {
@@ -4515,14 +4495,11 @@ ul.tour-list {
 	white-space: nowrap;
 	text-align: right;
 }
-.overview-blocks code {
-	white-space: nowrap;
-}
 @media (max-width: 600px) {
 	.overview-summary {
 		display: none;
 	}
-	/* On a phone the facts take two columns, with Refresh above them on the right. */
+	/* On a phone Refresh sits above the strip, on the right. */
 	.overview {
 		gap: 12px;
 	}
@@ -4534,30 +4511,15 @@ ul.tour-list {
 	.overview-head > .btn {
 		align-self: flex-end;
 	}
-	.overview-facts {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 8px;
-	}
-	.overview-fact {
-		padding: 8px 10px;
-	}
 }
-.overview-blocks,
 .overview-findings {
 	margin: 0;
 	padding: 0 10px;
 	list-style: none;
 	border-top: 1px solid var(--line);
 }
-.overview-blocks > li + li,
 .overview-findings > li + li {
 	border-top: 1px solid var(--line);
-}
-.overview-blocks > li {
-	display: flex;
-	align-items: baseline;
-	gap: 12px;
-	padding: 8px 4px;
 }
 .overview-findings summary {
 	display: flex;
@@ -5014,14 +4976,7 @@ ul.tour-list {
 	border-radius: 3px;
 }
 
-/* What the studio saved: a line in Overview and in the agents palette (STUDIO-314). */
-.overview-report {
-	margin: 4px 0 0;
-	padding: 10px 14px;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--surface);
-}
+/* What the studio saved today, in the agents palette (STUDIO-314). */
 .palette-today {
 	margin: 0;
 	padding: 8px 12px 4px;
@@ -8092,4 +8047,174 @@ label.release-pick {
 	.release-bar .btn {
 		width: 100%;
 	}
+}
+
+/* Analytics: a strip of counts on top and a line under each group. Setup: one fact a row (STUDIO-495). */
+.overview-group {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+}
+.overview-group span {
+	font-size: 12px;
+	letter-spacing: 0;
+	text-transform: none;
+	font-weight: 400;
+}
+.overview-empty {
+	margin: 0;
+}
+.glance {
+	flex: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 32px;
+	margin: 0;
+	padding: 12px 16px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+}
+.glance dd {
+	margin: 2px 0 0;
+	font-size: 15px;
+	font-weight: 500;
+}
+.setup-card {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	overflow: hidden;
+	max-width: 860px;
+}
+.setup-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px 8px 16px;
+	background: var(--surface);
+	border-bottom: 1px solid var(--line);
+}
+.setup-rows {
+	margin: 0;
+}
+.setup-row {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 16px;
+}
+.setup-row + .setup-row {
+	border-top: 1px solid var(--line);
+}
+.setup-row dt {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+.setup-row dd {
+	margin: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	min-width: 0;
+}
+.setup-row dd strong {
+	font-weight: 500;
+}
+.setup-url {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 100%;
+}
+.setup-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.setup-chip {
+	padding: 2px 10px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	font-size: 13px;
+}
+@media (max-width: 600px) {
+	.glance {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.setup-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px 12px;
+	}
+	.setup-row dt {
+		grid-column: 1 / -1;
+	}
+	.setup-row dt .muted {
+		display: none;
+	}
+}
+
+/* Setup: the pictures in icons/, each on a tile with its name under it (STUDIO-495). */
+.setup-icons {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 0 16px 16px;
+}
+.setup-icons-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.setup-icons-bar input {
+	flex: 1;
+	min-width: 0;
+	max-width: 280px;
+}
+.setup-icon-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.setup-icon-grid a {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	color: inherit;
+	text-decoration: none;
+}
+/* Most icons are drawn in one dark colour, so the tile is light unless Dark is picked. */
+.setup-icon-tile {
+	display: grid;
+	place-items: center;
+	height: 72px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #f3f3f1;
+}
+.setup-icon-grid.on-dark .setup-icon-tile {
+	background: #161616;
+}
+.setup-icon-grid a:hover .setup-icon-tile {
+	border-color: var(--accent);
+}
+.setup-icon-tile img {
+	max-width: 40px;
+	max-height: 40px;
+}
+.setup-icon-name {
+	text-align: center;
+	overflow-wrap: anywhere;
+	color: var(--muted);
+}
+.setup-row .icon.flip {
+	transform: rotate(180deg);
 }

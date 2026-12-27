@@ -248,6 +248,18 @@ describe("studio API", () => {
 		expect(((await req("GET", "/api/projects")).json as unknown[]).length).toBe(1);
 	});
 
+	it("shows the pictures in icons/, an SVG where its scripts can't run", async () => {
+		await mkdir(path.join(site, "icons"), { recursive: true });
+		await writeFile(path.join(site, "icons", "search.svg"), "<svg/>");
+		expect((await req("GET", `/api/projects/${id}/icons`)).json).toEqual(["search.svg"]);
+		const res = await app.request(`http://${HOST}/api/projects/${id}/icons/search.svg`, {
+			headers: { host: HOST },
+		});
+		expect(res.headers.get("content-type")).toBe("image/svg+xml");
+		expect(res.headers.get("content-security-policy")).toMatch(/^sandbox;/);
+		expect((await req("GET", `/api/projects/${id}/icons/fstab.yaml`)).status).toBe(404);
+	});
+
 	it("lists drafts through eds --json draft list", async () => {
 		const r = await req("GET", `/api/projects/${id}/drafts`);
 		expect(r.json).toEqual([expect.objectContaining({ name: "hero", status: "open" })]);

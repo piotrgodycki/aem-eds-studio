@@ -73,6 +73,7 @@ import {
 import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
+import { listIcons, readIcon } from "./icons.js";
 import {
 	followJob,
 	getJob,
@@ -967,6 +968,22 @@ export function createApp(opts: {
 	});
 
 	// The blocks in the project's blocks/ folder, for @ in the chat.
+	// The pictures in the project's icons/, for the Setup screen.
+	app.get("/api/projects/:id/icons", async (c) =>
+		c.json(await listIcons((await project(c.req.param("id"))).path)),
+	);
+	app.get("/api/projects/:id/icons/:file", async (c) => {
+		const p = await project(c.req.param("id"));
+		const icon = await readIcon(p.path, c.req.param("file"));
+		if (!icon) return c.json({ error: "No such icon." }, 404);
+		// An SVG can carry scripts. The page shows it in an <img>, where none run,
+		// and the sandbox keeps them off when the address is opened on its own.
+		return c.body(new Uint8Array(icon.bytes), 200, {
+			"content-type": icon.type,
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+		});
+	});
 	app.get("/api/projects/:id/blocks", async (c) => {
 		const p = await project(c.req.param("id"));
 		const dir = path.join(p.path, "blocks");
