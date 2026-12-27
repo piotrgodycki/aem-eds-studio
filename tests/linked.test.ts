@@ -94,6 +94,10 @@ describe("linked repositories", () => {
 		expect(JSON.parse(await readFile(askLog, "utf-8")).linked).toEqual([
 			{ name: "blocks", path: blocks, note: "Shared blocks" },
 		]);
+		// The answer is saved after the agent ends. Wait for it, or the clean-up takes its folder away.
+		await expect
+			.poll(async () => (await req("GET", `/api/projects/${id}/chats`)).json, { timeout: 5000 })
+			.toMatchObject([{ working: false, answeredAt: expect.any(String) }]);
 	});
 
 	it("unlinks what the page leaves out", async () => {

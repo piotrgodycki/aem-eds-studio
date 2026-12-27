@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The Work board shows the project's Jira issues next to GitHub's cards, when Jira is its tracker. An issue stands in the column its Jira status says: to do, in progress and done as Jira groups them, and within in progress by name (Code Review, In QA, Ready to release). A click opens it with its description and Open in Jira. Its status is changed in Jira. An issue with an open pull request shows as that pull request, with a link to the key. When Jira or GitHub can't be read, the other still shows, with the reason above the board (STUDIO-194)
+- A pull request the studio opens links the Jira issue its branch or title names, e.g. STUDIO-12 for feature/STUDIO-12 (STUDIO-194)
 - New page from a template, on the Templates screen, in the builder and on the Author's Home: a title, a folder and a description, and the page is saved in Document Authoring with the template's blocks and starting content, and previewed. It never replaces a page that exists and isn't published. Fill it in with the agent opens the chat with the request started. Not yet for sites with their pages in AEM. Needs aem-eds-kit 0.4.161 (STUDIO-212)
 - Share with the team, on a template: a pull request adds it to the repository (`.studio/templates/`), and once merged everyone who opens the project has it. Each template says whether it is the team's, changed here, in review or only on this computer. Changes and removals go by pull request too, and Back to the team's version drops yours (STUDIO-212)
 - Tablet in a template's preview, 768px wide (STUDIO-212)
@@ -14,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - The README's screenshots show the current app, with the new side menu (STUDIO-508)
+- The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
 - A debug screenshot no longer ships among a release's files (STUDIO-506)
