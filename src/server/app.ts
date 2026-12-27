@@ -74,7 +74,7 @@ import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
 import { listIcons, readIcon } from "./icons.js";
-import { fetchJiraBoard } from "./jira-board.js";
+import { fetchJiraBoard, jiraLine } from "./jira-board.js";
 import {
 	followJob,
 	getJob,
@@ -1085,6 +1085,7 @@ export function createApp(opts: {
 	});
 	// Every pull request the studio opens ends with What to test (eds pr scope), so QA
 	// sees the blocks it touches and their pages. Without it the pull request still opens.
+	// Above it is the Jira issue the branch or the title names, for a project with its issues there.
 	const openPullWithScope = async (
 		p: Project,
 		repo: string,
@@ -1101,7 +1102,10 @@ export function createApp(opts: {
 		});
 		const scope = (await waitForJob(job.id)).events.find((e) => e.type === "pr-scope");
 		const markdown = typeof scope?.markdown === "string" ? scope.markdown : "";
-		return openPull(repo, branch, title, markdown ? `${body}\n\n${markdown}` : body, reviewers);
+		const text = [body, jiraLine(p.tracker, p.ticketKey, { branch, title }), markdown]
+			.filter(Boolean)
+			.join("\n\n");
+		return openPull(repo, branch, title, text, reviewers);
 	};
 
 	// ── the Code screen (code.ts), on the computer only ──

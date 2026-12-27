@@ -16,6 +16,10 @@ describe("waitsOn", () => {
 		expect(waitsOn({ column: "qa", next: ["anna"] })).toBe("Assigned to anna");
 		expect(waitsOn({ column: "release", next: [] })).toBeNull();
 	});
+	it("says assigned, not reviewer, for a Jira issue in review", () => {
+		expect(waitsOn({ kind: "jira", column: "review", next: ["Ola"] })).toBe("Assigned to Ola");
+		expect(waitsOn({ kind: "jira", column: "review", next: [] })).toBe("Unassigned");
+	});
 	it("says nothing once the work is done", () => {
 		expect(waitsOn({ column: "done", next: ["anna"] })).toBeNull();
 	});

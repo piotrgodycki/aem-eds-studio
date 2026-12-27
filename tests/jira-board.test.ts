@@ -3,6 +3,7 @@ import type { Board, Card } from "../src/server/board.js";
 import {
 	fetchJiraBoard,
 	jiraColumn,
+	jiraLine,
 	jiraMarkdown,
 	type RawJiraIssue,
 	withJira,
@@ -108,6 +109,23 @@ describe("Jira's issues on the board", () => {
 			issue(12, { status: status("Done", "done") }),
 		]);
 		expect(names(done)).toEqual(["#57"]);
+	});
+});
+
+describe("a pull request's link to Jira", () => {
+	it("leads to the issue its branch or title names", () => {
+		expect(jiraLine(jira, "STUDIO", { branch: "feature/STUDIO-12", title: "Hero" })).toBe(
+			"Jira: [STUDIO-12](https://acme.atlassian.net/browse/STUDIO-12)",
+		);
+		expect(jiraLine(jira, "STUDIO", { branch: "hero", title: "STUDIO-12: hero" })).toContain(
+			"STUDIO-12",
+		);
+	});
+	it("is left out without a key in either, or without Jira", () => {
+		const pull = { branch: "feature/STUDIO-12", title: "Hero" };
+		expect(jiraLine(jira, "STUDIO", { branch: "draft/hero", title: "Hero" })).toBeNull();
+		expect(jiraLine(undefined, "STUDIO", pull)).toBeNull();
+		expect(jiraLine(jira, undefined, pull)).toBeNull();
 	});
 });
 

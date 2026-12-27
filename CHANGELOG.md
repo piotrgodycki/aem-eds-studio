@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The Work board shows the project's Jira issues next to GitHub's cards, when Jira is its tracker. An issue stands in the column its Jira status says: to do, in progress and done as Jira groups them, and within in progress by name (Code Review, In QA, Ready to release). A click opens it with its description and Open in Jira. Its status is changed in Jira. An issue with an open pull request shows as that pull request, with a link to the key. When Jira or GitHub can't be read, the other still shows, with the reason above the board (STUDIO-194)
+- A pull request the studio opens links the Jira issue its branch or title names, e.g. STUDIO-12 for feature/STUDIO-12 (STUDIO-194)
+
 ### Fixed
 - A debug screenshot no longer ships among a release's files (STUDIO-506)
 

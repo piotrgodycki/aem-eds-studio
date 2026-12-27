@@ -119,6 +119,24 @@ function jiraCard(t: Jira, issue: RawJiraIssue): Card {
 
 const issueUrl = (t: Jira, key: string) => `${t.site}/browse/${encodeURIComponent(key)}`;
 
+/** The project's Jira keys named in a branch or a title: feature/STUDIO-12, "STUDIO-12: hero". */
+const keysIn = (text: string, key: string): string[] => [
+	...new Set(
+		text.match(new RegExp(`(?<![\\w-])${key}-\\d+(?!\\w)`, "gi"))?.map((k) => k.toUpperCase()),
+	),
+];
+
+/** The line in a pull request's description that leads to its Jira issue, or null when it names none. */
+export function jiraLine(
+	t: Tracker | undefined,
+	key: string | undefined,
+	pull: { branch: string; title: string },
+): string | null {
+	if (t?.kind !== "jira" || !key) return null;
+	const keys = keysIn(`${pull.branch} ${pull.title}`, key);
+	return keys.length ? `Jira: ${keys.map((k) => `[${k}](${issueUrl(t, k)})`).join(", ")}` : null;
+}
+
 /**
  * Put Jira's issues on the board. A pull request names its issue in the branch
  * (feature/STUDIO-12) or the title, and links to it. While it is open the issue
@@ -130,10 +148,7 @@ export function withJira(board: Board, t: Jira, key: string, issues: RawJiraIssu
 	const merged = new Set<string>();
 	const cards = board.cards.map((card) => {
 		if (card.kind !== "pr") return card;
-		const named = `${card.branch ?? ""} ${card.title}`.match(
-			new RegExp(`(?<![\\w-])${key}-\\d+(?!\\w)`, "gi"),
-		);
-		const keys = [...new Set(named?.map((k) => k.toUpperCase()))];
+		const keys = keysIn(`${card.branch ?? ""} ${card.title}`, key);
 		if (!keys.length) return card;
 		for (const k of keys) (card.column === "done" ? merged : inProgress).add(k);
 		return { ...card, tickets: keys.map((k) => ({ key: k, url: issueUrl(t, k) })) };
