@@ -100,6 +100,12 @@ function daLink(mount: string | null, repo: string | null): string | null {
 	return repo ? `https://da.live/edit#/${repo}` : null;
 }
 
+/** The DA site a link opens: https://da.live/edit#/owner/site is owner's site. */
+export function daSite(link: ContentLink | null): { org: string; site: string } | null {
+	const m = link?.source === "da" && /#\/([\w.-]+)\/([\w.-]+)/.exec(link.url);
+	return m ? { org: m[1], site: m[2] } : null;
+}
+
 export async function contentInfo(
 	root: string,
 	saved: ContentLink | undefined,

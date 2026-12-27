@@ -36,7 +36,7 @@ import {
 	switchBranch,
 	writeCode,
 } from "./code.js";
-import { contentInfo, contentLink } from "./content-link.js";
+import { aemSite, contentInfo, contentLink, daSite } from "./content-link.js";
 import {
 	createPairCode,
 	DEVICE_COOKIE,
@@ -144,6 +144,16 @@ import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
+import {
+	freshTeam,
+	revertTemplate,
+	shareOf,
+	sharePulls,
+	shareTemplate,
+	syncTeam,
+	templateQueue,
+	unshareTemplate,
+} from "./team-templates.js";
 import {
 	blockFields,
 	deleteTemplate,
@@ -1670,17 +1680,74 @@ export function createApp(opts: {
 	// (eds template preview), which reloads by itself whenever the spec is saved.
 	app.get("/api/projects/:id/templates", async (c) => {
 		const p = await project(c.req.param("id"));
-		return c.json(await listTemplates(p.path));
+		await freshTeam(p.path);
+		const pulls = await sharePulls(await repoOf(p));
+		const specs = await templateQueue(p.path, async () => {
+			await syncTeam(p.path).catch((e: Error) =>
+				log.warn(`The team's templates can't be read: ${e.message}`),
+			);
+			return listTemplates(p.path);
+		});
+		return c.json(
+			await Promise.all(
+				specs.map(async (s) => ({ ...s, share: await shareOf(p.path, s.name, pulls) })),
+			),
+		);
 	});
 	app.put("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
-		await saveTemplate(p.path, spec);
-		return c.json(spec);
+		await templateQueue(p.path, () => saveTemplate(p.path, spec));
+		const pulls = await sharePulls(await repoOf(p));
+		return c.json({ ...spec, share: await shareOf(p.path, spec.name, pulls) });
 	});
 	app.delete("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
-		return c.json({ removed: await deleteTemplate(p.path, v.blockName(c.req.param("name"))) });
+		const name = v.blockName(c.req.param("name"));
+		return c.json({ removed: await templateQueue(p.path, () => deleteTemplate(p.path, name)) });
+	});
+	// The team's templates are in the repository (team-templates.ts): a pull request adds,
+	// changes or, with `remove`, removes one.
+	app.post("/api/projects/:id/templates/:name/share", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
+		const ask = (await body(c)).remove ? unshareTemplate : shareTemplate;
+		return c.json(await templateQueue(p.path, () => ask(p.path, repo, name)));
+	});
+	app.post("/api/projects/:id/templates/:name/revert", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const spec = await templateQueue(p.path, () => revertTemplate(p.path, name));
+		const pulls = await sharePulls(await repoOf(p));
+		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
+	});
+	/** A new page in DA that starts as the template (eds template page, kit 0.4.161+). */
+	app.post("/api/projects/:id/templates/:name/page", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const page = v.newPage(await body(c));
+		if (await aemSite(p.path, p.content))
+			throw new v.InputError(
+				"This site's pages are in AEM. Starting one from a template works with Document Authoring for now.",
+			);
+		const da = daSite((await contentInfo(p.path, p.content, await repoOf(p))).link);
+		// Values go with =, so a title that starts with -- is never read as a flag.
+		const { done, result } = await contentJob(
+			p,
+			[
+				"template",
+				"page",
+				specFile(p.path, name),
+				`--path=${page.path}`,
+				`--title=${page.title}`,
+				...(page.description ? [`--description=${page.description}`] : []),
+				...(da ? ["--org", da.org, "--site", da.site] : []),
+			],
+			"page-created",
+		);
+		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
 	app.get("/api/projects/:id/templates/:name/picture", async (c) => {
 		const p = await project(c.req.param("id"));

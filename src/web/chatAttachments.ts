@@ -4,6 +4,30 @@
  */
 export const attachmentsKey = (projectId: string) => `studio:attachments:${projectId}`;
 
+/** The words another screen puts in the message box, for the person to finish and send. */
+const wordsKey = (projectId: string) => `studio:words:${projectId}`;
+export function startMessage(projectId: string, text: string): void {
+	try {
+		sessionStorage.setItem(wordsKey(projectId), text);
+	} catch {
+		// Storage closed (a private window): the chat opens with an empty box.
+	}
+}
+export function startedMessage(projectId: string): string {
+	try {
+		return sessionStorage.getItem(wordsKey(projectId)) ?? "";
+	} catch {
+		return "";
+	}
+}
+export function forgetStartedMessage(projectId: string): void {
+	try {
+		sessionStorage.removeItem(wordsKey(projectId));
+	} catch {
+		// Nothing was kept.
+	}
+}
+
 /** An issue or a pull request as the chat attaches it. */
 interface CardAttachment {
 	kind: "issue" | "pull";
