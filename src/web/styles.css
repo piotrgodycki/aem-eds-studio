@@ -1239,6 +1239,7 @@ label.btn {
 }
 .board-title {
 	font-weight: 500;
+	overflow-wrap: anywhere;
 	line-height: 1.35;
 }
 .board-tags {
