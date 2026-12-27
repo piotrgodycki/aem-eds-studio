@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Ask the chat about code selected on the Code screen. A message box opens under the editor with the file and lines attached, and the answer and a proposed change come there too. Close turns it off, and Ask the chat at the foot of the editor turns it on again. The conversation is also in Chat (STUDIO-482)
+
 ### Fixed
 - The right-click menu in the editor on the Code screen has a background again, in the studio's colors, so its items no longer lie over the code (STUDIO-477)
 

@@ -6,6 +6,9 @@ import { jobState, stateLabel } from "./jobState.js";
 import { isElsewhere, keptOpenProject } from "./openProject.js";
 import { href } from "./router.js";
 
+/** Fired with a job's id when its result landed in sight, so the palette leaves it out. */
+export const JOB_SEEN = "studio:job-seen";
+
 /**
  * Working agents at a glance, across projects: a small palette that opens to
  * list them, and says when one finished. While a project is open, work in the
@@ -17,6 +20,12 @@ export function AgentsPalette(props: { onDesktop?: boolean; openProject?: string
 	const jobs = useAllJobs();
 	const [open, setOpen] = useState(false);
 	const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+	useEffect(() => {
+		const seen = (e: Event) =>
+			setDismissed((d) => new Set(d).add((e as CustomEvent<string>).detail));
+		window.addEventListener(JOB_SEEN, seen);
+		return () => window.removeEventListener(JOB_SEEN, seen);
+	}, []);
 	const box = useRef<HTMLDivElement>(null);
 	const shown = jobs.filter((j) => isLive(j) || !dismissed.has(j.id));
 	const live = shown.filter(isLive);
@@ -128,7 +137,9 @@ function useAboveComposer(on: boolean): number | undefined {
 	useEffect(() => {
 		if (!on) return;
 		const measure = () => {
-			const box = document.querySelector(".composer")?.getBoundingClientRect();
+			const box = document
+				.querySelector(".code-chat:not([hidden]), .composer")
+				?.getBoundingClientRect();
 			setBottom(box ? Math.round(window.innerHeight - box.top + 12) : undefined);
 		};
 		measure();
