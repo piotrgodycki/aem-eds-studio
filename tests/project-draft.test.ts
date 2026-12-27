@@ -21,6 +21,17 @@ describe("the Project settings draft", () => {
 		expect(base.content).toEqual(link);
 	});
 
+	it("shows a name only when the user gave one", () => {
+		const github = { ...project, source: { type: "github" as const, repo: "studio/site" } };
+		expect(draftOf(project, null).name).toBe("");
+		expect(draftOf({ ...project, path: "C:\\sites\\site" }, null).name).toBe("");
+		expect(draftOf({ ...github, name: "studio/site" }, null).name).toBe("");
+		const named = draftOf({ ...github, name: "Coffee Site" }, null);
+		expect(named.name).toBe("Coffee Site");
+		expect(changedParts({ ...named, name: "" }, named)).toEqual(["name"]);
+		expect(changedParts({ ...named, name: "Coffee Site " }, named)).toEqual([]);
+	});
+
 	it("saves the RUM site as its own part", () => {
 		const base = draftOf({ ...project, rumDomain: "www.example.com" }, null);
 		expect(base.rumDomain).toBe("www.example.com");

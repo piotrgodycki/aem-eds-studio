@@ -112,7 +112,10 @@ export function Projects(props: {
 							{p.source.type === "github" ? "GitHub" : "Local folder"}
 						</span>
 						<strong>{p.name}</strong>
-						<span className="muted mono small">{p.path}</span>
+						<span className="muted mono small">
+							{/* A renamed project still says which repository it is. */}
+							{p.source.type === "github" && p.name !== p.source.repo ? p.source.repo : p.path}
+						</span>
 						{p.linked && (
 							<span className="muted small">
 								Works with {p.linked.map((l) => l.name).join(", ")}

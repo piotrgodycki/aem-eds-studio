@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Share with the team, on a template: a pull request adds it to the repository (`.studio/templates/`), and once merged everyone who opens the project has it. Each template says whether it is the team's, changed here, in review or only on this computer. Changes and removals go by pull request too, and Back to the team's version drops yours (STUDIO-212)
 - Tablet in a template's preview, 768px wide (STUDIO-212)
 - The pull request of an accepted draft shows on one screen whether the block is ready: the results of `eds block check` and the project's lint, a link to the design with its picture next to the block's, and the agent, its model and what the block cost. Needs aem-eds-kit 0.4.160 (STUDIO-129)
+- Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)

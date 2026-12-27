@@ -10,6 +10,7 @@ import {
 	changedParts,
 	contentOf,
 	type DraftPart,
+	defaultName,
 	draftOf,
 	type ProjectDraft,
 	rebase,
@@ -62,6 +63,7 @@ export function ProjectSettings(props: {
 	};
 
 	const savePart = async (part: DraftPart): Promise<Project> => {
+		if (part === "name") return api.setName(project.id, draft.name);
 		if (part === "agent") return api.setModel(project.id, draft.agent);
 		if (part === "ticketKey") return api.setTicketKey(project.id, draft.ticketKey);
 		if (part === "content") return api.setContent(project.id, contentOf(draft.content));
@@ -115,7 +117,7 @@ export function ProjectSettings(props: {
 		});
 		const a = document.createElement("a");
 		a.href = URL.createObjectURL(blob);
-		a.download = `${project.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
+		a.download = `${settings.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
 		a.click();
 		URL.revokeObjectURL(a.href);
 	};
@@ -193,7 +195,24 @@ export function ProjectSettings(props: {
 		>
 			{pane === "general" && (
 				<>
-					<PaneHead title="General" lead="What every job in this project starts from." />
+					<PaneHead
+						title="General"
+						lead="The project's name, and what every job in it starts from."
+					/>
+					<Group title="Project">
+						<Row
+							label="Name in the studio"
+							hint="Only on this computer. The repository, folder and site addresses stay as they are."
+						>
+							<input
+								aria-label="Name in the studio"
+								placeholder={defaultName(project)}
+								maxLength={60}
+								value={draft.name}
+								onChange={(e) => edit("name", e.target.value)}
+							/>
+						</Row>
+					</Group>
 					<Group title="Default agent">
 						<Row label="Agent and model" stacked hint="The default. A job can pick another.">
 							<ModelPicker value={draft.agent} onChange={(m) => edit("agent", m)} />
