@@ -7,7 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- A click on a card of the Work board opens its details in the studio: the description, labels, checks and who it waits for, with Open on GitHub and Preview. The card itself no longer links out (STUDIO-493)
+- A click on a card of the Work board opens it on the whole screen, at its own address: the description, and beside it the status, who it waits for, the checks, QA's screenshot, Open on GitHub and Preview. The card itself no longer links out or shows the screenshot (STUDIO-493)
 - Board and List on the Work board: tiles in columns, or one row per card under each column's name. The choice is kept on the device (STUDIO-493)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
 - Issue templates: each type has its sections with a hint under each, and rules for the agent. Templates, in the New issue form, changes them for the project, so every issue of a type reads the same (STUDIO-487)

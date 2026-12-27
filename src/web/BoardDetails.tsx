@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import type { BoardCard } from "./api.js";
 import { waitsOn } from "./boardCard.js";
 import { daysAgo } from "./drafts.js";
@@ -36,14 +34,13 @@ export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: numbe
 	);
 }
 
-/** An issue or a pull request opened from the Work board: what it says and where it stands, without leaving the studio. */
-export function CardDetails(props: { card: BoardCard; status: string; onClose: () => void }) {
-	const { card, onClose } = props;
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
+/**
+ * An issue or a pull request opened from the Work board, on the whole screen:
+ * what it says on the left, where it stands on the right. It has its own
+ * address, so it can be sent to someone and the browser's Back returns to the board.
+ */
+export function CardDetails(props: { card: BoardCard; status: string; back: string }) {
+	const { card } = props;
 	const waits = waitsOn(card);
 	const facts: Array<[label: string, value: string]> = [
 		["Status", props.status],
@@ -54,57 +51,55 @@ export function CardDetails(props: { card: BoardCard; status: string; onClose: (
 	if (card.ci) facts.push(["Checks", CI_TEXT[card.ci]]);
 	if (card.closes?.length) facts.push(["Closes", card.closes.map((n) => `#${n}`).join(", ")]);
 
-	return createPortal(
-		// biome-ignore lint/a11y/noStaticElementInteractions: a click beside the dialog closes it, as Escape and Close do
-		<div
-			className="dialog-backdrop"
-			role="presentation"
-			onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-		>
-			<dialog
-				open
-				className="dialog panel board-details"
-				aria-modal="true"
-				aria-labelledby="board-details-title"
-			>
+	return (
+		<article className="board-details">
+			<a href={props.back} className="board-back small">
+				<Icon name="back" size={14} /> Work board
+			</a>
+			<header>
 				<span className="eyebrow">{cardName(card)}</span>
-				<h2 id="board-details-title">{card.title}</h2>
+				<h3>{card.title}</h3>
 				<CardTags card={card} labels={10} />
-				<dl className="board-facts">
-					{facts.map(([label, value]) => (
-						<div key={label}>
-							<dt className="muted small">{label}</dt>
-							<dd>{value}</dd>
-						</div>
-					))}
-				</dl>
-				<div className="board-body">
+			</header>
+			<div className="board-details-cols">
+				<div className="board-body panel">
 					{card.body ? (
 						<Markdown text={card.body} />
 					) : (
 						<p className="muted small">No description.</p>
 					)}
 				</div>
-				<div className="board-details-foot">
-					<a href={card.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-						<Icon name="github" size={14} /> Open on GitHub
-					</a>
-					{card.preview && card.column !== "done" && (
-						<a
-							href={card.preview}
-							target="_blank"
-							rel="noreferrer"
-							className="btn btn-outline btn-sm"
-						>
-							<Icon name="external" size={14} /> Preview
-						</a>
+				<aside className="panel">
+					<dl className="board-facts">
+						{facts.map(([label, value]) => (
+							<div key={label}>
+								<dt className="muted small">{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
+					</dl>
+					{card.screenshot && (
+						<span className="board-shot">
+							<img src={card.screenshot} alt={`Screenshot for #${card.number}`} loading="lazy" />
+						</span>
 					)}
-				</div>
-				<button type="button" className="btn btn-ghost dialog-close" onClick={onClose}>
-					Close
-				</button>
-			</dialog>
-		</div>,
-		document.body,
+					<div className="board-details-foot">
+						<a href={card.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+							<Icon name="github" size={14} /> Open on GitHub
+						</a>
+						{card.preview && card.column !== "done" && (
+							<a
+								href={card.preview}
+								target="_blank"
+								rel="noreferrer"
+								className="btn btn-outline btn-sm"
+							>
+								<Icon name="external" size={14} /> Preview
+							</a>
+						)}
+					</div>
+				</aside>
+			</div>
+		</article>
 	);
 }

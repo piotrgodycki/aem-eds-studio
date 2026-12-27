@@ -89,29 +89,27 @@ function keepView(view: View) {
 	}
 }
 
-/** The card's title opens its details. As a tile the whole card is the button (styles.css). */
-function CardTitle({ card, onOpen }: { card: BoardCard; onOpen: (card: BoardCard) => void }) {
+/** The card's title opens its details. As a tile the whole card is the link (styles.css). */
+function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
 	return (
-		<button type="button" className="board-title board-open" onClick={() => onOpen(card)}>
+		<a href={to(card)} className="board-title board-open">
 			{card.title}
-		</button>
+		</a>
 	);
 }
 
-function CardView({ card, onOpen }: { card: BoardCard; onOpen: (card: BoardCard) => void }) {
+/** The address of a card's details. */
+type Open = (card: BoardCard) => string;
+
+function CardView({ card, to }: { card: BoardCard; to: Open }) {
 	const waits = waitsOn(card);
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
-			{card.column === "qa" && card.screenshot && (
-				<span className="board-shot">
-					<img src={card.screenshot} alt={`Screenshot for #${card.number}`} loading="lazy" />
-				</span>
-			)}
 			<div className="board-card-top">
 				<span className="mono small muted">{cardName(card)}</span>
 				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
 			</div>
-			<CardTitle card={card} onOpen={onOpen} />
+			<CardTitle card={card} to={to} />
 			<CardTags card={card} />
 			<div className="board-meta small muted">
 				<span>
@@ -124,12 +122,12 @@ function CardView({ card, onOpen }: { card: BoardCard; onOpen: (card: BoardCard)
 }
 
 /** A card as one row of the list, under its column's name. */
-function CardRow({ card, onOpen }: { card: BoardCard; onOpen: (card: BoardCard) => void }) {
+function CardRow({ card, to }: { card: BoardCard; to: Open }) {
 	return (
 		<li className="board-row">
 			<span className="mono small muted">{cardName(card)}</span>
 			<span className="board-row-main">
-				<CardTitle card={card} onOpen={onOpen} />
+				<CardTitle card={card} to={to} />
 				<CardTags card={card} />
 			</span>
 			<span className="small muted">{waitsOn(card)}</span>
@@ -224,14 +222,13 @@ function StudioCardView({ card }: { card: StudioCard }) {
 }
 
 /** The project's work, by who acts next: GitHub's pull requests and issues, and the studio's own. */
-export function Board(props: { projectId: string }) {
+export function Board(props: { projectId: string; card?: string }) {
 	const [data, setData] = useState<BoardData | null>(null);
 	const [studio, setStudio] = useState<StudioCard[]>([]);
 	const [error, setError] = useState<{ message: string; connect?: boolean } | null>(null);
 	const [role, setRole] = useState<keyof typeof ROLES>("all");
 	const [loading, setLoading] = useState(false);
 	const [view, setView] = useState<View>(keptView);
-	const [open, setOpen] = useState<BoardCard | null>(null);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -261,6 +258,23 @@ export function Board(props: { projectId: string }) {
 		const t = setInterval(read, 3000);
 		return () => clearInterval(t);
 	}, [props.projectId, running]);
+
+	const to: Open = (card) => href.boardCard(props.projectId, card);
+	if (props.card && (data || error)) {
+		const open = data?.cards.find((c) => `${c.kind}-${c.number}` === props.card);
+		const back = href.board(props.projectId);
+		return open ? (
+			<CardDetails
+				card={open}
+				status={COLUMNS.find((c) => c.id === open.column)?.title ?? ""}
+				back={back}
+			/>
+		) : (
+			<p className="board-note muted small">
+				This card is no longer on the board. <a href={back}>Back to the Work board</a>
+			</p>
+		);
+	}
 
 	const shown = COLUMNS.filter((c) => ROLES[role].includes(c.id));
 	const columns = shown.map((col) => ({
@@ -345,7 +359,7 @@ export function Board(props: { projectId: string }) {
 									<StudioCardView key={c.key} card={c} />
 								))}
 								{cards.map((c) => (
-									<CardView key={`${c.kind}-${c.number}`} card={c} onOpen={setOpen} />
+									<CardView key={`${c.kind}-${c.number}`} card={c} to={to} />
 								))}
 								{cards.length + own.length === 0 && (
 									<li className="board-empty muted small">{col.empty}</li>
@@ -369,7 +383,7 @@ export function Board(props: { projectId: string }) {
 									<StudioRow key={c.key} card={c} />
 								))}
 								{cards.map((c) => (
-									<CardRow key={`${c.kind}-${c.number}`} card={c} onOpen={setOpen} />
+									<CardRow key={`${c.kind}-${c.number}`} card={c} to={to} />
 								))}
 								{cards.length + own.length === 0 && (
 									<li className="board-row board-row-empty muted small">{col.empty}</li>
@@ -378,13 +392,6 @@ export function Board(props: { projectId: string }) {
 						</section>
 					))}
 				</div>
-			)}
-			{open && (
-				<CardDetails
-					card={open}
-					status={COLUMNS.find((c) => c.id === open.column)?.title ?? ""}
-					onClose={() => setOpen(null)}
-				/>
 			)}
 		</section>
 	);

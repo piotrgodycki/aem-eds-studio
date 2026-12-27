@@ -1232,15 +1232,6 @@ label.btn {
 	justify-content: space-between;
 }
 /* The title opens the card's details. On a tile its click area is the whole card (STUDIO-493). */
-.board-open {
-	font: inherit;
-	color: inherit;
-	background: none;
-	border: 0;
-	padding: 0;
-	text-align: left;
-	cursor: pointer;
-}
 .board-card {
 	position: relative;
 }
@@ -1299,9 +1290,7 @@ label.btn {
 .board-shot img {
 	display: block;
 	width: 100%;
-	height: 120px;
-	object-fit: cover;
-	object-position: top;
+	height: auto;
 }
 /* The board as a list: a row per card under its column's name (STUDIO-493). */
 .board-list {
@@ -1350,38 +1339,67 @@ label.btn {
 .board-row-empty {
 	display: block;
 }
-/* A card's details: what GitHub says about it, read in the studio. */
+/* A card's details on the whole screen: the description, and beside it where the card stands. */
 .board-details {
-	width: min(680px, 100%);
-	max-height: min(86vh, 900px);
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
-.board-details h2 {
-	padding-right: 64px;
+.board-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	align-self: flex-start;
+	color: var(--muted);
+}
+.board-back:hover {
+	color: var(--paper);
+}
+.board-details header {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.board-details h3 {
+	margin: 0;
+	font-size: 22px;
 	overflow-wrap: anywhere;
+}
+.board-details-cols {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	align-items: start;
+	gap: 16px;
+}
+.board-details aside {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
 .board-facts {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 10px 28px;
+	flex-direction: column;
+	gap: 12px;
 	margin: 0;
 }
 .board-facts dd {
 	margin: 0;
 }
 .board-body {
-	align-self: stretch;
-	min-height: 0;
-	overflow-y: auto;
-	border-top: 1px solid var(--line);
-	padding-top: 14px;
 	overflow-wrap: anywhere;
 }
 .board-details-foot {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 8px;
 }
+.board-details-foot .btn {
+	justify-content: center;
+}
 @media (max-width: 760px) {
+	.board-details-cols {
+		grid-template-columns: minmax(0, 1fr);
+	}
 	.board-row {
 		grid-template-columns: minmax(0, 1fr) 12px;
 		gap: 4px 10px;
