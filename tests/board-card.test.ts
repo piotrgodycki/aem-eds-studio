@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { BoardCard } from "../src/web/api.js";
 import { cardText, waitsOn } from "../src/web/boardCard.js";
 import { attachCard, attachmentsKey } from "../src/web/chatAttachments.js";
 
@@ -21,7 +22,7 @@ describe("waitsOn", () => {
 });
 
 describe("cardText", () => {
-	const card = {
+	const card: BoardCard = {
 		kind: "issue",
 		number: 61,
 		title: "Newsletter form",
@@ -32,10 +33,12 @@ describe("cardText", () => {
 		labels: [],
 		updatedAt: "2026-01-01T00:00:00Z",
 		body: "A form in the footer.",
-	} as const;
+		manual: false,
+		time: { estimate: null, suggested: null, entries: [] },
+	};
 
 	it("says what the card is, where it lives and where it stands, then the description", () => {
-		expect(cardText({ ...card, labels: [], next: ["tomek"] }, "To do")).toBe(
+		expect(cardText(card, "To do")).toBe(
 			[
 				"Issue #61: Newsletter form",
 				"https://github.com/acme/site/issues/61",
@@ -45,11 +48,18 @@ describe("cardText", () => {
 			].join("\n"),
 		);
 	});
-	it("ends after the facts when nothing was written", () => {
-		const text = cardText(
-			{ ...card, labels: [], next: [], kind: "pr", column: "qa", body: "" },
-			"QA",
+	it("adds the time once the card has an estimate or time logged", () => {
+		const time = {
+			estimate: 480,
+			suggested: null,
+			entries: [{ by: "ola", at: "2026-01-02T00:00:00Z", minutes: 330, note: "" }],
+		};
+		expect(cardText({ ...card, time }, "To do").split("\n")[2]).toBe(
+			"Status: To do · Author: ola · Assigned to tomek · Time: 5h 30m / 8h",
 		);
+	});
+	it("ends after the facts when nothing was written", () => {
+		const text = cardText({ ...card, next: [], kind: "pr", column: "qa", body: "" }, "QA");
 		expect(text.split("\n")).toEqual([
 			"PR #61: Newsletter form",
 			"https://github.com/acme/site/issues/61",

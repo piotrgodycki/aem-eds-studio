@@ -1,5 +1,13 @@
 import { repoQuery } from "./github.js";
 import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
+import {
+	accuracy,
+	type Finished,
+	logged,
+	statusFrom,
+	type TicketTime,
+	timeFrom,
+} from "./ticket-time.js";
 
 /**
  * The work board: the project's GitHub issues and pull requests sorted by who
@@ -32,11 +40,17 @@ interface Card {
 	closes?: number[];
 	/** The description as written on GitHub, for the card's details. */
 	body: string;
+	/** The column was set by hand (a status label), not sorted by the board. */
+	manual: boolean;
+	/** The estimate and the time logged, from the studio's comment. */
+	time: TicketTime;
 }
 
 export interface Board {
 	repo: string;
 	cards: Card[];
+	/** How the estimates of finished cards held, once some have both an estimate and time. */
+	accuracy: { ratio: number; count: number } | null;
 	fetchedAt: string;
 }
 
@@ -53,10 +67,10 @@ const QUERY = `query($owner: String!, $name: String!) {
       nodes { ...pr mergedAt }
     }
     issues(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title body url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } }
+      nodes { number title body url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } comments(last: 30) { nodes { body } } }
     }
     closed: issues(first: 30, states: [CLOSED], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title body url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } }
+      nodes { number title body url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } comments(last: 30) { nodes { body } } }
     }
   }
 }
@@ -65,6 +79,7 @@ fragment pr on PullRequest {
   labels(first: 10) { nodes { name color } }
   assignees(first: 5) { nodes { login } }
   closingIssuesReferences(first: 5) { nodes { number } }
+  comments(last: 30) { nodes { body } }
 }`;
 
 interface Nodes<T> {
@@ -86,6 +101,7 @@ interface RawPr {
 	number: number;
 	title: string;
 	body?: string;
+	comments?: Nodes<{ body: string }>;
 	url: string;
 	updatedAt: string;
 	author: { login: string } | null;
@@ -105,6 +121,7 @@ interface RawIssue {
 	number: number;
 	title: string;
 	body?: string;
+	comments?: Nodes<{ body: string }>;
 	url: string;
 	updatedAt: string;
 	closedAt?: string;
@@ -201,6 +218,22 @@ export function publishRequest(title: string, labels: Array<{ name: string }>): 
 		: undefined;
 }
 
+/** The finished cards that had both an estimate and time logged, newest first as the cards are. */
+export function finished(cards: Card[]): Finished[] {
+	return cards.flatMap((c) =>
+		c.column === "done" && c.time.estimate && logged(c.time)
+			? [
+					{
+						title: c.title,
+						labels: c.labels.map((l) => l.name),
+						estimate: c.time.estimate,
+						logged: logged(c.time),
+					},
+				]
+			: [],
+	);
+}
+
 /** Sort the repository's work into the board's columns. */
 export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board {
 	const cards: Card[] = [];
@@ -217,7 +250,9 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 		const ci = ciState(pr.commits.nodes[0]?.commit.statusCheckRollup?.state);
 		const canGoOut =
 			qaPassed && pr.baseRefName === defaultBranch && waitsFor(pr, ci, qaPassed) === null;
-		const column: Column = pr.isDraft ? "progress" : canGoOut ? "release" : forQa ? "qa" : "review";
+		const sorted: Column = pr.isDraft ? "progress" : canGoOut ? "release" : forQa ? "qa" : "review";
+		const byHand = statusFrom(labels);
+		const column = byHand ?? sorted;
 		const reviewers = pr.reviewRequests.nodes
 			.map((r) => r.requestedReviewer?.login ?? r.requestedReviewer?.name)
 			.filter((x): x is string => !!x);
@@ -239,6 +274,8 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			screenshot: firstImage(pr.body),
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 			body: cardBody(pr.body),
+			manual: byHand !== null,
+			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
 
@@ -257,23 +294,28 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			updatedAt: pr.mergedAt ?? pr.updatedAt,
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 			body: cardBody(pr.body),
+			manual: false,
+			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
 
 	for (const is of raw.issues.nodes) {
 		if (linked.has(is.number)) continue; // shown through its PR
 		const toPublish = publishRequest(is.title, is.labels.nodes) !== undefined;
+		const byHand = statusFrom(is.labels.nodes);
 		cards.push({
 			kind: "issue",
 			number: is.number,
 			title: is.title,
 			url: is.url,
-			column: toPublish ? "release" : "prepared",
+			column: byHand ?? (toPublish ? "release" : "prepared"),
 			author: is.author?.login ?? "ghost",
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
 			body: cardBody(is.body),
+			manual: byHand !== null,
+			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}
 
@@ -290,11 +332,13 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			labels: is.labels.nodes,
 			updatedAt: is.closedAt ?? is.updatedAt,
 			body: cardBody(is.body),
+			manual: false,
+			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}
 
 	cards.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-	return { repo, cards, fetchedAt: now.toISOString() };
+	return { repo, cards, accuracy: accuracy(finished(cards)), fetchedAt: now.toISOString() };
 }
 
 export async function fetchBoard(repo: string): Promise<Board> {

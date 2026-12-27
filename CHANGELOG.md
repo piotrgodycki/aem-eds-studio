@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Status on a card of the Work board: pick a column to move the card by hand. It is kept as a `status: …` label on GitHub and wins over the board's own sorting until Back to automatic. Done closes an issue (STUDIO-501)
+- Estimate and Log time on a card. Type an estimate, or Suggest asks the agent, which reads the card and the code and answers with a range and why. Log time takes hours with a note. Both live in one comment the studio keeps on the issue or pull request, so the team sees them on GitHub. Tiles and rows show the time against the estimate (STUDIO-501)
+- Estimates learn from the project: finished cards with their estimate and real time go to the agent's next suggestion, and a card says how past estimates held (STUDIO-501)
 - A card opened from the Work board goes to the chat: Ask in chat starts a new chat with the issue or pull request attached. Copy link copies its GitHub address, and Copy as text the title, the link, the status and the description (STUDIO-493)
 - A click on a card of the Work board opens it on the whole screen, at its own address: the description, and beside it the status, who it waits for, the checks, QA's screenshot, Open on GitHub and Preview. The card itself no longer links out or shows the screenshot (STUDIO-493)
 - Board and List on the Work board: tiles in columns, or one row per card under each column's name. The choice is kept on the device (STUDIO-493)
