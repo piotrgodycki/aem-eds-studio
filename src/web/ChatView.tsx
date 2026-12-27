@@ -419,7 +419,7 @@ function sentIcon(title: string): Parameters<typeof Icon>[0]["name"] {
 		["Code ", "code"],
 		["Image ", "paperclip"],
 		["File ", "paperclip"],
-		["Draft ", "desktop"],
+		["Draft ", "draft"],
 		["Block ", "design"],
 		["Issue ", "github"],
 		["Agent work", "agent"],
@@ -432,7 +432,7 @@ const ATTACHMENT_ICONS: Record<Attachment["kind"], Parameters<typeof Icon>[0]["n
 	issue: "github",
 	thread: "chat",
 	quote: "quote",
-	draft: "desktop",
+	draft: "draft",
 	block: "design",
 	job: "agent",
 };

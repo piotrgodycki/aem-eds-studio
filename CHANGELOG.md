@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - Analytics and setup is two screens in the Site group. Analytics has the tags, what every page sends and the events blocks push, in three groups with a line on each, under a strip with the GTM container and the counts. Setup has how the site is built, one fact a row with what it is and a link to where it lives: the editor, Blocks, `styles.css`. It also says how many blocks have no preview and counts the Universal Editor filters. Fonts are listed by name, with the fallback faces counted. Custom events is now Events in code. Old links to the screen open Analytics (STUDIO-495)
+- Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 
