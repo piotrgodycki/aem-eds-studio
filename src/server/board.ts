@@ -145,7 +145,14 @@ const BODY_LIMIT = 6000;
  * (templates leave them), and cut where a long one would weigh the board down.
  */
 export function cardBody(body: string | undefined): string {
-	const text = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
+	let text = body ?? "";
+	// Taking one comment out can join the halves of another, so go on until none is left.
+	for (let before = ""; before !== text; ) {
+		before = text;
+		// A comment nobody closed hides the rest, as on GitHub.
+		text = text.replace(/<!--[\s\S]*?(-->|$)/g, "");
+	}
+	text = text.trim();
 	return text.length > BODY_LIMIT ? `${text.slice(0, BODY_LIMIT).trimEnd()}…` : text;
 }
 

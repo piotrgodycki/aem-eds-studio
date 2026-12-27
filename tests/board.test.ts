@@ -159,6 +159,10 @@ describe("a card's description", () => {
 	it("drops the comments GitHub hides", () => {
 		expect(cardBody("<!-- a template's hint -->\n## What\n\nA form.")).toBe("## What\n\nA form.");
 	});
+	it("leaves no comment behind, nested or never closed", () => {
+		expect(cardBody("A <!<!-- x -->-- y --> form.")).toBe("A  form.");
+		expect(cardBody("Shown. <!-- hidden to the end")).toBe("Shown.");
+	});
 	it("is empty when nothing was written", () => {
 		expect(cardBody(undefined)).toBe("");
 		expect(cardBody("  \n")).toBe("");
