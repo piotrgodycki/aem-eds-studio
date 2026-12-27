@@ -5814,9 +5814,12 @@ a.perf-fn:hover .perf-fn-name {
 	display: flex;
 	margin-left: auto;
 }
-/* A block can have many variants: the choice wraps instead of widening the page. */
-.block-bar .seg {
-	flex-wrap: wrap;
+.block-bar select {
+	width: auto;
+	max-width: 100%;
+	height: 34px;
+	padding-block: 0;
+	font-size: 13px;
 }
 .block-bar .device-switch {
 	margin-left: auto;
