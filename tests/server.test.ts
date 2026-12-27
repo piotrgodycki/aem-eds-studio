@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.160" },
+			eds: { ok: true, version: "0.4.161" },
 			github: { connected: false },
 		});
 	});
@@ -426,6 +426,24 @@ describe("studio API", () => {
 			"--draft",
 		]);
 		expect((await req("POST", `/api/projects/${id}/blocks/hero/track`, {})).status).toBe(400);
+	});
+
+	it("starts a page from a template, and says when the address is taken", async () => {
+		const page = `/api/projects/${id}/templates/campaign/page`;
+		const made = await req("POST", page, { path: "/summer", title: "--Summer" });
+		expect(made.json).toMatchObject({
+			path: "/summer",
+			editor: "https://da.live/edit#/acme/site/summer",
+		});
+		const [call] = await edsCalls();
+		expect(call.slice(2, 4)).toEqual(["template", "page"]);
+		expect(call[4]).toMatch(/templates[\\/]campaign\.json$/);
+		expect(call.slice(5, 7)).toEqual(["--path=/summer", "--title=--Summer"]);
+
+		const taken = await req("POST", page, { path: "/taken", title: "Taken" });
+		expect(taken.status).toBe(500);
+		expect(taken.json.error).toContain("already");
+		expect((await req("POST", page, { path: "/a/", title: "x" })).status).toBe(400);
 	});
 
 	it("changes a page in three steps: the agent's change, then DA, then live", async () => {

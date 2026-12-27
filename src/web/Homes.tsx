@@ -9,12 +9,15 @@ import {
 	type Project,
 	type ProjectMetrics,
 	type RumResult,
+	type SharedTemplate,
 } from "./api.js";
+import { useContent } from "./ContentLink.js";
 import { DraftState } from "./DraftState.js";
 import { draftLine } from "./drafts.js";
 import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
 import { NewIssue } from "./NewIssue.js";
+import { NewPageDialog } from "./NewPage.js";
 import { PageCheck } from "./PageMeta.js";
 import { DevOpsHome } from "./Releases.js";
 import { href } from "./router.js";
@@ -345,7 +348,53 @@ function QaHome(props: { project: Project; drafts: Draft[] | null }) {
 	);
 }
 
-/** The Content author's screen: the blocks with what to type in each, pages to fix, what's coming. */
+/** The templates to start a page from. Not shown without any, or when the pages are in AEM, where it doesn't work yet. */
+function StartPage({ project }: { project: Project }) {
+	const [list, setList] = useState<SharedTemplate[]>([]);
+	const [picked, setPicked] = useState<SharedTemplate | null>(null);
+	const [visit] = useState(() => Date.now());
+	// One picture at a time, as in the Templates list: a new one takes a few seconds and a browser.
+	const [settled, setSettled] = useState(0);
+	const content = useContent(project);
+	useEffect(() => {
+		api.templates(project.id).then(
+			(all) => setList(all.filter((t) => t.sections.some((s) => s.blocks.length))),
+			// A paired device can't read them: the rest of Home stays as it is.
+			() => {},
+		);
+	}, [project.id]);
+	if (!list.length || !content || (content.link?.source ?? content.detected) === "ue") return null;
+	return (
+		<>
+			<span className="label">Start a page</span>
+			<div className="start-page">
+				{list.map((t, i) => (
+					<button key={t.name} type="button" onClick={() => setPicked(t)}>
+						<span className="start-page-picture">
+							{i <= settled && (
+								<img
+									src={api.templatePicture(project.id, t.name, visit)}
+									alt=""
+									onLoad={() => setSettled((n) => Math.max(n, i + 1))}
+									onError={() => setSettled((n) => Math.max(n, i + 1))}
+								/>
+							)}
+						</span>
+						<strong>{t.title}</strong>
+						<span className="muted small">
+							{t.sections.flatMap((s) => s.blocks.map((b) => b.name)).join(" · ")}
+						</span>
+					</button>
+				))}
+			</div>
+			{picked && (
+				<NewPageDialog project={project} template={picked} onClose={() => setPicked(null)} />
+			)}
+		</>
+	);
+}
+
+/** The Content author's screen: templates to start a page from, the blocks with what to type in each, pages to fix, what's coming. */
 function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 	const { project } = props;
 	const [inv, setInv] = useState<Inventory | null>(null);
@@ -375,6 +424,7 @@ function AuthorHome(props: { project: Project; drafts: Draft[] | null }) {
 	};
 	return (
 		<>
+			<StartPage project={project} />
 			<span className="label">The site's blocks</span>
 			<section className="home-box" data-tour="home-blocks">
 				{!inv && !error && <p className="muted small">Reading the project…</p>}
