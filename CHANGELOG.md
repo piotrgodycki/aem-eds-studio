@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 
 ### Fixed
+- A yes in words, sent while a new chat's first answer is still being written, starts the change it accepts. It was marked as accepted and nothing ran (STUDIO-489)
 - The attach button in New issue and the text next to Copy the report line up (STUDIO-487)
 - The right-click menu in the editor on the Code screen has a background again, in the studio's colors, so its items no longer lie over the code (STUDIO-477)
 

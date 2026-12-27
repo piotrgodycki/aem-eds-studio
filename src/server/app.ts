@@ -790,8 +790,7 @@ export function createApp(opts: {
 			model: v.model(b.model),
 			role: v.workRole(b.role),
 			// A yes in words to a change starts it here; a new block's form opens in the page.
-			runAccepted: async (a) =>
-				b.thread === undefined ? undefined : runAction(p, v.id(b.thread), a),
+			runAccepted: (a, threadId) => runAction(p, threadId, a),
 		});
 		return c.json(sent, 202);
 	});

@@ -228,7 +228,7 @@ export interface SendOptions {
 	role?: WorkRole;
 }
 
-type Runner = (action: ChatAction) => Promise<string | undefined>;
+type Runner = (action: ChatAction, threadId: string) => Promise<string | undefined>;
 
 /** The first words of the first message, as the thread's title. */
 function titleOf(text: string): string {
@@ -542,7 +542,10 @@ async function startTurn(
 		// A yes in words runs exactly the proposal that waited for it, never a new one.
 		const confirmed =
 			answer?.accepts && turn.pending
-				? { action: turn.pending, jobId: await runAccepted?.(turn.pending).catch(() => undefined) }
+				? {
+						action: turn.pending,
+						jobId: await runAccepted?.(turn.pending, threadId).catch(() => undefined),
+					}
 				: undefined;
 		const error = done.events
 			.filter((e) => e.type === "log" && (e as { level?: string }).level === "error")

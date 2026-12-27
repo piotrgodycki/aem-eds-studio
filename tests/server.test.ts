@@ -268,12 +268,17 @@ describe("studio API", () => {
 		const second = await waitForJob(String(b.json.id));
 		expect(first.number).toBeGreaterThan(0);
 		expect(second.number).toBe((first.number ?? 0) + 1);
-		await new Promise((r) => setTimeout(r, 50)); // the history is written after the end event
-		const kept = JSON.parse(
-			await readFile(path.join(process.env.AEM_EDS_STUDIO_HOME ?? "", "jobs.json"), "utf-8"),
-		) as { next: number; jobs: Array<{ id: string; kind: string; number?: number }> };
+		const history = path.join(process.env.AEM_EDS_STUDIO_HOME ?? "", "jobs.json");
+		// The history is written after the end event.
+		const kept = await vi.waitFor(async () => {
+			const saved = JSON.parse(await readFile(history, "utf-8")) as {
+				next: number;
+				jobs: Array<{ id: string; kind: string; number?: number }>;
+			};
+			expect(saved.jobs.map((j) => j.id)).toEqual(expect.arrayContaining([first.id, second.id]));
+			return saved;
+		});
 		expect(kept.next).toBe((second.number ?? 0) + 1);
-		expect(kept.jobs.map((j) => j.id)).toEqual(expect.arrayContaining([first.id, second.id]));
 		expect(kept.jobs.every((j) => j.number && j.kind !== "list")).toBe(true);
 	});
 
@@ -1036,6 +1041,18 @@ describe("studio API", () => {
 			"Bigger headline",
 		]);
 		expect(yes.status).toBe(202);
+	});
+
+	it("chats: a yes sent while a new thread's first answer is written runs the change too", async () => {
+		process.env.FAKE_EDS_ASK_DELAY = "300";
+		const text = "Please change the hero";
+		const first = await req("POST", `/api/projects/${id}/chats`, { text });
+		const thread = (first.json.thread as { id: string }).id;
+		await req("POST", `/api/projects/${id}/chats`, { thread, text: "tak" });
+		const answer = (await settled(id, thread)).messages.at(-1);
+		delete process.env.FAKE_EDS_ASK_DELAY;
+		expect(answer?.confirmed?.jobId).toEqual(expect.any(String));
+		await waitForJob(String(answer?.confirmed?.jobId));
 	});
 
 	it("chats: the check runs a proposal once, and the answer remembers it", async () => {
