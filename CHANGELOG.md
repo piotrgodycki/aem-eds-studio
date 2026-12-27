@@ -25,6 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. The new DevOps filter shows To release and Done (STUDIO-480)
 
 ### Changed
+- Each of the recent chats in the side menu has the chat icon, orange on the open one (STUDIO-503)
 - Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)
 - The Work board only shows the work: Publish on a publish request and Open Releases are gone from it. Pages and pull requests go live from Releases (STUDIO-493)
 - Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
