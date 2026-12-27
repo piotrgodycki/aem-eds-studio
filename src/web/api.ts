@@ -64,6 +64,14 @@ export interface Commit {
 }
 
 /** One message in a project's chat (src/server/chat.ts). */
+/** Lines selected on the Code screen, as the editor holds them. */
+export interface CodeQuote {
+	path: string;
+	start: number;
+	end: number;
+	text: string;
+}
+
 export interface ChatMessage {
 	role: "user" | "agent";
 	text: string;
@@ -1010,6 +1018,7 @@ export const api = {
 			text: string;
 			pulls?: number[];
 			quotes?: Array<{ thread: string; text: string }>;
+			code?: CodeQuote[];
 			threads?: string[];
 			drafts?: string[];
 			blocks?: string[];
