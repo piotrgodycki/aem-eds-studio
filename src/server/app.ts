@@ -22,15 +22,18 @@ import {
 } from "./chat.js";
 import {
 	changeStaged,
+	codeBranches,
 	codeSources,
 	codeState,
 	commitCode,
 	commitRequest,
 	FileChanged,
+	fetchCode,
 	makeFolder,
 	moveCode,
 	pushCode,
 	readCode,
+	switchBranch,
 	writeCode,
 } from "./code.js";
 import { contentInfo, contentLink } from "./content-link.js";
@@ -72,6 +75,7 @@ import {
 	getJob,
 	type Job,
 	listJobs,
+	projectBusy,
 	startJob,
 	stopJob,
 	waitForEvent,
@@ -990,6 +994,28 @@ export function createApp(opts: {
 	app.post("/api/projects/:id/code/changes", async (c) => {
 		await changeStaged((await project(c.req.param("id"))).path, await body(c));
 		return c.json({ ok: true });
+	});
+	app.get("/api/projects/:id/code/branches", async (c) =>
+		c.json(await codeBranches((await project(c.req.param("id"))).path)),
+	);
+	app.post("/api/projects/:id/code/fetch", async (c) => {
+		await fetchCode((await project(c.req.param("id"))).path);
+		return c.json({ ok: true });
+	});
+	/** Switch to a branch, or with `create` start a new one. */
+	app.post("/api/projects/:id/code/branch", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const ticket = b.ticket ? v.ticketBranch(b.ticket, p.ticketKey) : undefined;
+		const branch = ticket ?? v.branch(b.branch);
+		const busy = projectBusy(p.id);
+		if (busy) return c.json({ error: `Wait with the branch: ${busy}.` }, 409);
+		await switchBranch(p.path, {
+			branch,
+			create: !!b.create,
+			...(b.from ? { from: v.branch(b.from) } : {}),
+		});
+		return c.json({ branch });
 	});
 	/** Commit what is staged, or all changes; with `pull`, push the branch and open its pull request too. */
 	app.post("/api/projects/:id/code/commit", async (c) => {
