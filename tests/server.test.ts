@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.155" },
+			eds: { ok: true, version: "0.4.161" },
 			github: { connected: false },
 		});
 	});
@@ -426,6 +426,24 @@ describe("studio API", () => {
 			"--draft",
 		]);
 		expect((await req("POST", `/api/projects/${id}/blocks/hero/track`, {})).status).toBe(400);
+	});
+
+	it("starts a page from a template, and says when the address is taken", async () => {
+		const page = `/api/projects/${id}/templates/campaign/page`;
+		const made = await req("POST", page, { path: "/summer", title: "--Summer" });
+		expect(made.json).toMatchObject({
+			path: "/summer",
+			editor: "https://da.live/edit#/acme/site/summer",
+		});
+		const [call] = await edsCalls();
+		expect(call.slice(2, 4)).toEqual(["template", "page"]);
+		expect(call[4]).toMatch(/templates[\\/]campaign\.json$/);
+		expect(call.slice(5, 7)).toEqual(["--path=/summer", "--title=--Summer"]);
+
+		const taken = await req("POST", page, { path: "/taken", title: "Taken" });
+		expect(taken.status).toBe(500);
+		expect(taken.json.error).toContain("already");
+		expect((await req("POST", page, { path: "/a/", title: "x" })).status).toBe(400);
 	});
 
 	it("changes a page in three steps: the agent's change, then DA, then live", async () => {
@@ -1193,6 +1211,44 @@ describe("studio API", () => {
 			const again = await req("POST", `/api/projects/${id}/drafts/hero/pull`, {});
 			expect(again.json.pull).toMatchObject({ number: 7 });
 			expect((await edsCalls()).map((c) => c.slice(2, 4))).toEqual([["draft", "list"]]);
+		} finally {
+			vi.unstubAllGlobals();
+			process.env.GITHUB_TOKEN = "";
+			delete process.env.FAKE_EDS_BRANCH;
+			await rm(path.join(site, ".git"), { recursive: true, force: true });
+		}
+	});
+
+	it("opens a pull request with the checks and the design next to the block", async () => {
+		const { execFileSync } = await import("node:child_process");
+		const git = (...args: string[]) => execFileSync("git", ["-C", site, ...args]);
+		git("init", "-q");
+		git("remote", "add", "origin", "https://github.com/acme/site.git");
+		process.env.FAKE_EDS_BRANCH = "feature/STUDIO-1";
+		process.env.GITHUB_TOKEN = "test";
+		let description = "";
+		const saved: string[] = [];
+		vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+			const at = String(url);
+			if (at.includes("/pulls?")) return Response.json([]);
+			if (init?.method === "PUT") saved.push(at.split("/contents/")[1]);
+			if (at.endsWith("/pulls")) {
+				description = JSON.parse(String(init?.body)).body;
+				return Response.json({ number: 8, html_url: "https://github.com/acme/site/pull/8" });
+			}
+			return Response.json({ login: "tom", default_branch: "main", object: { sha: "abc" } });
+		});
+		try {
+			const opened = await req("POST", `/api/projects/${id}/drafts/hero/pull`, {});
+			expect(opened.json.pull).toMatchObject({ number: 8 });
+			expect(description).toContain("- ✅ stylelint: no problems");
+			expect(description).toContain("Design: <https://example.com/>");
+			expect(saved).toEqual([
+				expect.stringMatching(/^pulls\/hero\/.*-design\.png$/),
+				expect.stringMatching(/^pulls\/hero\/.*-block\.png$/),
+			]);
+			for (const file of saved)
+				expect(description).toContain(`/blob/qa-screenshots/${file}?raw=true`);
 		} finally {
 			vi.unstubAllGlobals();
 			process.env.GITHUB_TOKEN = "";

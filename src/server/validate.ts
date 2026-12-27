@@ -524,6 +524,18 @@ export function pagePath(v: unknown): string {
 	return v;
 }
 
+/** A new page as `eds template page` takes it: its own address, never a folder, with a title. */
+export function newPage(b: Record<string, unknown>) {
+	const text = (v: unknown, limit: number) =>
+		typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, limit) : "";
+	const path = pagePath(b.path);
+	if (!/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/.test(path))
+		throw new InputError("A page's address is lower case letters, digits and dashes.");
+	const title = text(b.title, 200);
+	if (!title) throw new InputError("Give the page a title.");
+	return { path, title, description: text(b.description, 500) };
+}
+
 /** The change eds content propose kept (a DA document or AEM texts), in the project's tmp/eds-cli/content/. */
 export function contentFile(v: unknown): string {
 	if (

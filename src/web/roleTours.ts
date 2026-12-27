@@ -117,7 +117,7 @@ export const ROLE_TOURS: Record<WorkRole, TourStep[]> = {
 		{
 			target: "nav-templates",
 			title: "Whole pages",
-			body: "A template is a ready page layout made of the site's blocks.",
+			body: "A template is a ready page layout made of the site's blocks. New page starts a page from one.",
 		},
 	],
 };

@@ -36,7 +36,7 @@ import {
 	switchBranch,
 	writeCode,
 } from "./code.js";
-import { contentInfo, contentLink } from "./content-link.js";
+import { aemSite, contentInfo, contentLink, daSite } from "./content-link.js";
 import {
 	createPairCode,
 	DEVICE_COOKIE,
@@ -127,6 +127,7 @@ import {
 	updateProject,
 } from "./projects.js";
 import { PUBLISH_LABEL, publishBody, publishTitle } from "./publish-request.js";
+import { type Design, type DraftCheck, madeBy } from "./pull-evidence.js";
 import { pullBody, type Shot } from "./pull-text.js";
 import {
 	htmlBody,
@@ -144,6 +145,16 @@ import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
+import {
+	freshTeam,
+	revertTemplate,
+	shareOf,
+	sharePulls,
+	shareTemplate,
+	syncTeam,
+	templateQueue,
+	unshareTemplate,
+} from "./team-templates.js";
 import {
 	blockFields,
 	deleteTemplate,
@@ -307,7 +318,11 @@ async function listAgents(): Promise<AgentInfo[]> {
 }
 
 /** A draft as `eds draft list` reports it, as far as the server reads it. */
-type ListedDraft = DraftLike & { name: string; branch?: string };
+type ListedDraft = DraftLike & {
+	name: string;
+	branch?: string;
+	source?: { designRef?: string; agent?: string; model?: string };
+};
 
 /** The project's drafts (`eds draft list`); throws the job's error when it fails. */
 async function listDrafts(p: Project): Promise<ListedDraft[]> {
@@ -1671,17 +1686,74 @@ export function createApp(opts: {
 	// (eds template preview), which reloads by itself whenever the spec is saved.
 	app.get("/api/projects/:id/templates", async (c) => {
 		const p = await project(c.req.param("id"));
-		return c.json(await listTemplates(p.path));
+		await freshTeam(p.path);
+		const pulls = await sharePulls(await repoOf(p));
+		const specs = await templateQueue(p.path, async () => {
+			await syncTeam(p.path).catch((e: Error) =>
+				log.warn(`The team's templates can't be read: ${e.message}`),
+			);
+			return listTemplates(p.path);
+		});
+		return c.json(
+			await Promise.all(
+				specs.map(async (s) => ({ ...s, share: await shareOf(p.path, s.name, pulls) })),
+			),
+		);
 	});
 	app.put("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
-		await saveTemplate(p.path, spec);
-		return c.json(spec);
+		await templateQueue(p.path, () => saveTemplate(p.path, spec));
+		const pulls = await sharePulls(await repoOf(p));
+		return c.json({ ...spec, share: await shareOf(p.path, spec.name, pulls) });
 	});
 	app.delete("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
-		return c.json({ removed: await deleteTemplate(p.path, v.blockName(c.req.param("name"))) });
+		const name = v.blockName(c.req.param("name"));
+		return c.json({ removed: await templateQueue(p.path, () => deleteTemplate(p.path, name)) });
+	});
+	// The team's templates are in the repository (team-templates.ts): a pull request adds,
+	// changes or, with `remove`, removes one.
+	app.post("/api/projects/:id/templates/:name/share", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
+		const ask = (await body(c)).remove ? unshareTemplate : shareTemplate;
+		return c.json(await templateQueue(p.path, () => ask(p.path, repo, name)));
+	});
+	app.post("/api/projects/:id/templates/:name/revert", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const spec = await templateQueue(p.path, () => revertTemplate(p.path, name));
+		const pulls = await sharePulls(await repoOf(p));
+		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
+	});
+	/** A new page in DA that starts as the template (eds template page, kit 0.4.161+). */
+	app.post("/api/projects/:id/templates/:name/page", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const page = v.newPage(await body(c));
+		if (await aemSite(p.path, p.content))
+			throw new v.InputError(
+				"This site's pages are in AEM. Starting one from a template works with Document Authoring for now.",
+			);
+		const da = daSite((await contentInfo(p.path, p.content, await repoOf(p))).link);
+		// Values go with =, so a title that starts with -- is never read as a flag.
+		const { done, result } = await contentJob(
+			p,
+			[
+				"template",
+				"page",
+				specFile(p.path, name),
+				`--path=${page.path}`,
+				`--title=${page.title}`,
+				...(page.description ? [`--description=${page.description}`] : []),
+				...(da ? ["--org", da.org, "--site", da.site] : []),
+			],
+			"page-created",
+		);
+		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
 	});
 	app.get("/api/projects/:id/templates/:name/picture", async (c) => {
 		const p = await project(c.req.param("id"));
@@ -2089,6 +2161,71 @@ export function createApp(opts: {
 		};
 	};
 
+	/** `eds draft <verb>` on a version, with a preview port of its own. */
+	const inspectVersion = async (p: Project, verb: string, name: string, version: number) => {
+		const port = await freePort();
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			block: name,
+			args: ["draft", verb, name, String(version), "--port", String(port)],
+			locks: blockLock(p.id, name),
+		});
+		const done = await waitForJob(job.id);
+		releasePort(port);
+		return done;
+	};
+
+	/** What a developer would ask before merging (eds draft check, kit 0.4.160+). */
+	const checkVersion = async (p: Project, name: string, version: number) => {
+		const done = await inspectVersion(p, "check", name, version);
+		const check = done.events.find((e) => e.type === "draft-check");
+		if (!check) log.warn(`The checks of ${name} v${version} didn't run: ${jobError(done)}`);
+		return check as unknown as DraftCheck | undefined;
+	};
+
+	/**
+	 * The design, with its picture and the block's at the same width when eds has
+	 * one (eds draft fidelity). They go to the qa-screenshots branch, so the
+	 * design never lands in the block's folder.
+	 */
+	const designOf = async (
+		p: Project,
+		repo: string,
+		draft: ListedDraft,
+		version: number,
+	): Promise<Design | undefined> => {
+		const ref = draft.source?.designRef;
+		if (!ref) return undefined;
+		const done = await inspectVersion(p, "fidelity", draft.name, version);
+		const measured = done.events.find((e) => e.type === "fidelity") as
+			| { files: string[]; width: number }
+			| undefined;
+		if (!measured) return { ref };
+		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+		const save = async (file: string, what: string) =>
+			saveQaFile(
+				repo,
+				`pulls/${draft.name}/${stamp}-${what}.png`,
+				await readFile(path.join(p.path, file)),
+			);
+		try {
+			const [design, block] = measured.files;
+			return {
+				ref,
+				images: {
+					design: await save(design, "design"),
+					block: await save(block, "block"),
+					width: measured.width,
+				},
+			};
+		} catch (e) {
+			log.warn(`Couldn't keep the design's picture of ${draft.name}: ${(e as Error).message}`);
+			return { ref };
+		}
+	};
+
 	app.post("/api/projects/:id/drafts/:name/pull", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -2103,6 +2240,8 @@ export function createApp(opts: {
 		if (open) return c.json({ pull: open });
 		const version = draft.accepted.version;
 		const text = await describeDraft(p, name, version);
+		const check = await checkVersion(p, name, version);
+		const design = await designOf(p, repo, draft, version);
 		const shots = await screenshotsOnBranch(p, repo, name, version);
 		const pull = await openPullWithScope(
 			p,
@@ -2116,6 +2255,9 @@ export function createApp(opts: {
 				name,
 				version,
 				description: text?.body,
+				check,
+				design,
+				made: madeBy(draft, version, listJobs(p.id)),
 				shots: shots.list,
 			}),
 			reviewers,
