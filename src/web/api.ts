@@ -896,11 +896,21 @@ export const api = {
 		call<OpenedPull>("POST", `${p(id)}/page-meta/pull`, { branch }),
 	checkPageMeta: (id: string) => call<PageMetaCheck>("POST", `${p(id)}/page-meta/check`, {}),
 	elementShot,
-	/** The agent writes a Manager's issue from their notes (eds issue write); nothing is opened yet. */
+	/** Each kind's issue template, the project's own or the default. */
+	issueTemplates: (id: string) => call<IssueTemplates>("GET", `${p(id)}/issue-templates`),
+	/** Save a kind's template for the project, or go back to the default with `reset`. */
+	saveIssueTemplate: (
+		id: string,
+		kind: IssueKind,
+		b: { sections: string; rules: string } | { reset: true },
+	) => call<IssueTemplates>("PUT", `${p(id)}/issue-templates/${kind}`, b),
+	/** Where a new issue can go: GitHub, the tracker and Slack, with whether each is set up. */
+	issueTargets: (id: string) => call<IssueTarget[]>("GET", `${p(id)}/issue-targets`),
+	/** The agent improves a Manager's issue to its kind's template (eds issue write); nothing is opened yet. */
 	writeIssue: (
 		id: string,
 		b: {
-			kind: "feature" | "bug" | "task";
+			kind: IssueKind;
 			title: string;
 			details: string;
 			block?: string;
@@ -918,11 +928,24 @@ export const api = {
 			`${p(id)}/issues/write`,
 			b,
 		),
-	/** Open the issue the Manager accepted, with its files: in the project's tracker, else on GitHub. */
+	/** Open the issue the Manager accepted, with its files, in each place they ticked. */
 	newIssue: (
 		id: string,
-		b: { kind: "feature" | "bug" | "task"; title: string; body: string; filesId?: string },
-	) => call<{ label: string; url: string }>("POST", `${p(id)}/issues`, b),
+		b: {
+			kind: IssueKind;
+			title: string;
+			body: string;
+			to: IssueTarget["id"][];
+			/** The files the agent already read, else the files themselves. */
+			filesId?: string;
+			files?: Array<{ name: string; data: string }>;
+		},
+	) =>
+		call<{
+			created: Array<{ label: string; url: string }>;
+			slack: boolean;
+			failed: Array<{ to: IssueTarget["id"]; error: string }>;
+		}>("POST", `${p(id)}/issues`, b),
 	/** A QA report on a picked element: its screenshot and values as a GitHub issue or a tracker's Bug. */
 	report: (
 		id: string,
@@ -1166,7 +1189,26 @@ export function useRole(projectId: string): Role | null {
 	return role;
 }
 
-export type ProjectTokenKind = "da" | "aem";
+export type ProjectTokenKind = "da" | "aem" | "slack";
+
+export type IssueKind = "epic" | "feature" | "bug" | "task";
+
+/** A kind's template: Markdown headings with a hint under each, and rules for the agent. */
+export interface IssueTemplate {
+	sections: string;
+	rules: string;
+	/** The project changed it from the default. */
+	edited: boolean;
+}
+export type IssueTemplates = Record<IssueKind, IssueTemplate>;
+
+/** A place a new issue can go. `where` is the repository, project key or channel when known. */
+export interface IssueTarget {
+	id: "github" | "tracker" | "slack";
+	name: string;
+	where: string;
+	ready: boolean;
+}
 
 /** One rule of the default branch, as eds repo check reports it. */
 /** An open pull request, as a release sees it (releases.ts on the server). */

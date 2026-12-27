@@ -90,7 +90,7 @@ export interface TicketFile {
 }
 
 interface Ticket {
-	type: "Feature" | "Bug" | "Task";
+	type: "Epic" | "Feature" | "Bug" | "Task";
 	title: string;
 	/** Jira wiki markup for Jira, HTML for Azure DevOps. */
 	body: string;
@@ -105,8 +105,14 @@ interface Ticket {
  * DevOps, and a Task where nothing else exists.
  */
 const TYPE_NAMES: Record<"jira" | "ado", Record<Ticket["type"], string[]>> = {
-	jira: { Feature: ["Story", "Task"], Bug: ["Bug", "Task"], Task: ["Task"] },
+	jira: {
+		Epic: ["Epic", "Story", "Task"],
+		Feature: ["Story", "Task"],
+		Bug: ["Bug", "Task"],
+		Task: ["Task"],
+	},
 	ado: {
+		Epic: ["Epic", "Feature", "Issue", "Task"],
 		Feature: ["User Story", "Product Backlog Item", "Issue", "Task"],
 		Bug: ["Bug", "Issue", "Task"],
 		Task: ["Task"],

@@ -5,6 +5,7 @@ import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
 import { cloneRepo } from "./github.js";
 import type { LinkedRepo } from "./linked.js";
+import type { IssueTemplates } from "./new-issue.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { projectsFile, workspacesDir } from "./paths.js";
 import type { Tracker } from "./tracker.js";
@@ -34,6 +35,8 @@ export interface Project {
 	tracker?: Tracker;
 	/** Other repositories the project works with, for the chat's agent to read. */
 	linked?: LinkedRepo[];
+	/** The issue templates the Manager changed, so every issue of a kind reads the same. */
+	issueTemplates?: IssueTemplates;
 	addedAt: string;
 }
 
@@ -132,7 +135,10 @@ export async function addGithubProject(fullName: string): Promise<Project> {
 }
 
 type ProjectPatch = Partial<
-	Pick<Project, "model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked">
+	Pick<
+		Project,
+		"model" | "ticketKey" | "content" | "rumDomain" | "tracker" | "linked" | "issueTemplates"
+	>
 >;
 
 /** Changes a project; a patch that builds on what the project has is a function of it. */
@@ -164,6 +170,10 @@ function applyPatch(p: Project, patch: ProjectPatch): void {
 	if ("linked" in patch) {
 		if (patch.linked?.length) p.linked = patch.linked;
 		else delete p.linked;
+	}
+	if ("issueTemplates" in patch) {
+		if (Object.keys(patch.issueTemplates ?? {}).length) p.issueTemplates = patch.issueTemplates;
+		else delete p.issueTemplates;
 	}
 	if ("content" in patch) {
 		if (patch.content) p.content = patch.content;
