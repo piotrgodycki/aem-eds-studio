@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)
 - The Work board only shows the work: Publish on a publish request and Open Releases are gone from it. Pages and pull requests go live from Releases (STUDIO-493)
+- Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 

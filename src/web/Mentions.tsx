@@ -43,7 +43,7 @@ async function candidates(projectId: string): Promise<Item[]> {
 				mention: { kind: "draft", name: d.name },
 				label: d.name,
 				hint: `draft · ${changesLabel(d).toLowerCase()}`,
-				icon: "desktop",
+				icon: "draft",
 			});
 	if (blocks.status === "fulfilled")
 		for (const name of blocks.value)
