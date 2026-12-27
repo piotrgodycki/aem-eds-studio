@@ -10,7 +10,7 @@ import {
 	type Ticket,
 } from "./api.js";
 import { ContentChange } from "./ContentChange.js";
-import { attachmentsKey } from "./chatAttachments.js";
+import { attachmentsKey, forgetStartedMessage, startedMessage } from "./chatAttachments.js";
 import { ROLE_CHAT, type Starter } from "./chatRoles.js";
 import { FilesChangeCard } from "./FilesChange.js";
 import { markStep } from "./firstSteps.js";
@@ -496,7 +496,8 @@ function useQuote(thread: ChatThread | null, onQuote: (text: string) => void) {
 export function ChatView(props: { project: Project; threadId?: string }) {
 	const { project, threadId } = props;
 	const [thread, setThread] = useState<ChatThread | null>(null);
-	const [text, setText] = useState("");
+	const [text, setText] = useState(() => startedMessage(project.id));
+	useEffect(() => forgetStartedMessage(project.id), [project.id]);
 	const [attachments, setAttachments] = useAttachments(project.id);
 	// Pasted or dropped files stay in memory only: they can be large.
 	const [files, setFiles] = useState<File[]>([]);
