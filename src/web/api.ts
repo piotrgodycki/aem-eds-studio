@@ -302,12 +302,23 @@ export interface BoardCard {
 	preview?: string;
 	screenshot?: string | null;
 	closes?: number[];
-	/** An open publish request: the page a developer publishes from the board. */
-	publishPath?: string;
+	body: string;
+	/** The column was set by hand (a status label on GitHub). */
+	manual: boolean;
+	time: CardTime;
+}
+/** A card's estimate and logged time, in minutes, kept in the studio's comment on GitHub. */
+export interface CardTime {
+	estimate: number | null;
+	/** The range the agent suggested, and why. */
+	suggested: { low: number; high: number; why: string } | null;
+	entries: Array<{ by: string; at: string; minutes: number; note: string }>;
 }
 export interface BoardData {
 	repo: string;
 	cards: BoardCard[];
+	/** The real time over the estimated, across finished cards that have both. */
+	accuracy: { ratio: number; count: number } | null;
 	fetchedAt: string;
 }
 
@@ -950,7 +961,13 @@ export const api = {
 	report: (
 		id: string,
 		on: ElementOn,
-		b: PickedElement & { text: string; tests: TestCase[]; preview?: string },
+		b: PickedElement & {
+			text: string;
+			tests: TestCase[];
+			preview?: string;
+			/** The reporter's own screenshots and files, base64. */
+			files?: Array<{ name: string; data: string }>;
+		},
 	) =>
 		call<{ label: string; url: string }>("POST", `${elementUrl(id, on)}/report`, {
 			...b,
@@ -967,9 +984,9 @@ export const api = {
 		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
 	/** Whether a release is under way in any project. */
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
-	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
-	publishContent: (id: string, path: string, issue?: number) =>
-		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
+	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. */
+	publishContent: (id: string, path: string) =>
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path }),
 	/** Ask a developer to publish: a labelled GitHub issue. */
 	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {
@@ -1140,6 +1157,18 @@ export const api = {
 		b: { pulls: Array<{ number: number; sha: string }>; pages: number[]; notes: string },
 	) => call<Release>("POST", `${p(id)}/releases`, b),
 	board: (id: string) => call<BoardData>("GET", `${p(id)}/board`),
+	/** Put a card in a column by hand, or null to let the board sort it again. "done" closes an issue. */
+	setCardStatus: (id: string, card: BoardCard, status: BoardColumn | null) =>
+		call<{ ok: true }>("PUT", `${p(id)}/board/${card.number}/status`, { status, kind: card.kind }),
+	setCardEstimate: (id: string, number: number, minutes: number | null) =>
+		call<CardTime>("PUT", `${p(id)}/board/${number}/estimate`, { minutes }),
+	/** The agent reads the card and the code and answers with a range. Takes a minute or two. */
+	suggestCardEstimate: (id: string, number: number) =>
+		call<CardTime>("POST", `${p(id)}/board/${number}/estimate/suggest`),
+	logCardTime: (id: string, number: number, minutes: number, note: string) =>
+		call<CardTime>("POST", `${p(id)}/board/${number}/time`, { minutes, note }),
+	removeCardTime: (id: string, number: number, entry: number) =>
+		call<CardTime>("DELETE", `${p(id)}/board/${number}/time/${entry}`),
 	jobs: (id: string) => call<Job[]>("GET", `${p(id)}/jobs`),
 	/** The studio's own log, latest lines; `level` keeps that level and worse. */
 	logs: (level: "info" | "warn" | "error" = "info") =>

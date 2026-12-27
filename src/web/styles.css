@@ -1196,12 +1196,6 @@ label.btn {
 	letter-spacing: 0.06em;
 	white-space: nowrap;
 }
-.board-release {
-	width: 100%;
-	justify-content: center;
-	gap: 6px;
-	padding-inline: 4px;
-}
 .board-col .count {
 	font: 12px var(--mono);
 	color: var(--muted);
@@ -1237,7 +1231,30 @@ label.btn {
 	align-items: center;
 	justify-content: space-between;
 }
+/* The title opens the card's details. On a tile its click area is the whole card (STUDIO-493). */
+.board-card {
+	position: relative;
+}
+.board-card .board-open::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 10px;
+}
+.board-card:has(.board-open:hover),
+.board-row:has(.board-open:hover) {
+	border-color: var(--muted);
+}
+.board-open:focus-visible {
+	outline: none;
+}
+.board-card:has(.board-open:focus-visible),
+.board-row .board-open:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
 .board-title {
+	font-size: 14px;
 	font-weight: 500;
 	overflow-wrap: anywhere;
 	line-height: 1.35;
@@ -1263,12 +1280,6 @@ label.btn {
 	color: var(--text-2);
 	font-weight: 500;
 }
-.board-preview {
-	color: var(--accent);
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-}
 .board-shot {
 	display: block;
 	border-radius: 6px;
@@ -1279,9 +1290,221 @@ label.btn {
 .board-shot img {
 	display: block;
 	width: 100%;
-	height: 120px;
-	object-fit: cover;
-	object-position: top;
+	height: auto;
+}
+/* The board as a list: a row per card under its column's name (STUDIO-493). */
+.board-list {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+.board-list-head {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+.board-list ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+	overflow: hidden;
+}
+.board-row {
+	display: grid;
+	grid-template-columns: 86px minmax(0, 1fr) 190px 170px 12px;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 14px;
+	border: 0 solid var(--line);
+	border-top-width: 1px;
+}
+.board-row:first-child {
+	border-top-width: 0;
+}
+.board-row-main {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	min-width: 0;
+}
+.board-row-by b {
+	color: var(--text-2);
+	font-weight: 500;
+}
+.board-row-empty {
+	display: block;
+}
+/* A card's details on the whole screen: the description, and beside it where the card stands. */
+.board-details {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+.board-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	align-self: flex-start;
+	color: var(--muted);
+}
+.board-back:hover {
+	color: var(--paper);
+}
+.board-details header {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.board-details h3 {
+	margin: 0;
+	font-size: 22px;
+	overflow-wrap: anywhere;
+}
+.board-details-cols {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	align-items: start;
+	gap: 16px;
+}
+.board-details aside {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+/* What the team sets on a card: status, estimate and time (STUDIO-501). */
+.card-status {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.card-time {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding-block: 16px;
+	border-block: 1px solid var(--line);
+}
+.card-time-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+.card-time .usage-bar {
+	background: var(--ink);
+}
+.card-estimate,
+.card-suggested {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.card-estimate p {
+	margin: 0;
+}
+.card-suggested {
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--ink);
+}
+.card-suggested-use {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.card-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	gap: 6px;
+}
+.card-form input {
+	min-width: 0;
+}
+.card-log-form {
+	grid-template-columns: 84px minmax(0, 1fr);
+}
+.card-log-form .btn {
+	grid-column: 1 / -1;
+	justify-content: center;
+}
+.card-log {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.card-log li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 0 8px;
+}
+.card-log li .muted {
+	grid-column: 1;
+	grid-row: 2;
+	overflow-wrap: anywhere;
+}
+.card-log li .mono,
+.card-log li .btn {
+	grid-row: 1 / 3;
+}
+.card-log li .mono {
+	font-size: 13px;
+}
+.card-log li .btn {
+	padding: 4px;
+}
+.board-time {
+	color: var(--text-2);
+}
+.board-row-waits {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.board-facts {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+}
+.board-facts dd {
+	margin: 0;
+}
+.board-body {
+	overflow-wrap: anywhere;
+}
+.board-details-foot {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.board-details-foot .btn {
+	justify-content: center;
+}
+@media (max-width: 760px) {
+	.board-details-cols {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.board-row {
+		grid-template-columns: minmax(0, 1fr) 12px;
+		gap: 4px 10px;
+	}
+	.board-row > :not(.ci, .spinner) {
+		grid-column: 1;
+	}
+	.board-row > .ci,
+	.board-row > .spinner {
+		grid-column: 2;
+		grid-row: 1;
+	}
 }
 .board-empty {
 	padding: 10px;
@@ -4404,6 +4627,21 @@ ul.tour-list {
 	align-items: center;
 	gap: 8px;
 }
+.pick-files {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.pick-files .tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: 0;
+}
+.pick-attach {
+	cursor: pointer;
+}
 .pick-foot > .muted {
 	margin-right: auto;
 }
@@ -6610,20 +6848,6 @@ a.perf-fn:hover .perf-fn-name {
 }
 .diff-hunk {
 	color: var(--muted);
-}
-
-/* A publish request on the work board: a developer publishes the page from the card (STUDIO-365). */
-.board-publish {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	margin-top: 8px;
-}
-/* A long page path wraps in a narrow column instead of being cut. */
-.board-publish .btn {
-	white-space: normal;
-	overflow-wrap: anywhere;
-	height: auto;
 }
 
 /* A role's tour: a note beside the part of the screen it is about, and a ring around that part (STUDIO-383). */

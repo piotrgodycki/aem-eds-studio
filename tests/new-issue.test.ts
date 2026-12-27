@@ -20,6 +20,7 @@ import {
 	slackText,
 	templateFor,
 	templatesFor,
+	ticketFiles,
 } from "../src/server/new-issue.js";
 import { InputError, issueFiles, issueFilesId } from "../src/server/validate.js";
 import { hasOwnText, templateHints, templateSkeleton } from "../src/web/issueTemplate.js";
@@ -123,6 +124,22 @@ describe("a new issue's files", () => {
 		expect(md).toContain("![1-phone.png](https://x/1.png)");
 		expect(md).toContain("- [2-spec.pdf](https://x/2.pdf)");
 		expect(githubFiles([])).toBe("");
+	});
+});
+
+describe("a reporter's own files", () => {
+	it("are numbered and typed for the tracker", () => {
+		const data = Buffer.from("png").toString("base64");
+		expect(
+			ticketFiles([
+				{ name: "my shot.png", data },
+				{ name: "my shot.png", data },
+			]).map((f) => [f.name, f.type]),
+		).toEqual([
+			["1-my-shot.png", "image/png"],
+			["2-my-shot.png", "image/png"],
+		]);
+		expect(() => ticketFiles([{ name: "run.exe", data }])).toThrow(InputError);
 	});
 });
 

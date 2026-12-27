@@ -4,6 +4,14 @@ import { promisify } from "node:util";
 import { canSaveToken, canSignIn, installUrl, saveToken, storedToken } from "./github-auth.js";
 import { log } from "./log.js";
 import { isOn } from "./settings.js";
+import {
+	type ManualStatus,
+	NO_TIME,
+	readTime,
+	STATUS_LABELS,
+	type TicketTime,
+	timeComment,
+} from "./ticket-time.js";
 import { InputError } from "./validate.js";
 
 const run = promisify(execFile);
@@ -33,7 +41,7 @@ async function api<T>(
 	token: string,
 	url: string,
 	post?: unknown,
-	method?: "PUT" | "PATCH",
+	method?: "PUT" | "PATCH" | "DELETE",
 ): Promise<T> {
 	const verb = method ?? (post === undefined ? "GET" : "POST");
 	const res = await fetch(`https://api.github.com${url}`, {
@@ -343,6 +351,75 @@ export async function closeIssue(repo: string, number: number, comment: string):
 	if (!token) throw new Error("Connect GitHub first.");
 	await api(token, `/repos/${repo}/issues/${number}/comments`, { body: comment });
 	await api(token, `/repos/${repo}/issues/${number}`, { state: "closed" }, "PATCH");
+}
+
+/**
+ * Put a card in a column by hand: its status label, in place of any other. Null
+ * takes the label off, so the board sorts the card again. Works for pull requests
+ * too, which GitHub labels as issues.
+ */
+export async function setStatusLabel(
+	repo: string,
+	number: number,
+	status: ManualStatus | null,
+): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	const at = `/repos/${repo}/issues/${number}`;
+	const has = (await api<{ labels: Array<{ name: string }> }>(token, at)).labels.map((l) => l.name);
+	const all: string[] = Object.values(STATUS_LABELS);
+	const wanted = status ? STATUS_LABELS[status] : null;
+	for (const name of has.filter((l) => all.includes(l.toLowerCase()) && l !== wanted))
+		await api(token, `${at}/labels/${encodeURIComponent(name)}`, undefined, "DELETE");
+	// GitHub makes the label the first time it is used.
+	if (wanted && !has.includes(wanted)) await api(token, `${at}/labels`, { labels: [wanted] });
+}
+
+/** Done, set by hand on an issue: it is closed as completed. */
+export async function closeAsDone(repo: string, number: number): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	await api(
+		token,
+		`/repos/${repo}/issues/${number}`,
+		{ state: "closed", state_reason: "completed" },
+		"PATCH",
+	);
+}
+
+/** The studio looks this far back for its own comment on a card. */
+const COMMENT_PAGES = 3;
+
+/**
+ * Change a card's estimate or logged time: reads the studio's comment on the
+ * issue or pull request, applies the change and writes it back (or adds the
+ * comment the first time). `me` is who is signed in, for a new entry.
+ */
+export async function updateTime(
+	repo: string,
+	number: number,
+	change: (time: TicketTime, me: string) => TicketTime,
+): Promise<TicketTime> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	let mine: { id: number; time: TicketTime } | null = null;
+	for (let page = 1; page <= COMMENT_PAGES; page++) {
+		const comments = await api<Array<{ id: number; body: string }>>(
+			token,
+			`/repos/${repo}/issues/${number}/comments?per_page=100&page=${page}`,
+		);
+		for (const c of comments) {
+			const time = readTime(c.body);
+			if (time) mine = { id: c.id, time };
+		}
+		if (comments.length < 100) break;
+	}
+	const me = (await api<{ login: string }>(token, "/user")).login;
+	const next = change(mine?.time ?? NO_TIME, me);
+	const body = timeComment(next);
+	if (mine) await api(token, `/repos/${repo}/issues/comments/${mine.id}`, { body }, "PATCH");
+	else await api(token, `/repos/${repo}/issues/${number}/comments`, { body });
+	return next;
 }
 
 export interface Repo {

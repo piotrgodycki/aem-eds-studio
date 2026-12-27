@@ -1,7 +1,7 @@
 /**
  * Asking a developer to publish a page: where a site lets only developers put
  * pages live (AEM's publish role), a content author's accepted change waits as
- * a GitHub issue the work board can publish from.
+ * a GitHub issue the Releases screen can publish from.
  */
 
 /** The label the work board looks for. */
@@ -35,7 +35,7 @@ export function publishBody(r: {
 	if (r.by) lines.push(`**Asked by:** @${r.by}`);
 	lines.push(
 		"",
-		"Publish it from the studio's Work board, or with `eds publish` and the page's path.",
+		"Publish it from the studio's Releases screen, or with `eds publish` and the page's path.",
 	);
 	return lines.join("\n");
 }

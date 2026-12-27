@@ -35,6 +35,27 @@ describe("the Blocks screen's routes", () => {
 	});
 });
 
+describe("the Work board's routes", () => {
+	it("opens a card's details by its kind and number", () => {
+		expect(parseRoute(href.boardCard("site", { kind: "pr", number: 57 }))).toEqual({
+			page: "project",
+			id: "site",
+			tab: "board",
+			card: "pr-57",
+		});
+		expect(parseRoute(href.boardCard("site", { kind: "issue", number: 61 }))).toMatchObject({
+			card: "issue-61",
+		});
+	});
+	it("opens the board for anything else after it", () => {
+		expect(parseRoute("#/p/site/board/whatever")).toEqual({
+			page: "project",
+			id: "site",
+			tab: "board",
+		});
+	});
+});
+
 describe("Analytics and Setup", () => {
 	it("are two screens", () => {
 		expect(parseRoute(href.analytics("site"))).toMatchObject({ tab: "analytics" });

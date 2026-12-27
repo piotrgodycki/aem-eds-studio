@@ -133,6 +133,8 @@ export function ProjectView(props: {
 	tab: ProjectTab;
 	thread?: string;
 	job?: string;
+	/** The card open on the Work board. */
+	card?: string;
 	newBlock?: boolean;
 	/** The block shown on the Blocks screen. */
 	block?: string;
@@ -293,7 +295,7 @@ export function ProjectView(props: {
 			{tab === "analytics" && <Analytics project={project} />}
 			{tab === "setup" && <SiteSetup project={project} />}
 			{tab === "performance" && <Performance project={project} onSaved={setProject} />}
-			{tab === "board" && <Board projectId={project.id} />}
+			{tab === "board" && <Board projectId={project.id} card={props.card} />}
 			{tab === "releases" && <Releases project={project} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}
 

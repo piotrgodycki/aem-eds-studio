@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Status on a card of the Work board: pick a column to move the card by hand. It is kept as a `status: …` label on GitHub and wins over the board's own sorting until Back to automatic. Done closes an issue (STUDIO-501)
+- Estimate and Log time on a card. Type an estimate, or Suggest asks the agent, which reads the card and the code and answers with a range and why. Log time takes hours with a note. Both live in one comment the studio keeps on the issue or pull request, so the team sees them on GitHub. Tiles and rows show the time against the estimate (STUDIO-501)
+- Estimates learn from the project: finished cards with their estimate and real time go to the agent's next suggestion, and a card says how past estimates held (STUDIO-501)
+- A card opened from the Work board goes to the chat: Ask in chat starts a new chat with the issue or pull request attached. Copy link copies its GitHub address, and Copy as text the title, the link, the status and the description (STUDIO-493)
+- A click on a card of the Work board opens it on the whole screen, at its own address: the description, and beside it the status, who it waits for, the checks, QA's screenshot, Open on GitHub and Preview. The card itself no longer links out or shows the screenshot (STUDIO-493)
+- Board and List on the Work board: tiles in columns, or one row per card under each column's name. The choice is kept on the device (STUDIO-493)
+- QA adds their own screenshots and files to a report: paste, drop or attach them in the Select box, up to four next to the element's own screenshot. They go to GitHub, Jira or Azure DevOps with the report (STUDIO-499)
+- Jira shows a new issue's images in its description, not only as attachments, for a QA report and for a Manager's new issue (STUDIO-499)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
 - Issue templates: each type has its sections with a hint under each, and rules for the agent. Templates, in the New issue form, changes them for the project, so every issue of a type reads the same (STUDIO-487)
 - Improve writing: write a few words under the template's headings and the agent rewrites them to the template and completes them from the project. What it added or changed is marked green, with Undo and Keep, and three quick requests sit under the text (STUDIO-487)
@@ -14,11 +22,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Ask the chat about code selected on the Code screen. A message box opens under the editor with the file and lines attached, and the answer and a proposed change come there too. Close turns it off, and Ask the chat at the foot of the editor turns it on again. The conversation is also in Chat (STUDIO-482)
 - The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
 - New folder on the Code screen, and moving files and folders: drag them onto a folder, with an Undo, or use Rename and Move to in their menu (right click or the three dots). Names are typed in the tree, open tabs follow a moved file, and a move never lands on something that is there already. Relative imports aren't changed (STUDIO-484)
-- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
+- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. The new DevOps filter shows To release and Done (STUDIO-480)
 - Icons on Setup: Show opens every picture in the project's `icons/` (SVG, PNG and the rest) with its name under it, on a light or a dark background, with a search. A picture opens its file on the Code screen (STUDIO-495)
 
 ### Changed
 - Analytics and setup is two screens in the Site group. Analytics has the tags, what every page sends and the events blocks push, in three groups with a line on each, under a strip with the GTM container and the counts. Setup has how the site is built, one fact a row with what it is and a link to where it lives: the editor, Blocks, `styles.css`. It also says how many blocks have no preview and counts the Universal Editor filters. Fonts are listed by name, with the fallback faces counted. Custom events is now Events in code. Old links to the screen open Analytics (STUDIO-495)
+- Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)
+- The Work board only shows the work: Publish on a publish request and Open Releases are gone from it. Pages and pull requests go live from Releases (STUDIO-493)
 - Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)

@@ -10,6 +10,7 @@ import {
 	type Ticket,
 } from "./api.js";
 import { ContentChange } from "./ContentChange.js";
+import { attachmentsKey } from "./chatAttachments.js";
 import { ROLE_CHAT, type Starter } from "./chatRoles.js";
 import { FilesChangeCard } from "./FilesChange.js";
 import { markStep } from "./firstSteps.js";
@@ -442,7 +443,7 @@ const ATTACHMENT_ICONS: Record<Attachment["kind"], Parameters<typeof Icon>[0]["n
  * so a quote picked in one thread can be sent from another.
  */
 function useAttachments(projectId: string): [Attachment[], (next: Attachment[]) => void] {
-	const key = `studio:attachments:${projectId}`;
+	const key = attachmentsKey(projectId);
 	const [list, setList] = useState<Attachment[]>(() => {
 		try {
 			return JSON.parse(localStorage.getItem(key) ?? "[]") as Attachment[];

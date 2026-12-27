@@ -1,5 +1,13 @@
 import { repoQuery } from "./github.js";
 import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
+import {
+	accuracy,
+	type Finished,
+	logged,
+	statusFrom,
+	type TicketTime,
+	timeFrom,
+} from "./ticket-time.js";
 
 /**
  * The work board: the project's GitHub issues and pull requests sorted by who
@@ -30,13 +38,19 @@ interface Card {
 	screenshot?: string | null;
 	/** Issues this PR closes. */
 	closes?: number[];
-	/** An open publish request: the page a developer publishes from the board. */
-	publishPath?: string;
+	/** The description as written on GitHub, for the card's details. */
+	body: string;
+	/** The column was set by hand (a status label), not sorted by the board. */
+	manual: boolean;
+	/** The estimate and the time logged, from the studio's comment. */
+	time: TicketTime;
 }
 
 export interface Board {
 	repo: string;
 	cards: Card[];
+	/** How the estimates of finished cards held, once some have both an estimate and time. */
+	accuracy: { ratio: number; count: number } | null;
 	fetchedAt: string;
 }
 
@@ -44,7 +58,7 @@ const QUERY = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     defaultBranchRef { name }
     open: pullRequests(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName body
+      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName
         latestOpinionatedReviews(first: 10) { nodes { state } }
         reviewRequests(first: 5) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
@@ -53,18 +67,19 @@ const QUERY = `query($owner: String!, $name: String!) {
       nodes { ...pr mergedAt }
     }
     issues(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } }
+      nodes { number title body url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } comments(last: 30) { nodes { body } } }
     }
     closed: issues(first: 30, states: [CLOSED], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } }
+      nodes { number title body url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } comments(last: 30) { nodes { body } } }
     }
   }
 }
 fragment pr on PullRequest {
-  number title url updatedAt author { login }
+  number title body url updatedAt author { login }
   labels(first: 10) { nodes { name color } }
   assignees(first: 5) { nodes { login } }
   closingIssuesReferences(first: 5) { nodes { number } }
+  comments(last: 30) { nodes { body } }
 }`;
 
 interface Nodes<T> {
@@ -85,6 +100,8 @@ export interface Mergeability {
 interface RawPr {
 	number: number;
 	title: string;
+	body?: string;
+	comments?: Nodes<{ body: string }>;
 	url: string;
 	updatedAt: string;
 	author: { login: string } | null;
@@ -97,13 +114,14 @@ interface RawOpenPr extends Omit<RawPr, "labels">, Mergeability {
 	labels: Nodes<RawLabel>;
 	isDraft: boolean;
 	headRefName: string;
-	body: string;
 	reviewRequests: Nodes<{ requestedReviewer: { login?: string; name?: string } | null }>;
 	commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
 }
 interface RawIssue {
 	number: number;
 	title: string;
+	body?: string;
+	comments?: Nodes<{ body: string }>;
 	url: string;
 	updatedAt: string;
 	closedAt?: string;
@@ -135,6 +153,24 @@ export function firstImage(body: string | undefined): string | null {
 	const at = (m: RegExpMatchArray | null) => m?.index ?? Number.POSITIVE_INFINITY;
 	const pick = at(md) <= at(html) ? md : html;
 	return pick?.[1] ?? null;
+}
+
+const BODY_LIMIT = 6000;
+
+/**
+ * A description for the card's details: without the comments GitHub hides
+ * (templates leave them), and cut where a long one would weigh the board down.
+ */
+export function cardBody(body: string | undefined): string {
+	let text = body ?? "";
+	// Taking one comment out can join the halves of another, so go on until none is left.
+	for (let before = ""; before !== text; ) {
+		before = text;
+		// A comment nobody closed hides the rest, as on GitHub.
+		text = text.replace(/<!--[\s\S]*?(-->|$)/g, "");
+	}
+	text = text.trim();
+	return text.length > BODY_LIMIT ? `${text.slice(0, BODY_LIMIT).trimEnd()}…` : text;
 }
 
 /** EDS preview host for a branch (non-alphanumerics become "-", as aem.live does). */
@@ -182,6 +218,22 @@ export function publishRequest(title: string, labels: Array<{ name: string }>): 
 		: undefined;
 }
 
+/** The finished cards that had both an estimate and time logged, newest first as the cards are. */
+export function finished(cards: Card[]): Finished[] {
+	return cards.flatMap((c) =>
+		c.column === "done" && c.time.estimate && logged(c.time)
+			? [
+					{
+						title: c.title,
+						labels: c.labels.map((l) => l.name),
+						estimate: c.time.estimate,
+						logged: logged(c.time),
+					},
+				]
+			: [],
+	);
+}
+
 /** Sort the repository's work into the board's columns. */
 export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board {
 	const cards: Card[] = [];
@@ -198,7 +250,9 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 		const ci = ciState(pr.commits.nodes[0]?.commit.statusCheckRollup?.state);
 		const canGoOut =
 			qaPassed && pr.baseRefName === defaultBranch && waitsFor(pr, ci, qaPassed) === null;
-		const column: Column = pr.isDraft ? "progress" : canGoOut ? "release" : forQa ? "qa" : "review";
+		const sorted: Column = pr.isDraft ? "progress" : canGoOut ? "release" : forQa ? "qa" : "review";
+		const byHand = statusFrom(labels);
+		const column = byHand ?? sorted;
 		const reviewers = pr.reviewRequests.nodes
 			.map((r) => r.requestedReviewer?.login ?? r.requestedReviewer?.name)
 			.filter((x): x is string => !!x);
@@ -219,6 +273,9 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			preview: previewUrl(repo, pr.headRefName),
 			screenshot: firstImage(pr.body),
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
+			body: cardBody(pr.body),
+			manual: byHand !== null,
+			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
 
@@ -236,23 +293,29 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			labels: pr.labels.nodes,
 			updatedAt: pr.mergedAt ?? pr.updatedAt,
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
+			body: cardBody(pr.body),
+			manual: false,
+			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
 
 	for (const is of raw.issues.nodes) {
 		if (linked.has(is.number)) continue; // shown through its PR
-		const publishPath = publishRequest(is.title, is.labels.nodes);
+		const toPublish = publishRequest(is.title, is.labels.nodes) !== undefined;
+		const byHand = statusFrom(is.labels.nodes);
 		cards.push({
 			kind: "issue",
 			number: is.number,
 			title: is.title,
 			url: is.url,
-			column: publishPath ? "release" : "prepared",
+			column: byHand ?? (toPublish ? "release" : "prepared"),
 			author: is.author?.login ?? "ghost",
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
-			publishPath,
+			body: cardBody(is.body),
+			manual: byHand !== null,
+			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}
 
@@ -268,11 +331,14 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: [],
 			labels: is.labels.nodes,
 			updatedAt: is.closedAt ?? is.updatedAt,
+			body: cardBody(is.body),
+			manual: false,
+			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}
 
 	cards.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-	return { repo, cards, fetchedAt: now.toISOString() };
+	return { repo, cards, accuracy: accuracy(finished(cards)), fetchedAt: now.toISOString() };
 }
 
 export async function fetchBoard(repo: string): Promise<Board> {
