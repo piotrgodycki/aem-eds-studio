@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
 
 ### Changed
+- Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 
