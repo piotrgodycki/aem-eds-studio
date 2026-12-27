@@ -8,22 +8,46 @@ import {
 	type Draft,
 	type Job,
 } from "./api.js";
+import { waitsOn } from "./boardCard.js";
 import { daysAgo, draftLine } from "./drafts.js";
 import { Icon } from "./Icon.js";
 import { href } from "./router.js";
 
-const COLUMNS: Array<{ id: BoardColumn; title: string; hint: string }> = [
-	{ id: "prepared", title: "Prepared", hint: "Issues ready to pick up" },
+const COLUMNS: Array<{ id: BoardColumn; title: string; hint: string; empty: string }> = [
+	{
+		id: "prepared",
+		title: "To do",
+		hint: "Open issues, no pull request yet",
+		empty: "No open issues",
+	},
 	{
 		id: "progress",
 		title: "In progress",
-		hint: "Drafts and work in the studio",
+		hint: "Draft pull requests and studio work",
+		empty: "Nothing in progress",
 	},
-	{ id: "review", title: "PR review", hint: "Pull requests waiting for a developer" },
-	{ id: "qa", title: "QA", hint: "Approved or labelled qa" },
-	{ id: "release", title: "To release", hint: "Waiting to go live" },
-	{ id: "done", title: "Done", hint: "Last 14 days" },
+	{
+		id: "review",
+		title: "Code review",
+		hint: "Waiting for a developer",
+		empty: "Nothing to review",
+	},
+	{ id: "qa", title: "QA", hint: "Waiting for a test", empty: "Nothing to test" },
+	{
+		id: "release",
+		title: "To release",
+		hint: "Waiting to go live",
+		empty: "Nothing to release",
+	},
+	{
+		id: "done",
+		title: "Done",
+		hint: "Finished in the last 14 days",
+		empty: "Nothing finished yet",
+	},
 ];
+
+const CI_TEXT = { success: "Checks passed", failure: "Checks failed", pending: "Checks running" };
 
 const ROLE_NAMES: Array<[role: keyof typeof ROLES, label: string]> = [
 	["all", "Everyone"],
@@ -52,6 +76,7 @@ function CardView({
 	onChange: () => void;
 }) {
 	const needsShot = card.column === "qa" && !card.screenshot;
+	const waits = waitsOn(card);
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
 			{card.column === "qa" && card.screenshot && (
@@ -63,15 +88,16 @@ function CardView({
 				<span className="mono small muted">
 					{card.kind === "pr" ? "PR" : "Issue"} #{card.number}
 				</span>
-				{card.ci && <span className={`ci ci-${card.ci}`} title={`CI: ${card.ci}`} />}
+				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
 			</div>
 			<a href={card.url} target="_blank" rel="noreferrer" className="board-title">
 				{card.title}
 			</a>
 			<div className="board-tags">
 				{card.changesRequested && <span className="tag warn">changes requested</span>}
+				{card.ci === "failure" && <span className="tag warn">checks failed</span>}
 				{card.qaPassed && <span className="tag ok">QA passed</span>}
-				{needsShot && <span className="tag warn">no screenshot</span>}
+				{needsShot && <span className="tag warn">needs a screenshot</span>}
 				{card.labels
 					.filter((l) => !["qa", "qa-passed"].includes(l.name.toLowerCase()))
 					.slice(0, 3)
@@ -83,13 +109,9 @@ function CardView({
 			</div>
 			<div className="board-meta small muted">
 				<span>
-					by <b>{card.author}</b> · {daysAgo(card.updatedAt)}
+					<b>{card.author}</b> · {daysAgo(card.updatedAt)}
 				</span>
-				{card.next.length > 0 && card.column !== "done" && (
-					<span>
-						next: <b>{card.next.join(", ")}</b>
-					</span>
-				)}
+				{waits && <span>{waits}</span>}
 			</div>
 			{card.publishPath && (
 				<PublishRequest
@@ -101,7 +123,7 @@ function CardView({
 			)}
 			{card.preview && card.column !== "done" && (
 				<a href={card.preview} target="_blank" rel="noreferrer" className="board-preview small">
-					<Icon name="external" size={12} /> Preview on aem.page
+					<Icon name="external" size={12} /> Preview
 				</a>
 			)}
 		</li>
@@ -140,7 +162,7 @@ function PublishRequest(props: {
 					}
 				}}
 			>
-				{busy ? "Publishing…" : `Publish ${props.path}`}
+				{busy ? "Publishing…" : "Publish page"}
 			</button>
 			{error && <p className="error small">{error}</p>}
 		</div>
@@ -318,7 +340,7 @@ export function Board(props: { projectId: string }) {
 										/>
 									))}
 									{cards.length + own.length === 0 && (
-										<li className="board-empty muted small">Nothing here</li>
+										<li className="board-empty muted small">{col.empty}</li>
 									)}
 									{col.id === "release" && cards.length > 0 && (
 										<li>

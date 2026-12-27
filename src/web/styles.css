@@ -1238,6 +1238,7 @@ label.btn {
 	justify-content: space-between;
 }
 .board-title {
+	font-size: 14px;
 	font-weight: 500;
 	overflow-wrap: anywhere;
 	line-height: 1.35;
