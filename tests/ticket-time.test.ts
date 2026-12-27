@@ -107,9 +107,13 @@ describe("the studio's time comment", () => {
 	it("keeps its data whole when a note holds table and comment marks", () => {
 		const text = timeComment(TIME);
 		// The data is the only HTML comment, and nothing in it can close it early.
-		expect(text.match(/<!--/g)).toHaveLength(1);
-		expect(text.match(/-->/g)).toHaveLength(1);
+		expect(text.split("<!--")).toHaveLength(2);
+		expect(text.split("-->")).toHaveLength(2);
 		expect(text).toContain("review \\| fixes");
+		// A backslash before the bar must not undo the bar's own escape.
+		const tricky = { ...NO_TIME, entries: [{ ...TIME.entries[0], note: "a\\| b" }] };
+		expect(timeComment(tricky)).toContain("| a\\\\\\| b |");
+		expect(readTime(timeComment(tricky))).toEqual(tricky);
 	});
 	it("is the newest of a card's comments, and other comments are not it", () => {
 		const older = timeComment({ ...NO_TIME, estimate: 60 });

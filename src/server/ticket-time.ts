@@ -126,7 +126,7 @@ export function timeFrom(comments: Array<{ body: string }>): TicketTime {
 
 /** A table cell: no column break, and no HTML, so a note can't hide the rest of the comment. */
 const cell = (text: string) =>
-	text.replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The comment people read on GitHub: a short table, and the same as data for the studio. */
 export function timeComment(t: TicketTime): string {
