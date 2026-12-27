@@ -1231,6 +1231,37 @@ label.btn {
 	align-items: center;
 	justify-content: space-between;
 }
+/* The title opens the card's details. On a tile its click area is the whole card (STUDIO-493). */
+.board-open {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	padding: 0;
+	text-align: left;
+	cursor: pointer;
+}
+.board-card {
+	position: relative;
+}
+.board-card .board-open::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 10px;
+}
+.board-card:has(.board-open:hover),
+.board-row:has(.board-open:hover) {
+	border-color: var(--muted);
+}
+.board-open:focus-visible {
+	outline: none;
+}
+.board-card:has(.board-open:focus-visible),
+.board-row .board-open:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
 .board-title {
 	font-size: 14px;
 	font-weight: 500;
@@ -1258,12 +1289,6 @@ label.btn {
 	color: var(--text-2);
 	font-weight: 500;
 }
-.board-preview {
-	color: var(--accent);
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-}
 .board-shot {
 	display: block;
 	border-radius: 6px;
@@ -1277,6 +1302,98 @@ label.btn {
 	height: 120px;
 	object-fit: cover;
 	object-position: top;
+}
+/* The board as a list: a row per card under its column's name (STUDIO-493). */
+.board-list {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+}
+.board-list-head {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+.board-list ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+	overflow: hidden;
+}
+.board-row {
+	display: grid;
+	grid-template-columns: 86px minmax(0, 1fr) 190px 170px 12px;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 14px;
+	border: 0 solid var(--line);
+	border-top-width: 1px;
+}
+.board-row:first-child {
+	border-top-width: 0;
+}
+.board-row-main {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	min-width: 0;
+}
+.board-row-by b {
+	color: var(--text-2);
+	font-weight: 500;
+}
+.board-row-empty {
+	display: block;
+}
+/* A card's details: what GitHub says about it, read in the studio. */
+.board-details {
+	width: min(680px, 100%);
+	max-height: min(86vh, 900px);
+}
+.board-details h2 {
+	padding-right: 64px;
+	overflow-wrap: anywhere;
+}
+.board-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 28px;
+	margin: 0;
+}
+.board-facts dd {
+	margin: 0;
+}
+.board-body {
+	align-self: stretch;
+	min-height: 0;
+	overflow-y: auto;
+	border-top: 1px solid var(--line);
+	padding-top: 14px;
+	overflow-wrap: anywhere;
+}
+.board-details-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+@media (max-width: 760px) {
+	.board-row {
+		grid-template-columns: minmax(0, 1fr) 12px;
+		gap: 4px 10px;
+	}
+	.board-row > :not(.ci, .spinner) {
+		grid-column: 1;
+	}
+	.board-row > .ci,
+	.board-row > .spinner {
+		grid-column: 2;
+		grid-row: 1;
+	}
 }
 .board-empty {
 	padding: 10px;

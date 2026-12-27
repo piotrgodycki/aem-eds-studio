@@ -30,6 +30,8 @@ interface Card {
 	screenshot?: string | null;
 	/** Issues this PR closes. */
 	closes?: number[];
+	/** The description as written on GitHub, for the card's details. */
+	body: string;
 }
 
 export interface Board {
@@ -42,7 +44,7 @@ const QUERY = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     defaultBranchRef { name }
     open: pullRequests(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName body
+      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName
         latestOpinionatedReviews(first: 10) { nodes { state } }
         reviewRequests(first: 5) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
@@ -51,15 +53,15 @@ const QUERY = `query($owner: String!, $name: String!) {
       nodes { ...pr mergedAt }
     }
     issues(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } }
+      nodes { number title body url updatedAt author { login } labels(first: 10) { nodes { name color } } assignees(first: 5) { nodes { login } } }
     }
     closed: issues(first: 30, states: [CLOSED], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { number title url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } }
+      nodes { number title body url updatedAt closedAt stateReason author { login } labels(first: 10) { nodes { name color } } }
     }
   }
 }
 fragment pr on PullRequest {
-  number title url updatedAt author { login }
+  number title body url updatedAt author { login }
   labels(first: 10) { nodes { name color } }
   assignees(first: 5) { nodes { login } }
   closingIssuesReferences(first: 5) { nodes { number } }
@@ -83,6 +85,7 @@ export interface Mergeability {
 interface RawPr {
 	number: number;
 	title: string;
+	body?: string;
 	url: string;
 	updatedAt: string;
 	author: { login: string } | null;
@@ -95,13 +98,13 @@ interface RawOpenPr extends Omit<RawPr, "labels">, Mergeability {
 	labels: Nodes<RawLabel>;
 	isDraft: boolean;
 	headRefName: string;
-	body: string;
 	reviewRequests: Nodes<{ requestedReviewer: { login?: string; name?: string } | null }>;
 	commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
 }
 interface RawIssue {
 	number: number;
 	title: string;
+	body?: string;
 	url: string;
 	updatedAt: string;
 	closedAt?: string;
@@ -133,6 +136,17 @@ export function firstImage(body: string | undefined): string | null {
 	const at = (m: RegExpMatchArray | null) => m?.index ?? Number.POSITIVE_INFINITY;
 	const pick = at(md) <= at(html) ? md : html;
 	return pick?.[1] ?? null;
+}
+
+const BODY_LIMIT = 6000;
+
+/**
+ * A description for the card's details: without the comments GitHub hides
+ * (templates leave them), and cut where a long one would weigh the board down.
+ */
+export function cardBody(body: string | undefined): string {
+	const text = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
+	return text.length > BODY_LIMIT ? `${text.slice(0, BODY_LIMIT).trimEnd()}…` : text;
 }
 
 /** EDS preview host for a branch (non-alphanumerics become "-", as aem.live does). */
@@ -217,6 +231,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			preview: previewUrl(repo, pr.headRefName),
 			screenshot: firstImage(pr.body),
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
+			body: cardBody(pr.body),
 		});
 	}
 
@@ -234,6 +249,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			labels: pr.labels.nodes,
 			updatedAt: pr.mergedAt ?? pr.updatedAt,
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
+			body: cardBody(pr.body),
 		});
 	}
 
@@ -250,6 +266,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
+			body: cardBody(is.body),
 		});
 	}
 
@@ -265,6 +282,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: [],
 			labels: is.labels.nodes,
 			updatedAt: is.closedAt ?? is.updatedAt,
+			body: cardBody(is.body),
 		});
 	}
 

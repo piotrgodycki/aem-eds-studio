@@ -302,6 +302,7 @@ export interface BoardCard {
 	preview?: string;
 	screenshot?: string | null;
 	closes?: number[];
+	body: string;
 }
 export interface BoardData {
 	repo: string;

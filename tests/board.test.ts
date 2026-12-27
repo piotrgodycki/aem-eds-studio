@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBoard, firstImage, previewUrl, type RawRepo } from "../src/server/board.js";
+import { buildBoard, cardBody, firstImage, previewUrl, type RawRepo } from "../src/server/board.js";
 
 const label = (name: string) => ({ name, color: "ededed" });
 const nodes = <T>(n: T[]) => ({ nodes: n });
@@ -152,6 +152,36 @@ describe("helpers", () => {
 		expect(previewUrl("piotrgodycki/aem-eds-kit", "bug/EDS-101")).toBe(
 			"https://bug-eds-101--aem-eds-kit--piotrgodycki.aem.page/",
 		);
+	});
+});
+
+describe("a card's description", () => {
+	it("drops the comments GitHub hides", () => {
+		expect(cardBody("<!-- a template's hint -->\n## What\n\nA form.")).toBe("## What\n\nA form.");
+	});
+	it("is empty when nothing was written", () => {
+		expect(cardBody(undefined)).toBe("");
+		expect(cardBody("  \n")).toBe("");
+	});
+	it("cuts a very long one", () => {
+		const cut = cardBody("a".repeat(7000));
+		expect(cut).toHaveLength(6001);
+		expect(cut.endsWith("…")).toBe(true);
+	});
+	it("comes with an issue and with a pull request", () => {
+		const cards = buildBoard(
+			"acme/site",
+			{
+				defaultBranchRef: { name: "main" },
+				open: nodes([pr(2, { body: "The change." })]),
+				merged: nodes([]),
+				issues: nodes([issue(7, { body: "The ask." })]),
+				closed: nodes([]),
+			} as unknown as RawRepo,
+			NOW,
+		).cards;
+		expect(cards.find((c) => c.number === 2)?.body).toBe("The change.");
+		expect(cards.find((c) => c.number === 7)?.body).toBe("The ask.");
 	});
 });
 
