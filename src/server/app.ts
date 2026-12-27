@@ -89,17 +89,26 @@ import {
 	acceptedIssue,
 	githubBody,
 	githubFiles,
+	githubLabels,
+	isDefaultTemplate,
 	issueFilesDir,
 	htmlBody as issueHtml,
 	jiraBody as issueJira,
 	issueNotes,
+	issueTargets,
+	issueTemplate,
+	kindOf,
+	postToSlack,
 	readIssueFiles,
 	saveIssueFiles,
+	slackText,
 	TICKET_TYPE,
+	templateFor,
+	templatesFor,
 } from "./new-issue.js";
 import { addNote, asFeedback, listNotes, removeNotes } from "./notes.js";
 import { pageMetaArg, readPageMeta } from "./page-meta.js";
-import { aemToken, daToken, rumKey } from "./project-secrets.js";
+import { aemToken, daToken, rumKey, slackWebhook } from "./project-secrets.js";
 import {
 	addGithubProject,
 	addLocalProject,
@@ -769,6 +778,7 @@ export function createApp(opts: {
 			text: v.chatText(b.text),
 			pulls,
 			quotes: v.quotes(b.quotes),
+			code: v.codeQuotes(b.code),
 			threads: v.threadIds(b.threads),
 			drafts: v.blockNames(b.drafts),
 			blocks: v.blockNames(b.blocks),
@@ -1104,6 +1114,8 @@ export function createApp(opts: {
 	// The person's own AEM token: their role on the site decides whether they may publish.
 	secretRoutes("aem/token", aemToken, "token");
 	secretRoutes("rum/key", rumKey, "key");
+	// The Slack webhook a new issue is announced through.
+	secretRoutes("slack/token", slackWebhook, "token");
 	// A page change in three steps, each after the person's yes: the agent makes it
 	// (nothing written), the accepted page goes to DA or AEM and is previewed, then it is published.
 	/** The DA and AEM tokens eds needs to write a page and preview or publish it. */
@@ -1623,9 +1635,46 @@ export function createApp(opts: {
 
 	// A QA report on the picked element: a Bug in the project's tracker with the screenshot
 	// attached, or a GitHub issue with the screenshot on the qa-screenshots branch.
-	// A Manager's new issue, in two steps. First the agent writes it from the notes
-	// (eds issue write, read-only), adding the pages a picked block is on. The person
-	// edits and accepts the text, and only then does the second call open it.
+	// The templates the Manager's issues are written with, one per kind. A kind the
+	// project didn't change shows the default, and saving the default again forgets the change.
+	app.get("/api/projects/:id/issue-templates", async (c) =>
+		c.json(templatesFor((await project(c.req.param("id"))).issueTemplates)),
+	);
+	app.put("/api/projects/:id/issue-templates/:kind", async (c) => {
+		const kind = kindOf(c.req.param("kind"));
+		const b = await body(c);
+		const given = b.reset ? undefined : issueTemplate(b);
+		const template = given && !isDefaultTemplate(kind, given) ? given : undefined;
+		const saved = await updateProject(c.req.param("id"), (p) => {
+			const { [kind]: _old, ...rest } = p.issueTemplates ?? {};
+			return { issueTemplates: template ? { ...rest, [kind]: template } : rest };
+		});
+		return c.json(templatesFor(saved.issueTemplates));
+	});
+	// Where a new issue can go, for the page's Send to: the repository on GitHub, the
+	// project's tracker and Slack, each with whether it is set up.
+	app.get("/api/projects/:id/issue-targets", async (c) => {
+		const p = await project(c.req.param("id"));
+		const repo = await repoOf(p);
+		const t = p.tracker;
+		return c.json([
+			{ id: "github", name: "GitHub", where: repo ?? "", ready: !!repo },
+			...(t
+				? [
+						{
+							id: "tracker",
+							name: t.kind === "jira" ? "Jira" : "Azure DevOps",
+							where: t.kind === "jira" ? (p.ticketKey ?? "") : t.project,
+							ready: !!(await trackerToken(p.id)) && (t.kind === "ado" || !!p.ticketKey),
+						},
+					]
+				: []),
+			{ id: "slack", name: "Slack", where: "", ready: !!(await slackWebhook.get(p.id)) },
+		]);
+	});
+	// A Manager's new issue. The person writes into the kind's template, and on request
+	// the agent improves it (eds issue write, read-only), adding the pages a picked block
+	// is on. Only the second call opens it, in each place the person ticked.
 	app.post("/api/projects/:id/issues/write", async (c) => {
 		const p = await project(c.req.param("id"));
 		const raw = await body(c);
@@ -1659,7 +1708,8 @@ export function createApp(opts: {
 					)
 				: [];
 		const input = path.join(dir, `issue-${Date.now()}.json`);
-		await writeFile(input, JSON.stringify({ ...notes, block, attachments }));
+		const template = templateFor(p.issueTemplates, notes.kind);
+		await writeFile(input, JSON.stringify({ ...notes, template, block, attachments }));
 		const job = await startJob({
 			projectId: p.id,
 			cwd: p.path,
@@ -1674,35 +1724,70 @@ export function createApp(opts: {
 
 	app.post("/api/projects/:id/issues", async (c) => {
 		const p = await project(c.req.param("id"));
-		const repo = p.tracker ? undefined : await repoOf(p);
-		if (!p.tracker && !repo)
-			return c.json({ error: "This project has no GitHub repository or tracker." }, 400);
-		const token = p.tracker ? await trackerToken(p.id) : undefined;
-		if (p.tracker && !token)
-			return c.json({ error: "Add the tracker's token in the project's settings." }, 400);
 		const b = await body(c);
 		const issue = acceptedIssue(b);
-		const files = b.filesId ? await readIssueFiles(p.path, v.issueFilesId(b.filesId)) : [];
-		if (p.tracker && token)
-			return c.json(
-				await openTicket(p.tracker, p.ticketKey, token, {
-					type: TICKET_TYPE[issue.kind],
-					files,
-					title: issue.title,
-					body: p.tracker.kind === "jira" ? issueJira(issue.body) : issueHtml(issue.body),
-				}),
-			);
-		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
-		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-		const linked = [];
-		for (const f of files)
-			linked.push({
-				name: f.name,
-				type: f.type,
-				url: await saveQaFile(repo, `issues/${stamp}/${f.name}`, f.bytes),
+		const targets = issueTargets(b.to, !!p.tracker);
+		// An issue created without the agent brings its files now, one it improved named their folder.
+		const filesId = b.filesId
+			? v.issueFilesId(b.filesId)
+			: (await saveIssueFiles(p.path, b.files))?.id;
+		const files = filesId ? await readIssueFiles(p.path, filesId) : [];
+		const toTracker = async () => {
+			const token = await trackerToken(p.id);
+			if (!p.tracker || !token)
+				throw new v.InputError("Add the tracker and its token in the project's settings.");
+			return openTicket(p.tracker, p.ticketKey, token, {
+				type: TICKET_TYPE[issue.kind],
+				files,
+				title: issue.title,
+				body: p.tracker.kind === "jira" ? issueJira(issue.body) : issueHtml(issue.body),
 			});
-		const opened = await openIssue(repo, issue.title, githubBody(issue.body + githubFiles(linked)));
-		return c.json({ label: `Issue #${opened.number}`, url: opened.url });
+		};
+		const toGithub = async () => {
+			const repo = await repoOf(p);
+			if (!repo) throw new v.InputError("This project has no GitHub repository.");
+			const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+			const linked = [];
+			for (const f of files)
+				linked.push({
+					name: f.name,
+					type: f.type,
+					url: await saveQaFile(repo, `issues/${stamp}/${f.name}`, f.bytes),
+				});
+			const opened = await openIssue(
+				repo,
+				issue.title,
+				githubBody(issue.body + githubFiles(linked)),
+				githubLabels(issue.kind),
+			);
+			return { label: `Issue #${opened.number}`, url: opened.url };
+		};
+		// One place failing doesn't undo the others: the page shows what opened and what didn't.
+		const created: Array<{ label: string; url: string }> = [];
+		const failed: Array<{ to: string; error: string }> = [];
+		const attempt = async (
+			to: string,
+			open: () => Promise<{ label: string; url: string } | null>,
+		) => {
+			try {
+				const opened = await open();
+				if (opened) created.push(opened);
+			} catch (e) {
+				failed.push({ to, error: (e as Error).message });
+			}
+		};
+		if (targets.includes("github")) await attempt("github", toGithub);
+		if (targets.includes("tracker")) await attempt("tracker", toTracker);
+		let slack = false;
+		if (targets.includes("slack"))
+			await attempt("slack", async () => {
+				const webhook = await slackWebhook.get(p.id);
+				if (!webhook) throw new v.InputError("Add the Slack webhook in the project's settings.");
+				await postToSlack(webhook, slackText(issue, created));
+				slack = true;
+				return null;
+			});
+		return c.json({ created, slack, failed });
 	});
 
 	app.post("/api/projects/:id/:kind{drafts|blocks}/:name/report", async (c) => {

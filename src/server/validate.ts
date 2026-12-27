@@ -157,6 +157,28 @@ export function quotes(v: unknown): Array<{ thread: string; text: string }> {
 	});
 }
 
+/** Code selected on the Code screen: at most five passages of 20,000 characters. */
+export function codeQuotes(
+	v: unknown,
+): Array<{ path: string; start: number; end: number; text: string }> {
+	if (v === undefined || v === null) return [];
+	if (!Array.isArray(v) || v.length > 5) throw new InputError("Send up to five pieces of code.");
+	return v.map((q) => {
+		const { path: file, start, end, text } = (q ?? {}) as Record<string, unknown>;
+		if (
+			typeof file !== "string" ||
+			!file ||
+			file.length > 500 ||
+			!Number.isInteger(start) ||
+			!Number.isInteger(end)
+		)
+			throw new InputError("Select the code again.");
+		if (typeof text !== "string" || !text.trim() || text.length > 20_000)
+			throw new InputError("Select less code: up to 20,000 characters.");
+		return { path: file, start: start as number, end: end as number, text };
+	});
+}
+
 /** Other threads a message refers to: at most three. */
 export function threadIds(v: unknown): string[] {
 	if (v === undefined || v === null) return [];

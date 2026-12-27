@@ -892,6 +892,30 @@ describe("studio API", () => {
 		delete process.env.FAKE_EDS_ASK_LOG;
 	});
 
+	it("chats: a message can carry code selected on the Code screen", async () => {
+		const askLog = path.join(tmp, "ask-code.log");
+		process.env.FAKE_EDS_ASK_LOG = askLog;
+		const send = (code: unknown) =>
+			req("POST", `/api/projects/${id}/chats`, { text: "Why is this here?", code });
+		const lines = { path: "blocks/hero/hero.js", start: 3, end: 5, text: "  if (img) {\n  }" };
+		const r = await send([lines, { ...lines, end: 3 }]);
+		await waitForJob((r.json.job as { id: string }).id);
+		const sent = JSON.parse((await readFile(askLog, "utf-8")).trim().split("\n")[0]);
+		expect(sent.attachments).toEqual([
+			{ title: "Code blocks/hero/hero.js, lines 3-5", text: lines.text },
+			{ title: "Code blocks/hero/hero.js, line 3", text: lines.text },
+		]);
+		for (const bad of [
+			"code",
+			[{ ...lines, path: "" }],
+			[{ ...lines, start: "3" }],
+			[{ ...lines, text: "x".repeat(20_001) }],
+			Array(6).fill(lines),
+		])
+			expect((await send(bad)).status).toBe(400);
+		delete process.env.FAKE_EDS_ASK_LOG;
+	});
+
 	it("chats: the agent hears who it talks to, from the role sent with the message", async () => {
 		const askLog = path.join(tmp, "ask-role.log");
 		process.env.FAKE_EDS_ASK_LOG = askLog;

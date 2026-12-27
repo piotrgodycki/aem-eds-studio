@@ -82,6 +82,18 @@ describe("the project's tracker", () => {
 		expect(patch[2].value).toEqual({ rel: "AttachedFile", url: image });
 	});
 
+	it("opens an Epic as each tracker names it", async () => {
+		const epic = { type: "Epic" as const, title: "Checkout", body: "Why" };
+		const jira = fakeFetch([{ key: "STUDIO-14" }]);
+		const t = { kind: "jira" as const, site: "https://acme.atlassian.net", email: "pm@acme.com" };
+		await openTicket(t, "STUDIO", "token123", epic, jira.f);
+		expect(JSON.parse(String(jira.calls[0].init.body)).fields.issuetype).toEqual({ name: "Epic" });
+		const ado = fakeFetch([{ id: 44 }]);
+		const a = { kind: "ado" as const, org: "https://dev.azure.com/acme", project: "Web" };
+		await openTicket(a, undefined, "token123", epic, ado.f);
+		expect(ado.calls[0].url).toContain("/workitems/$Epic?");
+	});
+
 	it("opens a Task with no screenshot: no upload, the text in its Description", async () => {
 		const task = { type: "Task" as const, title: "Price on the hero", body: "<p>Why</p>" };
 		const jira = fakeFetch([{ key: "STUDIO-13" }]);

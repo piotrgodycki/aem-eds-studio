@@ -206,6 +206,8 @@ export interface SendOptions {
 	pulls?: number[];
 	/** Text quoted from a message in this or another thread. */
 	quotes?: Array<{ thread: string; text: string }>;
+	/** Lines selected on the Code screen, as the editor holds them. */
+	code?: Array<{ path: string; start: number; end: number; text: string }>;
 	/** Other threads the message refers to: their conversation goes along. */
 	threads?: string[];
 	/** Drafts and blocks in the project the message points at with @. */
@@ -349,6 +351,10 @@ async function attachmentsFor(o: SendOptions): Promise<Array<{ title: string; te
 		title: `Quote from “${titleOfThread(q.thread)}” (${q.thread})`,
 		text: q.text,
 	}));
+	const code = (o.code ?? []).map((q) => ({
+		title: `Code ${q.path}, ${q.start === q.end ? `line ${q.start}` : `lines ${q.start}-${q.end}`}`,
+		text: q.text,
+	}));
 	const threads = (o.threads ?? []).flatMap((id) => {
 		const t = all.find((x) => x.id === id);
 		return t ? [threadContext(t)] : [];
@@ -361,6 +367,7 @@ async function attachmentsFor(o: SendOptions): Promise<Array<{ title: string; te
 		...pulls,
 		...issues,
 		...quotes,
+		...code,
 		...threads,
 		...(o.drafts ?? []).map(draftContext),
 		...(o.blocks ?? []).map(blockContext),

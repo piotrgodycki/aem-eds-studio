@@ -79,8 +79,8 @@ export const ROLE_TOURS: Record<WorkRole, TourStep[]> = {
 		},
 		{
 			target: "home-issue",
-			title: "A new issue from a few notes",
-			body: "Write what you need and the agent writes the issue. Nothing is created until you press Create.",
+			title: "A new issue, written the same way every time",
+			body: "Pick a type, write a few words and let the agent improve them. Nothing is created until you press Create.",
 		},
 		chat("manager"),
 	],

@@ -219,6 +219,7 @@ export function ProjectSettings(props: {
 							onChange={(t) => edit("tracker", t)}
 							tokenCheck={tokenCheck}
 						/>
+						<ProjectTokenSetting project={project} kind="slack" />
 					</Group>
 				</>
 			)}
