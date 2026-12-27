@@ -7,14 +7,14 @@ import http from "node:http";
 const args = process.argv.slice(2);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.155");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.160");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.155" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.160" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -317,6 +317,15 @@ if (cmd === "agents") {
 			{ kind: "edge", text: "A very long word" },
 		],
 	});
+	end();
+} else if (cmd === "draft" && sub === "check") {
+	const lint = [{ tool: "stylelint", ok: true, output: "" }];
+	out({ type: "draft-check", name: rest[2], version: 1, findings: [], lint });
+	end();
+} else if (cmd === "draft" && sub === "fidelity") {
+	const files = ["design.png", "render.png"];
+	for (const f of files) writeFileSync(f, "a picture");
+	out({ type: "fidelity", name: rest[2], version: 1, percent: 2, width: 1440, files });
 	end();
 } else if (sub === "shot") {
 	const file = `${process.cwd()}/shot.png`;
