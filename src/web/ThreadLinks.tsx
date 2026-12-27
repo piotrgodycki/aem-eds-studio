@@ -101,6 +101,7 @@ export function ThreadLinks(props: { projectId: string; current?: string }) {
 								)
 							}
 						>
+							<Icon name="chat" />
 							<span className="side-thread-title">{t.title}</span>
 							{t.working ? (
 								<span className="spinner spinner-sm" role="img" aria-label="Working" />
