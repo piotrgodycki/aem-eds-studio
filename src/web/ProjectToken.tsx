@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Project, type ProjectTokenKind, type TokenStatus } from "./api.js";
-import { Hidden } from "./Performance.js";
+import { Hidden } from "./Hidden.js";
 import { Row } from "./SettingsShell.js";
 
 const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: string }> = {

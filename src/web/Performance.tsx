@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-	api,
-	type CdnCheck,
-	type Inventory,
-	type Project,
-	type RumResult,
-	type RumSite,
-} from "./api.js";
+import { api, type CdnCheck, type Inventory, type Project, type RumResult } from "./api.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
 import {
@@ -31,7 +24,13 @@ import {
  * The Performance tab: Core Web Vitals from the site's RUM data (eds rum), what to
  * fix first, what runs in each loading phase (eds inspect) and the pages to look at.
  */
-export function Performance(props: { project: Project; onSaved: (p: Project) => void }) {
+export function Performance(props: {
+	project: Project;
+	/** Changes when Project settings closes, where the RUM key is saved. */
+	settingsClosed: number;
+	/** Opens Project settings on the site's speed data. */
+	onSettings: () => void;
+}) {
 	const id = props.project.id;
 	const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
 	const [days, setDays] = useState(7);
@@ -53,10 +52,13 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 		site: props.project.rumDomain,
 		codeLinks: onComputer,
 	});
-	const [showSetup, setShowSetup] = useState(false);
 
+	const { settingsClosed } = props;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: settingsClosed says the key may have changed.
 	useEffect(() => {
 		api.rumKey(id).then(setKeyState, () => setKeyState(null));
+	}, [id, settingsClosed]);
+	useEffect(() => {
 		api.inventory(id).then(setInv, () => setInv(null));
 	}, [id]);
 	const read = useCallback(async () => {
@@ -122,26 +124,18 @@ export function Performance(props: { project: Project; onSaved: (p: Project) => 
 						</button>
 					))}
 				</fieldset>
-				{ready && (
+				{ready && onComputer && (
 					<button
 						type="button"
 						className="icon-btn"
-						aria-expanded={showSetup}
-						title="The RUM domain and key"
-						onClick={() => setShowSetup(!showSetup)}
+						title="The site and its RUM domain key, in Project settings"
+						onClick={props.onSettings}
 					>
 						<Icon name="settings" size={16} label="RUM settings" />
 					</button>
 				)}
 			</div>
-			{(!ready || showSetup) && keyState && (
-				<RumSetup
-					project={props.project}
-					keyState={keyState}
-					onKey={setKeyState}
-					onSaved={props.onSaved}
-				/>
-			)}
+			{!ready && keyState && <RumMissing onSettings={props.onSettings} />}
 			{ready && busy && !rum && <p className="muted">Reading the RUM data…</p>}
 			{rumError && <p className="error small">{rumError}</p>}
 			{ready && rum && (
@@ -358,154 +352,24 @@ function compact(n: number): string {
 	return n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n));
 }
 
-const OTHER = "other";
-
-/** The site's domain and its RUM domain key (kept in the keychain), before there is data. */
-function RumSetup(props: {
-	project: Project;
-	keyState: { saved: boolean; env: boolean; canSave: boolean };
-	onKey: (s: { saved: boolean; env: boolean; canSave: boolean }) => void;
-	onSaved: (p: Project) => void;
-}) {
+/** Before there is data: what RUM is, and where its domain and key are set. */
+function RumMissing(props: { onSettings: () => void }) {
 	const onComputer = useOnComputer();
-	const [domain, setDomain] = useState(props.project.rumDomain ?? "");
-	const [key, setKey] = useState("");
-	const [error, setError] = useState("");
-	const [saved, setSaved] = useState(false);
-	const [sites, setSites] = useState<RumSite[]>([]);
-	/** The domain is typed, not picked: it isn't one the project is known by. */
-	const [typed, setTyped] = useState(false);
-	const savedDomain = props.project.rumDomain ?? "";
-	useEffect(() => {
-		api.rumSites(props.project.id).then(
-			(found) => {
-				setSites(found);
-				setTyped(!!savedDomain && !found.some((site) => site.host === savedDomain));
-			},
-			() => setSites([]),
-		);
-	}, [props.project.id, savedDomain]);
-	if (!onComputer)
-		return <p className="muted small">The RUM domain and key are set on the studio's computer.</p>;
 	return (
-		<form
-			className="perf-setup"
-			onSubmit={async (e) => {
-				e.preventDefault();
-				setError("");
-				setSaved(false);
-				try {
-					if (domain !== (props.project.rumDomain ?? ""))
-						props.onSaved(await api.setRumDomain(props.project.id, domain));
-					if (key) {
-						props.onKey(await api.saveRumKey(props.project.id, key));
-						setKey("");
-					}
-					setSaved(true);
-				} catch (err) {
-					setError((err as Error).message);
-				}
-			}}
-		>
+		<div className="perf-setup">
 			<strong>Connect the site's speed data</strong>
 			<p className="small muted">
 				LCP, INP, CLS and the slowest pages come from RUM, Adobe's measurements of real visits. Pick
-				the site and enter the RUM domain key Adobe issued for its domain. The key stays in this
-				computer's keychain.{" "}
-				<a href={explorerLink(domain)} target="_blank" rel="noreferrer">
-					Open Adobe's RUM Explorer
-				</a>
+				the site and paste its RUM domain key in Project settings.
 			</p>
-			<div className="row perf-setup-fields">
-				{sites.length > 0 && (
-					<label>
-						<span className="small muted">Site</span>
-						<select
-							className="mono"
-							value={typed ? OTHER : domain}
-							onChange={(e) => {
-								setTyped(e.target.value === OTHER);
-								setDomain(e.target.value === OTHER ? "" : e.target.value);
-							}}
-						>
-							<option value="" disabled>
-								Pick the site
-							</option>
-							{sites.map((site) => (
-								<option key={site.host} value={site.host}>
-									{site.host} ({site.from})
-								</option>
-							))}
-							<option value={OTHER}>Another domain…</option>
-						</select>
-					</label>
-				)}
-				{(typed || sites.length === 0) && (
-					<label>
-						<span className="small muted">Domain</span>
-						<input
-							className="mono"
-							placeholder="www.example.com"
-							value={domain}
-							onChange={(e) => setDomain(e.target.value.trim())}
-							autoComplete="off"
-						/>
-					</label>
-				)}
-				{props.keyState.canSave ? (
-					<div className="perf-field">
-						<span className="small muted">RUM domain key</span>
-						<Hidden
-							label="RUM domain key"
-							placeholder={props.keyState.saved ? "Key saved" : "Domain key"}
-							value={key}
-							onChange={setKey}
-						/>
-					</div>
-				) : (
-					<span className="muted small">
-						{props.keyState.env ? "Key from EDS_RUM_DOMAINKEY." : "Set EDS_RUM_DOMAINKEY."}
-					</span>
-				)}
-				<button type="submit" className="btn btn-accent" disabled={!domain}>
-					Save
+			{onComputer ? (
+				<button type="button" className="btn btn-accent btn-sm" onClick={props.onSettings}>
+					<Icon name="settings" size={14} /> Open Project settings
 				</button>
-			</div>
-			{saved && !error && <p className="muted small">Saved.</p>}
-			{error && <p className="error small">{error}</p>}
-		</form>
-	);
-}
-
-/** A field shown as dots, with a closed eye that shows what was typed. A saved key never comes back to the page. */
-export function Hidden(props: {
-	label: string;
-	placeholder: string;
-	value: string;
-	onChange: (v: string) => void;
-}) {
-	const [shown, setShown] = useState(false);
-	return (
-		<span className="hidden-field">
-			<input
-				type={shown ? "text" : "password"}
-				className="mono"
-				aria-label={props.label}
-				placeholder={props.placeholder}
-				value={props.value}
-				onChange={(e) => props.onChange(e.target.value.trim())}
-				autoComplete="off"
-			/>
-			<button
-				type="button"
-				className="icon-btn"
-				aria-pressed={shown}
-				title={shown ? "Hide" : "Show"}
-				onClick={() => setShown(!shown)}
-			>
-				<Icon name={shown ? "eye" : "eyeOff"} size={15} label={shown ? "Hide" : "Show"} />
-			</button>
-		</span>
+			) : (
+				<p className="muted small">They are set on the studio's computer.</p>
+			)}
+		</div>
 	);
 }
 

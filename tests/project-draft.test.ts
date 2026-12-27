@@ -21,6 +21,14 @@ describe("the Project settings draft", () => {
 		expect(base.content).toEqual(link);
 	});
 
+	it("saves the RUM site as its own part", () => {
+		const base = draftOf({ ...project, rumDomain: "www.example.com" }, null);
+		expect(base.rumDomain).toBe("www.example.com");
+		expect(changedParts({ ...base, rumDomain: "main--site--studio.aem.live" }, base)).toEqual([
+			"rumDomain",
+		]);
+	});
+
 	it("names each part that changed", () => {
 		const base = draftOf(project, null);
 		const draft = {

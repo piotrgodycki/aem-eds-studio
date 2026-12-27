@@ -863,6 +863,8 @@ export const api = {
 		call<{ saved: boolean; env: boolean; canSave: boolean }>("GET", `${p(id)}/rum/key`),
 	saveRumKey: (id: string, key: string) =>
 		call<{ saved: boolean; env: boolean; canSave: boolean }>("PUT", `${p(id)}/rum/key`, { key }),
+	clearRumKey: (id: string) =>
+		call<{ saved: boolean; env: boolean; canSave: boolean }>("DELETE", `${p(id)}/rum/key`),
 	setRumDomain: (id: string, rumDomain: string) => call<Project>("PATCH", p(id), { rumDomain }),
 	/** Analytics for a block (eds track block --draft): a change to its draft. */
 	trackBlock: (id: string, name: string, b: TrackChoice & { ticket?: Ticket }) =>

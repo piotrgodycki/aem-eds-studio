@@ -5247,26 +5247,8 @@ a.perf-fn:hover .perf-fn-name {
 	max-width: 70ch;
 	margin: 0;
 }
-/* The button is as tall as the fields beside it. */
-.perf-setup .row > .btn {
-	align-self: flex-end;
-	height: 40px;
-}
-.perf-setup input,
-.perf-setup select {
-	height: 40px;
-}
-.perf-setup .row {
-	flex-wrap: wrap;
-	align-items: flex-end;
-}
-.perf-setup label,
-.perf-field {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 4px;
-	min-width: 200px;
+.perf-setup > .btn {
+	align-self: flex-start;
 }
 /* A masked field with its eye inside the same box. */
 .hidden-field {

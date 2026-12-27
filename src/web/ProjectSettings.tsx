@@ -16,11 +16,13 @@ import {
 	trackerOf,
 } from "./projectDraft.js";
 import { RepoCheckSetting } from "./RepoCheck.js";
+import { RumRows } from "./RumSettings.js";
 import { href } from "./router.js";
 import { Group, PaneHead, Row, type SettingsSection, SettingsShell } from "./SettingsShell.js";
 import { TrackerRows } from "./Tracker.js";
 
-type Pane = "general" | "content" | "repository" | "linked" | "share" | "remove";
+export type SettingsPane =
+	"general" | "content" | "performance" | "repository" | "linked" | "share" | "remove";
 
 /**
  * The project's settings: its default agent, tickets, content and tokens,
@@ -31,9 +33,11 @@ export function ProjectSettings(props: {
 	project: Project;
 	onSaved: (p: Project) => void;
 	onClose: () => void;
+	/** The pane it opens on. General when not given. */
+	pane?: SettingsPane;
 }) {
 	const { project, onSaved } = props;
-	const [pane, setPane] = useState<Pane>("general");
+	const [pane, setPane] = useState<SettingsPane>(props.pane ?? "general");
 	const info = useContent(project);
 	const base = useMemo(() => draftOf(project, info), [project, info]);
 	const [draft, setDraft] = useState(base);
@@ -61,6 +65,7 @@ export function ProjectSettings(props: {
 		if (part === "agent") return api.setModel(project.id, draft.agent);
 		if (part === "ticketKey") return api.setTicketKey(project.id, draft.ticketKey);
 		if (part === "content") return api.setContent(project.id, contentOf(draft.content));
+		if (part === "rumDomain") return api.setRumDomain(project.id, draft.rumDomain);
 		const tracker = trackerOf(draft.tracker);
 		const saved = await api.setTracker(project.id, tracker);
 		if (tracker && draft.tracker.token) {
@@ -131,9 +136,10 @@ export function ProjectSettings(props: {
 		}
 	};
 
-	const sections: SettingsSection<Pane>[] = [
+	const sections: SettingsSection<SettingsPane>[] = [
 		{ id: "general", label: "General", icon: "settings" },
 		{ id: "content", label: "Content", icon: "pencil" },
+		{ id: "performance", label: "Performance", icon: "gauge" },
 		...(project.source.type === "github"
 			? [{ id: "repository" as const, label: "Repository", icon: "github" as const }]
 			: []),
@@ -235,6 +241,21 @@ export function ProjectSettings(props: {
 					<Group title="Tokens">
 						<ProjectTokenSetting project={project} kind="da" />
 						<ProjectTokenSetting project={project} kind="aem" />
+					</Group>
+				</>
+			)}
+			{pane === "performance" && (
+				<>
+					<PaneHead
+						title="Performance"
+						lead="Where the Performance tab reads the site's real visits from."
+					/>
+					<Group title="Speed data (RUM)">
+						<RumRows
+							project={project}
+							domain={draft.rumDomain}
+							onDomain={(d) => edit("rumDomain", d)}
+						/>
 					</Group>
 				</>
 			)}

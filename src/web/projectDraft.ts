@@ -17,11 +17,13 @@ export interface ProjectDraft {
 	ticketKey: string;
 	tracker: TrackerDraft;
 	content: ContentLink;
+	/** The domain Adobe records the site's visits for. */
+	rumDomain: string;
 }
 
 export type DraftPart = keyof ProjectDraft;
 
-const PARTS: DraftPart[] = ["agent", "ticketKey", "tracker", "content"];
+const PARTS: DraftPart[] = ["agent", "ticketKey", "tracker", "content", "rumDomain"];
 
 /** The project's saved settings as a draft. The content link is the saved one, else the one found. */
 export function draftOf(project: Project, content: ContentInfo | null): ProjectDraft {
@@ -38,6 +40,7 @@ export function draftOf(project: Project, content: ContentInfo | null): ProjectD
 			token: "",
 		},
 		content: content?.link ?? { source: content?.detected === "ue" ? "ue" : "da", url: "" },
+		rumDomain: project.rumDomain ?? "",
 	};
 }
 
@@ -60,7 +63,7 @@ function saved(d: ProjectDraft, part: DraftPart): unknown {
 		return [trackerOf(d.tracker), d.tracker.kind === "github" ? "" : d.tracker.token];
 	if (part === "content") return contentOf(d.content);
 	if (part === "agent") return [d.agent.agent ?? "", d.agent.model ?? ""];
-	return d.ticketKey;
+	return d[part];
 }
 
 /** The parts of the draft that differ from what is saved. */

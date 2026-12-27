@@ -7,8 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Performance lists the sites to connect RUM data for: the project's production domain, the repository on aem.live and aem.page, and Another domain to type one, each with where it comes from. Needs aem-eds-kit 0.4.159 (STUDIO-491)
-- RUM Explorer on Performance opens Adobe's own dashboard for the site's domain. The domain key is never part of the link (STUDIO-491)
+- Project settings has a Performance section for the site's RUM data. Site lists the domains to pick from: the project's production domain, the repository on aem.live and aem.page, and Another domain to type one, each with where it comes from. The RUM domain key is saved there like the other tokens, with Remove. Needs aem-eds-kit 0.4.159 (STUDIO-491)
+- RUM Explorer, on Performance and in Project settings, opens Adobe's own dashboard for the site's domain. The domain key is never part of the link (STUDIO-491)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
 - Issue templates: each type has its sections with a hint under each, and rules for the agent. Templates, in the New issue form, changes them for the project, so every issue of a type reads the same (STUDIO-487)
 - Improve writing: write a few words under the template's headings and the agent rewrites them to the template and completes them from the project. What it added or changed is marked green, with Undo and Keep, and three quick requests sit under the text (STUDIO-487)
@@ -19,11 +19,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
 
 ### Changed
+- The RUM domain and key moved from the Performance tab to Project settings. The tab explains what they are for and opens the settings on that section (STUDIO-491)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
 
 ### Fixed
-- Save in the form that connects the RUM data is as tall as its fields and in line with them (STUDIO-491)
 - A yes in words, sent while a new chat's first answer is still being written, starts the change it accepts. It was marked as accepted and nothing ran (STUDIO-489)
 - The attach button in New issue and the text next to Copy the report line up (STUDIO-487)
 - The right-click menu in the editor on the Code screen has a background again, in the studio's colors, so its items no longer lie over the code (STUDIO-477)
