@@ -1196,12 +1196,6 @@ label.btn {
 	letter-spacing: 0.06em;
 	white-space: nowrap;
 }
-.board-release {
-	width: 100%;
-	justify-content: center;
-	gap: 6px;
-	padding-inline: 4px;
-}
 .board-col .count {
 	font: 12px var(--mono);
 	color: var(--muted);
@@ -6656,20 +6650,6 @@ a.perf-fn:hover .perf-fn-name {
 }
 .diff-hunk {
 	color: var(--muted);
-}
-
-/* A publish request on the work board: a developer publishes the page from the card (STUDIO-365). */
-.board-publish {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	margin-top: 8px;
-}
-/* A long page path wraps in a narrow column instead of being cut. */
-.board-publish .btn {
-	white-space: normal;
-	overflow-wrap: anywhere;
-	height: auto;
 }
 
 /* A role's tour: a note beside the part of the screen it is about, and a ring around that part (STUDIO-383). */

@@ -30,8 +30,6 @@ interface Card {
 	screenshot?: string | null;
 	/** Issues this PR closes. */
 	closes?: number[];
-	/** An open publish request: the page a developer publishes from the board. */
-	publishPath?: string;
 }
 
 export interface Board {
@@ -241,18 +239,17 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 
 	for (const is of raw.issues.nodes) {
 		if (linked.has(is.number)) continue; // shown through its PR
-		const publishPath = publishRequest(is.title, is.labels.nodes);
+		const toPublish = publishRequest(is.title, is.labels.nodes) !== undefined;
 		cards.push({
 			kind: "issue",
 			number: is.number,
 			title: is.title,
 			url: is.url,
-			column: publishPath ? "release" : "prepared",
+			column: toPublish ? "release" : "prepared",
 			author: is.author?.login ?? "ghost",
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
-			publishPath,
 		});
 	}
 

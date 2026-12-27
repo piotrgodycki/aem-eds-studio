@@ -1217,8 +1217,7 @@ export function createApp(opts: {
 		const path = v.pagePath(b.path);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
-		const issue = b.issue === undefined ? undefined : v.issueNumbers([b.issue])[0];
-		const result = await publishPage(p, repo, path, issue);
+		const result = await publishPage(p, repo, path);
 		return "live" in result ? c.json(result) : c.json(result, result.refused ? 403 : 500);
 	});
 	// A content author without the publish role asks a developer: a labelled issue.

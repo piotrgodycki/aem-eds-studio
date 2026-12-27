@@ -66,15 +66,7 @@ const ROLES: Record<string, BoardColumn[]> = {
 	manager: ["prepared", "done"],
 };
 
-function CardView({
-	card,
-	projectId,
-	onChange,
-}: {
-	card: BoardCard;
-	projectId: string;
-	onChange: () => void;
-}) {
+function CardView({ card }: { card: BoardCard }) {
 	const needsShot = card.column === "qa" && !card.screenshot;
 	const waits = waitsOn(card);
 	return (
@@ -113,59 +105,12 @@ function CardView({
 				</span>
 				{waits && <span>{waits}</span>}
 			</div>
-			{card.publishPath && (
-				<PublishRequest
-					projectId={projectId}
-					path={card.publishPath}
-					issue={card.number}
-					onDone={onChange}
-				/>
-			)}
 			{card.preview && card.column !== "done" && (
 				<a href={card.preview} target="_blank" rel="noreferrer" className="board-preview small">
 					<Icon name="external" size={12} /> Preview
 				</a>
 			)}
 		</li>
-	);
-}
-
-/**
- * A content author's publish request: a developer publishes the page with
- * their own AEM role, and the issue is closed with the live link.
- */
-function PublishRequest(props: {
-	projectId: string;
-	path: string;
-	issue: number;
-	onDone: () => void;
-}) {
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState("");
-	return (
-		<div className="board-publish">
-			<button
-				type="button"
-				className="btn btn-accent btn-sm"
-				disabled={busy}
-				onClick={async () => {
-					setBusy(true);
-					setError("");
-					try {
-						const { warning } = await api.publishContent(props.projectId, props.path, props.issue);
-						if (warning) setError(warning);
-						props.onDone();
-					} catch (e) {
-						setError((e as Error).message);
-					} finally {
-						setBusy(false);
-					}
-				}}
-			>
-				{busy ? "Publishing…" : "Publish page"}
-			</button>
-			{error && <p className="error small">{error}</p>}
-		</div>
 	);
 }
 
@@ -332,25 +277,10 @@ export function Board(props: { projectId: string }) {
 										<StudioCardView key={c.key} card={c} />
 									))}
 									{cards.map((c) => (
-										<CardView
-											key={`${c.kind}-${c.number}`}
-											card={c}
-											projectId={props.projectId}
-											onChange={load}
-										/>
+										<CardView key={`${c.kind}-${c.number}`} card={c} />
 									))}
 									{cards.length + own.length === 0 && (
 										<li className="board-empty muted small">{col.empty}</li>
-									)}
-									{col.id === "release" && cards.length > 0 && (
-										<li>
-											<a
-												href={href.releases(props.projectId)}
-												className="btn btn-accent btn-sm board-release"
-											>
-												<Icon name="rocket" size={14} /> Open Releases
-											</a>
-										</li>
 									)}
 								</ul>
 							</div>

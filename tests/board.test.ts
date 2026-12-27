@@ -167,19 +167,13 @@ describe("a publish request on the board", () => {
 			NOW,
 		).cards[0];
 
-	it("carries the page a developer publishes", () => {
-		expect(board("Publish /products/shoes", ["publish-request"]).publishPath).toBe(
-			"/products/shoes",
-		);
-	});
-
 	it("waits to be released, unlike other issues", () => {
 		expect(board("Publish /products/shoes", ["publish-request"]).column).toBe("release");
 		expect(board("Fix the hero", []).column).toBe("prepared");
 	});
 
 	it("needs both the label and the title", () => {
-		expect(board("Publish /products", []).publishPath).toBeUndefined();
-		expect(board("Fix the hero", ["publish-request"]).publishPath).toBeUndefined();
+		expect(board("Publish /products", []).column).toBe("prepared");
+		expect(board("Fix the hero", ["publish-request"]).column).toBe("prepared");
 	});
 });

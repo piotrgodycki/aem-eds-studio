@@ -302,8 +302,6 @@ export interface BoardCard {
 	preview?: string;
 	screenshot?: string | null;
 	closes?: number[];
-	/** An open publish request: the page a developer publishes from the board. */
-	publishPath?: string;
 }
 export interface BoardData {
 	repo: string;
@@ -967,9 +965,9 @@ export const api = {
 		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
 	/** Whether a release is under way in any project. */
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
-	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. `issue`: the publish request to close. */
-	publishContent: (id: string, path: string, issue?: number) =>
-		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path, issue }),
+	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. */
+	publishContent: (id: string, path: string) =>
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path }),
 	/** Ask a developer to publish: a labelled GitHub issue. */
 	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {
