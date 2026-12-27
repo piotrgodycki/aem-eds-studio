@@ -1162,7 +1162,8 @@ label.btn {
 	gap: 14px;
 	overflow-x: auto;
 	padding-bottom: 8px;
-	align-items: start;
+	/* The columns share these rows, so their lists start on one line however long a hint is. */
+	grid-template-rows: auto auto 1fr;
 }
 /* The studio's own work on the board: an accent edge tells it from GitHub's cards. */
 .board-card.studio-card {
@@ -1179,13 +1180,27 @@ label.btn {
 	border: 1px solid var(--line);
 	border-radius: 12px;
 	padding: 12px;
-	/* Five columns fit a 1280px window with the menu open. */
-	min-width: 170px;
+	display: grid;
+	grid-row: 1 / -1;
+	grid-template: subgrid / minmax(0, 1fr);
+	row-gap: 0;
+	/* Six columns fit a 1280px window with the menu open. */
+	min-width: 140px;
 }
 .board-col-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+}
+.board-col-head .eyebrow {
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+}
+.board-release {
+	width: 100%;
+	justify-content: center;
+	gap: 6px;
+	padding-inline: 4px;
 }
 .board-col .count {
 	font: 12px var(--mono);
@@ -1224,6 +1239,7 @@ label.btn {
 }
 .board-title {
 	font-weight: 500;
+	overflow-wrap: anywhere;
 	line-height: 1.35;
 }
 .board-tags {
@@ -6825,17 +6841,69 @@ a.perf-fn:hover .perf-fn-name {
 	border: 0;
 	background: none;
 }
-.code-branch,
-.code-new {
-	display: inline-flex;
+.branch-menu {
+	position: relative;
+	min-width: 0;
+}
+.branch-btn {
+	max-width: 280px;
+	font-family: var(--mono);
+	font-weight: 400;
+}
+.branch-pop {
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 6px);
+	left: 0;
+	width: 340px;
+	max-width: calc(100vw - 32px);
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--ink);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.branch-list {
+	max-height: 320px;
+	overflow-y: auto;
+}
+.branch-pop h3 {
+	margin: 0;
+	padding: 8px 10px 4px;
+	color: var(--muted);
+	font: 600 12px var(--sans);
+}
+.branch-check {
+	flex: none;
+	width: 13px;
+	color: var(--accent);
+}
+.branch-at {
+	flex: none;
+	margin-left: auto;
+	font-size: 11px;
+}
+.branch-new {
+	width: 100%;
+	margin-top: 8px;
+}
+.branch-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.branch-form-head {
+	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-family: var(--mono);
 }
-.code-new input {
-	width: 280px;
-	padding: 5px 10px;
-	font-size: 13px;
+.branch-form-head h3 {
+	padding: 0;
+	color: var(--paper);
+	font-size: 14px;
+}
+.branch-form .btn-accent {
+	justify-content: center;
 }
 .code-body {
 	flex: 1;
@@ -6849,8 +6917,23 @@ a.perf-fn:hover .perf-fn-name {
 	padding: 12px 8px;
 	border-right: 1px solid var(--line);
 }
-.code-search {
+.code-side-head {
+	display: flex;
+	align-items: center;
+	gap: 2px;
 	margin-bottom: 8px;
+}
+.code-side-head .icon-btn,
+.code-entry .icon-btn,
+.code-moved .icon-btn {
+	flex: none;
+	border: 0;
+	background: none;
+}
+.code-search {
+	flex: 1;
+	min-width: 0;
+	margin-right: 4px;
 	padding: 6px 10px;
 	font-size: 13px;
 }
@@ -6859,6 +6942,128 @@ a.perf-fn:hover .perf-fn-name {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+/* A file or folder: its row, and the menu button that shows on it. */
+.code-entry {
+	position: relative;
+}
+.code-entry > .icon-btn {
+	position: absolute;
+	top: 0;
+	right: 4px;
+	height: 27px;
+	background: var(--surface);
+	opacity: 0;
+}
+.code-entry:hover > .icon-btn,
+.code-entry > .icon-btn:focus-visible,
+.code-entry > .icon-btn[aria-expanded="true"] {
+	opacity: 1;
+}
+@media (hover: none) {
+	.code-entry > .icon-btn {
+		background: none;
+		opacity: 1;
+	}
+	.code-entry .code-status {
+		margin-right: 26px;
+	}
+}
+.code-drop {
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* The empty room below the files is the project's own folder too. */
+.code-tree.dragging {
+	min-height: calc(100% - 50px);
+}
+.code-dragged {
+	opacity: 0.45;
+}
+.code-naming {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 2px 6px 2px 10px;
+}
+.code-naming input {
+	flex: 1;
+	min-width: 0;
+	height: 26px;
+	padding: 2px 6px;
+	border-radius: 5px;
+	font: 12.5px / 1.5 var(--mono);
+}
+.code-naming-error {
+	margin: 2px 6px 6px;
+	font-size: 12px;
+}
+.code-menu {
+	position: fixed;
+	z-index: 20;
+	width: 232px;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface-2);
+	box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.9);
+}
+.code-menu button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 7px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--paper);
+	font: 13.5px var(--sans);
+	text-align: left;
+	cursor: pointer;
+}
+.code-menu button:hover,
+.code-menu button:focus-visible {
+	background: var(--line);
+}
+.code-menu button .icon {
+	flex: none;
+	color: var(--muted);
+}
+.code-menu input {
+	margin-bottom: 6px;
+	padding: 6px 10px;
+	font-size: 13px;
+}
+.code-menu ul {
+	max-height: 230px;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+.code-menu li button {
+	font: 12.5px var(--mono);
+	overflow-wrap: anywhere;
+}
+.code-moved {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0 0;
+	padding: 8px 6px 8px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface-2);
+	font-size: 12.5px;
+}
+.code-moved span {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .code-row {
 	display: flex;
@@ -6998,6 +7203,7 @@ a.perf-fn:hover .perf-fn-name {
 .code-main {
 	flex: 1;
 	min-width: 0;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 }
@@ -7044,6 +7250,99 @@ a.perf-fn:hover .perf-fn-name {
 	flex: 1;
 	min-height: 0;
 }
+.code-chat {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	width: min(760px, calc(100% - 32px));
+	max-height: 60%;
+	margin: 0 auto 12px;
+	animation: rise 0.2s ease-out both;
+}
+.code-chat:has(.code-chat-log) {
+	border: 1px solid var(--line);
+	border-radius: 22px;
+	background: var(--side);
+	overflow: hidden;
+}
+.code-chat .composer {
+	position: relative;
+	bottom: auto;
+	box-shadow: none;
+}
+.code-chat:has(.code-chat-log) .composer {
+	border-width: 1px 0 0;
+	border-radius: 0;
+}
+.code-chat .icon-btn {
+	border: 0;
+	background: none;
+}
+.code-chat-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 8px 12px 8px 18px;
+	border-bottom: 1px solid var(--line);
+}
+.code-chat[hidden] {
+	display: none;
+}
+.code-chat-head strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.code-chat-head a {
+	flex: none;
+	margin-left: auto;
+	color: var(--accent);
+}
+.code-chat-link {
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text-2);
+	font: inherit;
+	cursor: pointer;
+}
+.code-chat-link:hover {
+	color: var(--accent);
+}
+.code-chat-log {
+	min-height: 0;
+	overflow-y: auto;
+	padding: 16px 18px;
+	gap: 16px;
+	font-size: 14px;
+}
+.composer > .code-chat-close {
+	position: absolute;
+	top: 10px;
+	right: 12px;
+}
+.code-chat .composer-attachments .tag {
+	margin-left: 0;
+}
+.code-chat-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text-2);
+	font: inherit;
+	cursor: pointer;
+}
+.code-chat-open:hover {
+	color: var(--accent);
+}
+.code-chat-open + .push-right {
+	margin-left: 0;
+}
 .code-empty {
 	flex: 1;
 	display: grid;
@@ -7057,6 +7356,19 @@ a.perf-fn:hover .perf-fn-name {
 	font-size: 12px;
 }
 @media (max-width: 760px) {
+	/* The menu spans the bar instead of starting at its button. */
+	.code-bar {
+		position: relative;
+	}
+	.branch-menu {
+		position: static;
+	}
+	.branch-pop {
+		top: 52px;
+		left: 16px;
+		right: 16px;
+		width: auto;
+	}
 	.code-screen {
 		margin: 0 -16px;
 	}

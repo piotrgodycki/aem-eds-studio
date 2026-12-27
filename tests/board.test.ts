@@ -12,6 +12,15 @@ const pr = (n: number, extra: Record<string, unknown> = {}) => ({
 	labels: nodes([]),
 	assignees: nodes([]),
 	closingIssuesReferences: nodes([] as Array<{ number: number }>),
+	isDraft: false,
+	reviewDecision: null,
+	mergeable: "MERGEABLE",
+	headRefName: `feature/STUDIO-${n}`,
+	baseRefName: "main",
+	body: "",
+	latestOpinionatedReviews: nodes([]),
+	reviewRequests: nodes([]),
+	commits: nodes([]),
 	...extra,
 });
 const issue = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -29,6 +38,7 @@ const NOW = new Date("2026-11-06T12:00:00Z");
 
 describe("work board", () => {
 	const raw = {
+		defaultBranchRef: { name: "main" },
 		open: nodes([
 			pr(1, { isDraft: true, headRefName: "feature/STUDIO-1" }),
 			pr(2, {
@@ -68,7 +78,7 @@ describe("work board", () => {
 		expect(col(3)).toBe("review"); // changes requested
 		expect(col(4)).toBe("qa"); // approved
 		expect(col(5)).toBe("qa"); // labelled QA
-		expect(col(6)).toBe("qa"); // QA passed
+		expect(col(6)).toBe("release"); // QA passed
 	});
 
 	it("keeps issues prepared until a PR takes them, and shows recent work as done", () => {
@@ -96,6 +106,37 @@ describe("work board", () => {
 			qaPassed: true,
 			next: ["qa-anna"],
 		});
+	});
+});
+
+describe("a pull request that passed QA", () => {
+	const column = (extra: Record<string, unknown>) =>
+		buildBoard(
+			"acme/site",
+			{
+				defaultBranchRef: { name: "main" },
+				open: nodes([pr(6, { labels: nodes([label("qa"), label("qa-passed")]), ...extra })]),
+				merged: nodes([]),
+				issues: nodes([]),
+				closed: nodes([]),
+			} as unknown as RawRepo,
+			NOW,
+		).cards[0].column;
+	const checks = (state: string) => nodes([{ commit: { statusCheckRollup: { state } } }]);
+
+	it("is to release when nothing holds it back", () => {
+		expect(column({ commits: checks("SUCCESS") })).toBe("release");
+	});
+
+	it("stays in QA while something holds it back", () => {
+		expect(column({ commits: checks("FAILURE") })).toBe("qa");
+		expect(column({ commits: checks("PENDING") })).toBe("qa");
+		expect(column({ mergeable: "CONFLICTING" })).toBe("qa");
+		expect(column({ reviewDecision: "REVIEW_REQUIRED" })).toBe("qa");
+		expect(column({ latestOpinionatedReviews: nodes([{ state: "CHANGES_REQUESTED" }]) })).toBe(
+			"qa",
+		);
+		expect(column({ baseRefName: "feature/STUDIO-1" })).toBe("qa");
 	});
 });
 
@@ -130,6 +171,11 @@ describe("a publish request on the board", () => {
 		expect(board("Publish /products/shoes", ["publish-request"]).publishPath).toBe(
 			"/products/shoes",
 		);
+	});
+
+	it("waits to be released, unlike other issues", () => {
+		expect(board("Publish /products/shoes", ["publish-request"]).column).toBe("release");
+		expect(board("Fix the hero", []).column).toBe("prepared");
 	});
 
 	it("needs both the label and the title", () => {

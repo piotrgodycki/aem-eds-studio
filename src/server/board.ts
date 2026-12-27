@@ -7,7 +7,7 @@ import { PUBLISH_LABEL, pathFromTitle } from "./publish-request.js";
  * can be tested without GitHub.
  */
 
-type Column = "prepared" | "progress" | "review" | "qa" | "done";
+type Column = "prepared" | "progress" | "review" | "qa" | "release" | "done";
 
 interface Card {
 	kind: "issue" | "pr";
@@ -42,8 +42,10 @@ export interface Board {
 
 const QUERY = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     open: pullRequests(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { ...pr isDraft reviewDecision headRefName body
+      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName body
+        latestOpinionatedReviews(first: 10) { nodes { state } }
         reviewRequests(first: 5) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
     }
@@ -72,6 +74,14 @@ interface RawLabel {
 	name: string;
 	color: string;
 }
+/** What GitHub says about merging an open pull request. */
+export interface Mergeability {
+	reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+	mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
+	baseRefName: string;
+	labels: Nodes<{ name: string }>;
+	latestOpinionatedReviews: Nodes<{ state: string }> | null;
+}
 interface RawPr {
 	number: number;
 	title: string;
@@ -81,13 +91,15 @@ interface RawPr {
 	labels: Nodes<RawLabel>;
 	assignees: Nodes<{ login: string }>;
 	closingIssuesReferences: Nodes<{ number: number }>;
-	isDraft?: boolean;
-	reviewDecision?: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
-	headRefName?: string;
-	body?: string;
-	reviewRequests?: Nodes<{ requestedReviewer: { login?: string; name?: string } | null }>;
-	commits?: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
 	mergedAt?: string;
+}
+interface RawOpenPr extends Omit<RawPr, "labels">, Mergeability {
+	labels: Nodes<RawLabel>;
+	isDraft: boolean;
+	headRefName: string;
+	body: string;
+	reviewRequests: Nodes<{ requestedReviewer: { login?: string; name?: string } | null }>;
+	commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
 }
 interface RawIssue {
 	number: number;
@@ -101,7 +113,8 @@ interface RawIssue {
 	assignees?: Nodes<{ login: string }>;
 }
 export interface RawRepo {
-	open: Nodes<RawPr>;
+	defaultBranchRef: { name: string } | null;
+	open: Nodes<RawOpenPr>;
 	merged: Nodes<RawPr>;
 	issues: Nodes<RawIssue>;
 	closed: Nodes<RawIssue>;
@@ -142,6 +155,26 @@ export const ciState = (s: string | undefined): Card["ci"] => {
 	return "pending";
 };
 
+/**
+ * GitHub decides only where the repository's rules ask for a review. Elsewhere the
+ * decision is empty, so the reviews themselves say whether someone asked for changes.
+ */
+function changesRequested(pr: Mergeability): boolean {
+	if (pr.reviewDecision) return pr.reviewDecision === "CHANGES_REQUESTED";
+	return !!pr.latestOpinionatedReviews?.nodes.some((r) => r.state === "CHANGES_REQUESTED");
+}
+
+/** The first thing that holds a pull request back, or null when it can be released. */
+export function waitsFor(pr: Mergeability, ci: Card["ci"], qaPassed: boolean): string | null {
+	if (changesRequested(pr)) return "Changes requested";
+	if (pr.mergeable === "CONFLICTING") return `Conflicts with ${pr.baseRefName}`;
+	if (ci === "failure") return "Checks failed";
+	if (ci === "pending") return "Checks running";
+	if (pr.reviewDecision === "REVIEW_REQUIRED") return "Waits for approval";
+	if (has(pr.labels.nodes, QA_LABELS) && !qaPassed) return "Waits for QA";
+	return null;
+}
+
 /** The page an issue asks a developer to publish, when it is a publish request. */
 export function publishRequest(title: string, labels: Array<{ name: string }>): string | undefined {
 	return labels.some((l) => l.name === PUBLISH_LABEL)
@@ -155,14 +188,18 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 	const recent = (iso?: string) =>
 		!!iso && now.getTime() - new Date(iso).getTime() <= DONE_DAYS * 86_400_000;
 	const linked = new Set<number>();
+	const defaultBranch = raw.defaultBranchRef?.name ?? "main";
 
 	for (const pr of raw.open.nodes) {
 		const labels = pr.labels.nodes;
 		for (const i of pr.closingIssuesReferences.nodes) linked.add(i.number);
 		const qaPassed = has(labels, QA_PASSED);
 		const forQa = qaPassed || has(labels, QA_LABELS) || pr.reviewDecision === "APPROVED";
-		const column: Column = pr.isDraft ? "progress" : forQa ? "qa" : "review";
-		const reviewers = (pr.reviewRequests?.nodes ?? [])
+		const ci = ciState(pr.commits.nodes[0]?.commit.statusCheckRollup?.state);
+		const canGoOut =
+			qaPassed && pr.baseRefName === defaultBranch && waitsFor(pr, ci, qaPassed) === null;
+		const column: Column = pr.isDraft ? "progress" : canGoOut ? "release" : forQa ? "qa" : "review";
+		const reviewers = pr.reviewRequests.nodes
 			.map((r) => r.requestedReviewer?.login ?? r.requestedReviewer?.name)
 			.filter((x): x is string => !!x);
 		const assignees = pr.assignees.nodes.map((a) => a.login);
@@ -176,10 +213,10 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: column === "review" ? (reviewers.length ? reviewers : assignees) : assignees,
 			labels,
 			updatedAt: pr.updatedAt,
-			ci: ciState(pr.commits?.nodes[0]?.commit.statusCheckRollup?.state),
-			changesRequested: pr.reviewDecision === "CHANGES_REQUESTED",
+			ci,
+			changesRequested: changesRequested(pr),
 			qaPassed,
-			preview: pr.headRefName ? previewUrl(repo, pr.headRefName) : undefined,
+			preview: previewUrl(repo, pr.headRefName),
 			screenshot: firstImage(pr.body),
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 		});
@@ -204,17 +241,18 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 
 	for (const is of raw.issues.nodes) {
 		if (linked.has(is.number)) continue; // shown through its PR
+		const publishPath = publishRequest(is.title, is.labels.nodes);
 		cards.push({
 			kind: "issue",
 			number: is.number,
 			title: is.title,
 			url: is.url,
-			column: "prepared",
+			column: publishPath ? "release" : "prepared",
 			author: is.author?.login ?? "ghost",
 			next: (is.assignees?.nodes ?? []).map((a) => a.login),
 			labels: is.labels.nodes,
 			updatedAt: is.updatedAt,
-			publishPath: publishRequest(is.title, is.labels.nodes),
+			publishPath,
 		});
 	}
 

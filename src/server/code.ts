@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { lstat, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gitAuthEnv, githubToken } from "./github.js";
 import { branch as branchName, InputError } from "./validate.js";
@@ -23,6 +23,8 @@ export interface CodeState {
 	/** It is the branch pull requests go into, so a commit needs a branch of its own. */
 	onDefault: boolean;
 	files: string[];
+	/** Folders with nothing in them: git doesn't know them, so they are read from disk. */
+	emptyFolders: string[];
 	/** What the next commit takes, as in git's index: whoever staged it. */
 	staged: CodeChange[];
 	/** What is on disk but not staged; a file staged and then edited again is in both lists. */
@@ -139,12 +141,37 @@ const isWorkFile = (file: string) => file.startsWith("tmp/eds-cli/");
 
 const byName = (a: CodeChange, b: CodeChange) => a.path.localeCompare(b.path);
 
+/** The folders below this one that hold nothing at all. */
+async function emptyBelow(root: string, folder: string): Promise<string[]> {
+	const entries = await readdir(path.join(root, folder), { withFileTypes: true }).catch(() => null);
+	if (!entries) return [];
+	if (!entries.length) return [folder];
+	const inside = entries.filter(
+		(e) => e.isDirectory() && e.name !== ".git" && e.name !== "node_modules",
+	);
+	return (await Promise.all(inside.map((e) => emptyBelow(root, `${folder}/${e.name}`)))).flat();
+}
+
+/** Empty folders git doesn't ignore. git names each untracked folder once, so what is in it is walked. */
+async function emptyFolders(root: string): Promise<string[]> {
+	const untracked = lines(
+		await readGit(root, ["ls-files", "-z", "--others", "--exclude-standard", "--directory"]),
+	).filter((entry) => entry.endsWith("/") && !isWorkFile(entry));
+	const found = await Promise.all(untracked.map((f) => emptyBelow(root, f.slice(0, -1))));
+	const kept = await Promise.all(
+		found
+			.flat()
+			.map(async (f) => (isWorkFile(`${f}/`) || (await isIgnored(root, `${f}/`)) ? [] : [f])),
+	);
+	return kept.flat().sort();
+}
+
 /** The project's files, its branch and what isn't committed yet. */
 export async function codeState(root: string): Promise<CodeState> {
 	await readGit(root, ["rev-parse", "--is-inside-work-tree"]).catch(() => {
 		throw new InputError("This project's folder isn't a git repository yet. Run git init in it.");
 	});
-	const [tracked, untracked, branch, staged, unstaged] = await Promise.all([
+	const [tracked, untracked, branch, staged, unstaged, empty] = await Promise.all([
 		readGit(root, ["ls-files", "-z"]).then(lines),
 		readGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]).then((out) =>
 			lines(out).filter((file) => !isWorkFile(file)),
@@ -153,6 +180,7 @@ export async function codeState(root: string): Promise<CodeState> {
 		// Without the files a merge left in conflict: they can't be committed until they are staged.
 		headTree(root).then((head) => diffNames(root, "--cached", "--diff-filter=u", head)),
 		diffNames(root),
+		emptyFolders(root),
 	]);
 	const changes = [
 		...unstaged,
@@ -165,6 +193,7 @@ export async function codeState(root: string): Promise<CodeState> {
 		branch,
 		onDefault: !!branch && (await isDefaultBranch(root, branch)),
 		files,
+		emptyFolders: empty,
 		staged: staged.sort(byName),
 		changes,
 	};
@@ -183,11 +212,16 @@ const isIgnored = (root: string, file: string) =>
 		},
 	);
 
+type Kind = "file" | "folder" | null;
+
 /**
- * The file's place on disk, if the page may work with it: inside the project,
- * not through a link, not git's own and not ignored by git.
+ * A path's place on disk, if the page may work with it: inside the project,
+ * not through a link, not git's own and not ignored by git. `kind` is what is there now.
  */
-async function projectFile(root: string, file: unknown): Promise<{ rel: string; abs: string }> {
+async function projectPath(
+	root: string,
+	file: unknown,
+): Promise<{ rel: string; abs: string; kind: Kind }> {
 	const refuse = () => new InputError("That file can't be edited here.");
 	if (typeof file !== "string" || !file || file.length > 500 || /[\0\r\n\\]/.test(file))
 		throw refuse();
@@ -200,10 +234,16 @@ async function projectFile(root: string, file: unknown): Promise<{ rel: string; 
 	const [realRoot, realParent] = await Promise.all([realpath(root), realpath(parent)]);
 	if (realParent !== path.join(realRoot, path.relative(root, parent))) throw refuse();
 	const there = await lstat(abs).catch(() => null);
-	if (there && !there.isFile()) throw refuse();
+	if (there && !there.isFile() && !there.isDirectory()) throw refuse();
 	if (await isIgnored(root, file))
 		throw new InputError(`Git ignores ${file}, so it can't be edited here.`);
-	return { rel: file, abs };
+	return { rel: file, abs, kind: there && (there.isFile() ? "file" : "folder") };
+}
+
+async function projectFile(root: string, file: unknown): Promise<{ rel: string; abs: string }> {
+	const { kind, ...place } = await projectPath(root, file);
+	if (kind === "folder") throw new InputError("That file can't be edited here.");
+	return place;
 }
 
 const versionOf = (bytes: Buffer) => createHash("sha1").update(bytes).digest("hex");
@@ -259,6 +299,40 @@ export async function writeCode(
 	// Written in place, so the file keeps its permissions.
 	await writeFile(abs, bytes);
 	return { version: versionOf(bytes) };
+}
+
+/** A folder .gitignore names with a trailing slash is only matched when asked with one. */
+async function refuseIgnoredFolder(root: string, folder: string) {
+	if (await isIgnored(root, `${folder}/`))
+		throw new InputError(`Git ignores ${folder}, so it can't be used here.`);
+}
+
+/** Make an empty folder, with the ones above it. */
+export async function makeFolder(root: string, folder: unknown): Promise<void> {
+	const { rel, abs, kind } = await projectPath(root, folder);
+	if (kind) throw new InputError(`${rel} is there already.`);
+	await refuseIgnoredFolder(root, rel);
+	await mkdir(abs, { recursive: true });
+}
+
+/**
+ * Move or rename a file or a folder with all that is in it. It never lands on
+ * something that is there already. Git isn't told: it sees the move once it is staged.
+ */
+export async function moveCode(root: string, b: { from?: unknown; to?: unknown }): Promise<void> {
+	const [from, to] = await Promise.all([projectPath(root, b.from), projectPath(root, b.to)]);
+	if (!from.kind) throw new InputError(`${from.rel} isn't there any more.`);
+	if (to.rel.startsWith(`${from.rel}/`))
+		throw new InputError("A folder can't be moved into itself.");
+	// On macOS and Windows a name that differs only in case is the same file, which may be renamed.
+	const sameFile = async () => {
+		const [a, z] = await Promise.all([lstat(from.abs), lstat(to.abs)]);
+		return a.ino === z.ino && from.rel.toLowerCase() === to.rel.toLowerCase();
+	};
+	if (to.kind && !(await sameFile())) throw new InputError(`${to.rel} is there already.`);
+	if (from.kind === "folder") await refuseIgnoredFolder(root, to.rel);
+	await mkdir(path.dirname(to.abs), { recursive: true });
+	await rename(from.abs, to.abs);
 }
 
 /** The project's scripts and styles, for completions across files. */
@@ -367,5 +441,90 @@ export async function pushCode(root: string, branch: string): Promise<void> {
 	await git(root, ["push", "--set-upstream", "origin", `refs/heads/${branch}`], {
 		env: token ? gitAuthEnv(token) : {},
 		timeout: 5 * 60_000,
+	});
+}
+
+export interface CodeBranch {
+	name: string;
+	/** Only on GitHub so far: switching to it makes a local branch that follows it. */
+	remote?: true;
+	/** The last commit on it, as an ISO date. */
+	at: string;
+}
+
+export interface CodeBranches {
+	branches: CodeBranch[];
+	/** The branch pull requests go into. */
+	base: string | null;
+}
+
+/** The branches here and on origin as of the last fetch, the latest work first. */
+export async function codeBranches(root: string): Promise<CodeBranches> {
+	const refs = await readGit(root, [
+		"for-each-ref",
+		"--sort=-committerdate",
+		"--format=%(refname)%09%(committerdate:iso-strict)",
+		"refs/heads",
+		"refs/remotes/origin",
+	]);
+	const branches = new Map<string, CodeBranch>();
+	const remote: CodeBranch[] = [];
+	for (const line of refs.split("\n").filter(Boolean)) {
+		const [ref, at] = line.split("\t");
+		const name = ref.replace(/^refs\/(heads|remotes\/origin)\//, "");
+		if (ref.startsWith("refs/heads/")) branches.set(name, { name, at });
+		else if (name !== "HEAD") remote.push({ name, at, remote: true });
+	}
+	for (const b of remote) if (!branches.has(b.name)) branches.set(b.name, b);
+	const all = [...branches.values()];
+	let base: string | null = null;
+	for (const b of all) if (await isDefaultBranch(root, b.name)) base = b.name;
+	return { branches: all, base };
+}
+
+/** Bring origin's branches up to date, with the studio's GitHub sign-in when it has one. */
+export async function fetchCode(root: string): Promise<void> {
+	const token = await githubToken();
+	await git(root, ["fetch", "--quiet", "origin"], { env: token ? gitAuthEnv(token) : {} });
+}
+
+/** Where a new branch starts: on origin's copy when the local one is only behind it. */
+async function startOf(root: string, name: string): Promise<string> {
+	const known = (await codeBranches(root)).branches.find((b) => b.name === name);
+	if (!known) throw new InputError(`There is no branch ${name}.`);
+	const [here, there] = [`refs/heads/${name}`, `refs/remotes/origin/${name}`];
+	if (known.remote) return there;
+	return git(root, ["merge-base", "--is-ancestor", here, there]).then(
+		() => there,
+		() => here,
+	);
+}
+
+export interface BranchRequest {
+	branch: string;
+	/** Start it as a new branch, from `from` or from where the project is now. */
+	create?: boolean;
+	from?: string;
+}
+
+/**
+ * Check out a branch. What isn't committed comes along, as with git switch. When
+ * a file would be overwritten, git changes nothing and the error names it.
+ */
+export async function switchBranch(root: string, o: BranchRequest): Promise<void> {
+	let args = [o.branch];
+	if (o.create) {
+		if ((await codeBranches(root)).branches.some((b) => b.name === o.branch))
+			throw new InputError(`There is a branch ${o.branch} already.`);
+		args = ["--no-track", "--create", o.branch];
+		if (o.from) args.push(await startOf(root, o.from));
+	}
+	await git(root, ["switch", ...args]).catch((e: Error) => {
+		// git lists the files it would overwrite, each on a line that starts with a tab.
+		const files = [...e.message.matchAll(/^\t(.+)$/gm)].map((m) => m[1]);
+		if (!files.length) throw new InputError(e.message.replace(/^(fatal|error): /, ""));
+		throw new InputError(
+			`${files.join(", ")} would be overwritten. Commit or discard ${files.length === 1 ? "it" : "them"} first. You are still on the same branch.`,
+		);
 	});
 }

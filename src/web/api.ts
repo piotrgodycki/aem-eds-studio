@@ -64,6 +64,14 @@ export interface Commit {
 }
 
 /** One message in a project's chat (src/server/chat.ts). */
+/** Lines selected on the Code screen, as the editor holds them. */
+export interface CodeQuote {
+	path: string;
+	start: number;
+	end: number;
+	text: string;
+}
+
 export interface ChatMessage {
 	role: "user" | "agent";
 	text: string;
@@ -277,7 +285,7 @@ export interface Repo {
 	description: string | null;
 }
 
-export type BoardColumn = "prepared" | "progress" | "review" | "qa" | "done";
+export type BoardColumn = "prepared" | "progress" | "review" | "qa" | "release" | "done";
 export interface BoardCard {
 	kind: "issue" | "pr";
 	number: number;
@@ -676,6 +684,13 @@ export interface CodeChange {
 /** Discard puts a file back to its staged text, and deletes one git doesn't know yet. */
 export type StageAction = "stage" | "unstage" | "discard";
 
+export interface CodeBranch {
+	name: string;
+	/** Only on GitHub so far. */
+	remote?: true;
+	at: string;
+}
+
 /** The project's folder as git sees it (code.ts on the server). */
 export interface CodeState {
 	/** Null when no branch is checked out. */
@@ -683,6 +698,8 @@ export interface CodeState {
 	/** Pull requests go into this branch, so a commit needs one of its own. */
 	onDefault: boolean;
 	files: string[];
+	/** Folders with nothing in them yet, which git doesn't know. */
+	emptyFolders: string[];
 	/** What the next commit takes. */
 	staged: CodeChange[];
 	/** What isn't staged; a file can be in both. */
@@ -761,8 +778,19 @@ export const api = {
 	/** A null text deletes the file; `version` is the one it was read as, null for a new file. */
 	saveCode: (id: string, path: string, text: string | null, version: string | null) =>
 		call<{ version: string | null }>("PUT", `${p(id)}/code/file`, { path, text, version }),
+	makeFolder: (id: string, path: string) =>
+		call<{ ok: true }>("POST", `${p(id)}/code/folder`, { path }),
+	moveCode: (id: string, from: string, to: string) =>
+		call<{ ok: true }>("POST", `${p(id)}/code/move`, { from, to }),
 	changeStaged: (id: string, action: StageAction, paths: string[]) =>
 		call<{ ok: true }>("POST", `${p(id)}/code/changes`, { action, paths }),
+	codeBranches: (id: string) =>
+		call<{ branches: CodeBranch[]; base: string | null }>("GET", `${p(id)}/code/branches`),
+	fetchCode: (id: string) => call<{ ok: true }>("POST", `${p(id)}/code/fetch`),
+	switchBranch: (
+		id: string,
+		b: { branch?: string; ticket?: Ticket; create?: boolean; from?: string },
+	) => call<{ branch: string }>("POST", `${p(id)}/code/branch`, b),
 	commitCode: (
 		id: string,
 		b: {
@@ -1013,6 +1041,7 @@ export const api = {
 			text: string;
 			pulls?: number[];
 			quotes?: Array<{ thread: string; text: string }>;
+			code?: CodeQuote[];
 			threads?: string[];
 			drafts?: string[];
 			blocks?: string[];

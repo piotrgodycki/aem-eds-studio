@@ -1,4 +1,4 @@
-import { type DragEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AgentChips } from "./AgentChips.js";
 import {
 	api,
@@ -18,11 +18,12 @@ import { JobLog } from "./JobLog.js";
 import { madeVersionWithIssues, startedJob } from "./jobState.js";
 import { Markdown } from "./Markdown.js";
 import { type Mention, useMentions } from "./Mentions.js";
+import { useAnswers, useGrowingBox } from "./openThread.js";
 import { NewDraft, toBase64 } from "./ProjectView.js";
 import { type DraggedPull, PULL_DRAG_TYPE } from "./PullsPanel.js";
 import { href } from "./router.js";
 import { type SlashCommand, useSlash } from "./SlashMenu.js";
-import { type DraggedThread, markSeen, THREAD_DRAG_TYPE, THREADS_CHANGED } from "./ThreadLinks.js";
+import { type DraggedThread, THREAD_DRAG_TYPE, THREADS_CHANGED } from "./ThreadLinks.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 import { useOutside } from "./useOutside.js";
 import { useWorkRole, type WorkRole } from "./workRole.js";
@@ -72,7 +73,8 @@ function BlockActionCard(props: {
 	confirmed?: { jobId?: string; latest: boolean };
 	/** The answer it sits under, so the check runs it through the thread, which remembers it. */
 	from?: { threadId: string; at: string; ran?: { jobId?: string } };
-	onBuild: (a: BlockAction) => void;
+	/** Opens a new block's form. Without it, the card leads to the thread in Chat, which has the form. */
+	onBuild?: (a: BlockAction) => void;
 }) {
 	const { action, project, confirmed } = props;
 	const [error, setError] = useState("");
@@ -86,7 +88,7 @@ function BlockActionCard(props: {
 	// A yes in words to a new block opens its form, once, while it is the latest message.
 	const opened = useRef(false);
 	useEffect(() => {
-		if (!confirmed?.latest || action.type !== "block" || opened.current) return;
+		if (!confirmed?.latest || action.type !== "block" || opened.current || !props.onBuild) return;
 		opened.current = true;
 		props.onBuild(action);
 	}, [confirmed?.latest, action, props.onBuild]);
@@ -125,6 +127,8 @@ function BlockActionCard(props: {
 		if (confirmed?.latest && !confirmed.jobId && action.type === "refine" && usesTickets(project))
 			setAskTicket(true);
 	}, [confirmed?.latest, confirmed?.jobId, action.type, project]);
+	const live = !job && !ran && !props.past && (!confirmed || askTicket);
+	const formElsewhere = action.type === "block" && !props.onBuild;
 	const design = action.type === "block" && action.design ? new URL(action.design) : undefined;
 	return (
 		<div className={`action-bubble${job || ran ? " started" : ""}${props.past ? " past" : ""}`}>
@@ -144,7 +148,15 @@ function BlockActionCard(props: {
 						<span className="muted small">“{action.feedback}”</span>
 					)}
 				</span>
-				{!job && !ran && !props.past && (!confirmed || askTicket) && (
+				{live && formElsewhere && props.from && (
+					<a
+						className="btn btn-outline btn-sm push-right"
+						href={href.thread(project.id, props.from.threadId)}
+					>
+						Set it up in Chat
+					</a>
+				)}
+				{live && !formElsewhere && (
 					<button
 						type="button"
 						className="check-btn"
@@ -153,7 +165,7 @@ function BlockActionCard(props: {
 						disabled={askTicket && !ticket.number}
 						onClick={() => {
 							if (action.type === "block") {
-								props.onBuild(action);
+								props.onBuild?.(action);
 								// Its form is open: remember that, so the card doesn't ask again.
 								if (props.from) void run();
 							} else void run();
@@ -283,11 +295,11 @@ function Welcome(props: { project: Project; role: WorkRole; onStart: (s: Starter
 	);
 }
 
-function Message(props: {
+export function Message(props: {
 	project: Project;
 	threadId: string;
 	m: ChatMessage;
-	onBuild: (a: BlockAction) => void;
+	onBuild?: (a: BlockAction) => void;
 	/** Only the last message's proposal is live; earlier ones are greyed out. */
 	latest: boolean;
 }) {
@@ -404,6 +416,7 @@ function sentIcon(title: string): Parameters<typeof Icon>[0]["name"] {
 	const starts: Array<[string, Parameters<typeof Icon>[0]["name"]]> = [
 		["Quote", "quote"],
 		["Thread", "chat"],
+		["Code ", "code"],
 		["Image ", "paperclip"],
 		["File ", "paperclip"],
 		["Draft ", "desktop"],
@@ -503,42 +516,16 @@ export function ChatView(props: { project: Project; threadId?: string }) {
 	const [dragOver, setDragOver] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const box = useRef<HTMLTextAreaElement>(null);
-
-	// The message box grows with the text, up to a limit, then scrolls.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: measure again whenever the text changes
-	useLayoutEffect(() => {
-		const el = box.current;
-		if (!el) return;
-		el.style.height = "auto";
-		el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
-		// A scrollbar only once the text no longer fits.
-		el.style.overflowY = el.scrollHeight > 240 ? "auto" : "hidden";
-	}, [text]);
+	const box = useGrowingBox(text);
 
 	useEffect(() => {
 		if (threadId) api.chat(project.id, threadId).then(setThread, (e: Error) => setError(e.message));
 	}, [project.id, threadId]);
 
 	// The agent is answering, or messages wait for it: keep reading the thread.
-	const waiting = thread?.messages.some((m) => m.jobId || m.queued);
+	const waiting = useAnswers(project.id, thread, setThread);
 	// Only a proposal on the very last message is live; once the talk moves on it greys out.
 	const lastMessage = thread?.messages.at(-1);
-	useEffect(() => {
-		if (!thread || !waiting) return;
-		const t = setTimeout(() => api.chat(project.id, thread.id).then(setThread, () => {}), 1500);
-		return () => clearTimeout(t);
-	}, [project.id, thread, waiting]);
-	// The answers on screen are seen.
-	const shownId = thread?.id;
-	const answeredAt = thread?.messages.findLast((m) => m.role === "agent" && !m.jobId)?.at;
-	useEffect(() => {
-		if (shownId && answeredAt) markSeen(project.id, shownId, answeredAt);
-	}, [project.id, shownId, answeredAt]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: tell the side menu when this thread starts or stops working
-	useEffect(() => {
-		window.dispatchEvent(new Event(THREADS_CHANGED));
-	}, [waiting]);
 	// The page is the scroller and the message box floats over its bottom, so
 	// scroll to the very end: the newest message then sits above the box. A new,
 	// empty thread stays at the top; an opened thread jumps there without a glide.

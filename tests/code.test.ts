@@ -7,15 +7,19 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/app.js";
 import {
 	changeStaged,
+	codeBranches,
 	codeSources,
 	codeState,
 	commitCode,
 	FileChanged,
+	makeFolder,
+	moveCode,
 	pushCode,
 	readCode,
+	switchBranch,
 	writeCode,
 } from "../src/server/code.js";
-import { folderTree } from "../src/web/CodeTree.js";
+import { folderTree, moveTarget } from "../src/web/CodeTree.js";
 
 let tmp = "";
 let root = "";
@@ -181,6 +185,45 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		expect(existsSync(path.join(root, "blocks/a/b.js"))).toBe(false);
 	});
 
+	it("makes folders, and lists the empty ones git doesn't know", async () => {
+		await makeFolder(root, "blocks/hero/icons");
+		await makeFolder(root, "blocks/cards/img");
+		await put("new/a.js", "");
+		await makeFolder(root, "new/empty");
+		await mkdir(path.join(root, "tmp/ignored"), { recursive: true });
+		await mkdir(path.join(root, "tmp/eds-cli/drafts"), { recursive: true });
+		expect((await codeState(root)).emptyFolders).toEqual([
+			"blocks/cards/img",
+			"blocks/hero/icons",
+			"new/empty",
+		]);
+		await expect(makeFolder(root, "blocks/cards")).rejects.toThrow("there already");
+		for (const folder of ["tmp", "tmp/x"])
+			await expect(makeFolder(root, folder)).rejects.toThrow("ignores");
+		await expect(makeFolder(root, "../out")).rejects.toThrow("can't be edited here");
+	});
+
+	it("moves and renames files and folders, never over another", async () => {
+		await moveCode(root, { from: "old.css", to: "styles/new.css" });
+		await moveCode(root, { from: "blocks/cards", to: "blocks/tiles" });
+		expect(await onDisk("styles/new.css")).toBe("a {}\n");
+		const state = await codeState(root);
+		expect(state.files).toEqual([
+			".gitignore",
+			"blocks/tiles/cards.js",
+			"styles/new.css",
+			"styles/styles.css",
+		]);
+		const move = (from: string, to: string) => moveCode(root, { from, to });
+		await expect(move("styles/new.css", "styles/styles.css")).rejects.toThrow("there already");
+		await expect(move("blocks", "blocks/tiles/blocks")).rejects.toThrow("into itself");
+		await expect(move("gone.css", "a.css")).rejects.toThrow("any more");
+		await expect(move("blocks", "tmp")).rejects.toThrow("ignores");
+		await expect(move("styles", "../styles")).rejects.toThrow("can't be edited here");
+		await expect(move(".env", "env.txt")).rejects.toThrow("ignores");
+		expect(await onDisk("styles/styles.css")).toContain("--link-color");
+	});
+
 	it("stays inside the project, and out of git's own and ignored files", async () => {
 		await writeFile(path.join(tmp, "secret.txt"), "secret");
 		for (const file of ["../secret.txt", "/etc/passwd", ".git/config", "a/../../secret.txt", ""])
@@ -258,6 +301,67 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 		expect(await commitCode(root, { message: "Old", take: "all" })).toBe("main");
 	});
 
+	describe("branches", () => {
+		/** A branch from main whose one commit writes `file`. */
+		const branchWith = async (name: string, file: string, text: string) => {
+			git("switch", "-q", "-c", name, "main");
+			await put(file, text);
+			git("add", file);
+			git("commit", "-q", "-m", name);
+			git("switch", "-q", "main");
+		};
+
+		it("lists the ones here and the ones only on origin", async () => {
+			await branchWith("feature/STUDIO-1", "a.css", "");
+			await branchWith("feature/STUDIO-2", "b.css", "");
+			git("push", "-q", "origin", "main", "feature/STUDIO-1", "feature/STUDIO-2");
+			git("branch", "-q", "-D", "feature/STUDIO-2");
+			git("remote", "set-head", "origin", "main");
+			const { branches, base } = await codeBranches(root);
+			expect(base).toBe("main");
+			expect(new Map(branches.map((b) => [b.name, b.remote]))).toEqual(
+				new Map([
+					["main", undefined],
+					["feature/STUDIO-1", undefined],
+					["feature/STUDIO-2", true],
+				]),
+			);
+			await switchBranch(root, { branch: "feature/STUDIO-2" });
+			expect(git("rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/feature/STUDIO-2");
+		});
+
+		it("takes uncommitted files along, and never writes over one", async () => {
+			await branchWith("feature/STUDIO-1", "a.css", "");
+			await branchWith("bug/STUDIO-2", "old.css", "theirs {}\n");
+			await put("old.css", "mine {}\n");
+			await switchBranch(root, { branch: "feature/STUDIO-1" });
+			expect(await onDisk("old.css")).toBe("mine {}\n");
+			await expect(switchBranch(root, { branch: "bug/STUDIO-2" })).rejects.toThrow(
+				"old.css would be overwritten",
+			);
+			expect((await codeState(root)).branch).toBe("feature/STUDIO-1");
+			expect(await onDisk("old.css")).toBe("mine {}\n");
+		});
+
+		it("starts one from origin's newer main, or from where the project is", async () => {
+			await put("newer.css", "");
+			git("add", "newer.css");
+			git("commit", "-q", "-m", "newer");
+			const newer = git("rev-parse", "HEAD");
+			git("push", "-q", "origin", "main");
+			git("reset", "-q", "--hard", "HEAD~1");
+			const older = git("rev-parse", "HEAD");
+			await switchBranch(root, { branch: "feature/STUDIO-1", create: true });
+			expect(git("rev-parse", "HEAD")).toBe(older);
+			await switchBranch(root, { branch: "feature/STUDIO-2", create: true, from: "main" });
+			expect(git("rev-parse", "HEAD")).toBe(newer);
+			const again = { branch: "feature/STUDIO-1", create: true };
+			await expect(switchBranch(root, again)).rejects.toThrow("already");
+			const nowhere = { branch: "feature/STUDIO-3", create: true, from: "gone" };
+			await expect(switchBranch(root, nowhere)).rejects.toThrow("no branch gone");
+		});
+	});
+
 	it("isn't there for a paired device", async () => {
 		const res = await createApp({ key: null }).request(
 			"http://studio.local/api/projects/x/code/file?path=a",
@@ -277,5 +381,13 @@ describe("the file tree", () => {
 			{ name: "cards.js", path: "blocks/cards/cards.js" },
 		]);
 		expect(tree.folders[0].files[0].name).toBe("a.md");
+	});
+	it("shows empty folders, and knows where a dragged entry lands", () => {
+		const tree = folderTree(["blocks/cards/cards.js"], ["blocks/hero"]);
+		expect(tree.folders[0].folders.map((f) => f.name)).toEqual(["cards", "hero"]);
+		expect(moveTarget("blocks/cards/cards.js", "blocks/hero")).toBe("blocks/hero/cards.js");
+		expect(moveTarget("blocks/cards", "")).toBe("cards");
+		expect(moveTarget("blocks/cards", "blocks")).toBeNull();
+		expect(moveTarget("blocks/cards", "blocks/cards/img")).toBeNull();
 	});
 });
