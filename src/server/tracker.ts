@@ -119,7 +119,7 @@ const TYPE_NAMES: Record<"jira" | "ado", Record<Ticket["type"], string[]>> = {
 	},
 };
 
-async function ok(res: Response, what: string): Promise<Response> {
+export async function ok(res: Response, what: string): Promise<Response> {
 	if (res.ok) return res;
 	log.warn(`${what}: ${res.status} ${(await res.text()).slice(0, 300)}`);
 	throw new Error(
@@ -157,6 +157,10 @@ async function showJiraImages(
 	if (!res.ok) log.warn(`Jira: showing the images in ${key}: ${res.status}`);
 }
 
+/** Jira Cloud takes the account's email with its API token. */
+export const jiraAuth = (t: Extract<Tracker, { kind: "jira" }>, token: string) =>
+	`Basic ${Buffer.from(`${t.email}:${token}`).toString("base64")}`;
+
 /** Open an issue in Jira with its files attached: its key (STUDIO-12) and page. */
 async function jiraTicket(
 	t: Extract<Tracker, { kind: "jira" }>,
@@ -165,7 +169,7 @@ async function jiraTicket(
 	bug: Ticket,
 	f: typeof fetch,
 ) {
-	const auth = `Basic ${Buffer.from(`${t.email}:${token}`).toString("base64")}`;
+	const auth = jiraAuth(t, token);
 	const names = TYPE_NAMES.jira[bug.type];
 	let res: Response | undefined;
 	for (const [i, name] of names.entries()) {

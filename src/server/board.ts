@@ -15,10 +15,11 @@ import {
  * can be tested without GitHub.
  */
 
-type Column = "prepared" | "progress" | "review" | "qa" | "release" | "done";
+export type Column = "prepared" | "progress" | "review" | "qa" | "release" | "done";
 
-interface Card {
-	kind: "issue" | "pr";
+export interface Card {
+	/** GitHub's issue or pull request, or an issue in the project's Jira (jira-board.ts). */
+	kind: "issue" | "pr" | "jira";
 	number: number;
 	title: string;
 	url: string;
@@ -28,7 +29,13 @@ interface Card {
 	next: string[];
 	labels: Array<{ name: string; color: string }>;
 	updatedAt: string;
+	/** Jira only: its key (STUDIO-12) and its status in the team's own words. */
+	key?: string;
+	status?: string;
 	/** PRs only. */
+	branch?: string;
+	/** The Jira issues a pull request names in its branch or title. */
+	tickets?: Array<{ key: string; url: string }>;
 	ci?: "success" | "failure" | "pending" | null;
 	changesRequested?: boolean;
 	qaPassed?: boolean;
@@ -47,18 +54,23 @@ interface Card {
 }
 
 export interface Board {
-	repo: string;
+	/** Null for a project with its issues in Jira and no GitHub repository. */
+	repo: string | null;
 	cards: Card[];
 	/** How the estimates of finished cards held, once some have both an estimate and time. */
 	accuracy: { ratio: number; count: number } | null;
 	fetchedAt: string;
+	/** The Jira project the board reads too. */
+	jira?: string;
+	/** What couldn't be read, when the rest of the board still shows. */
+	problems?: Array<{ from: "github" | "jira"; message: string; connect?: boolean }>;
 }
 
 const QUERY = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     defaultBranchRef { name }
     open: pullRequests(first: 50, states: [OPEN], orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes { ...pr isDraft reviewDecision mergeable headRefName baseRefName
+      nodes { ...pr isDraft reviewDecision mergeable baseRefName
         latestOpinionatedReviews(first: 10) { nodes { state } }
         reviewRequests(first: 5) { nodes { requestedReviewer { ... on User { login } ... on Team { name } } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
@@ -75,7 +87,7 @@ const QUERY = `query($owner: String!, $name: String!) {
   }
 }
 fragment pr on PullRequest {
-  number title body url updatedAt author { login }
+  number title body url updatedAt headRefName author { login }
   labels(first: 10) { nodes { name color } }
   assignees(first: 5) { nodes { login } }
   closingIssuesReferences(first: 5) { nodes { number } }
@@ -108,12 +120,12 @@ interface RawPr {
 	labels: Nodes<RawLabel>;
 	assignees: Nodes<{ login: string }>;
 	closingIssuesReferences: Nodes<{ number: number }>;
+	headRefName: string;
 	mergedAt?: string;
 }
 interface RawOpenPr extends Omit<RawPr, "labels">, Mergeability {
 	labels: Nodes<RawLabel>;
 	isDraft: boolean;
-	headRefName: string;
 	reviewRequests: Nodes<{ requestedReviewer: { login?: string; name?: string } | null }>;
 	commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
 }
@@ -138,7 +150,7 @@ export interface RawRepo {
 	closed: Nodes<RawIssue>;
 }
 
-const DONE_DAYS = 14;
+export const DONE_DAYS = 14;
 export const QA_LABELS = ["qa", "ready-for-qa", "needs-qa"];
 export const QA_PASSED = ["qa-passed", "qa-ok"];
 
@@ -267,6 +279,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: column === "review" ? (reviewers.length ? reviewers : assignees) : assignees,
 			labels,
 			updatedAt: pr.updatedAt,
+			branch: pr.headRefName,
 			ci,
 			changesRequested: changesRequested(pr),
 			qaPassed,
@@ -292,6 +305,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			next: [],
 			labels: pr.labels.nodes,
 			updatedAt: pr.mergedAt ?? pr.updatedAt,
+			branch: pr.headRefName,
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 			body: cardBody(pr.body),
 			manual: false,

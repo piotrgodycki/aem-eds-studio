@@ -49,7 +49,8 @@ async function candidates(projectId: string): Promise<Item[]> {
 		for (const name of blocks.value)
 			items.push({ mention: { kind: "block", name }, label: name, hint: "block", icon: "design" });
 	if (board.status === "fulfilled")
-		for (const c of board.value.cards.filter((x) => x.column !== "done"))
+		// The chat reads what a message points at from GitHub, so Jira's issues aren't offered.
+		for (const c of board.value.cards.filter((x) => x.column !== "done" && x.kind !== "jira"))
 			items.push({
 				mention:
 					c.kind === "pr"

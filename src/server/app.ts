@@ -74,6 +74,7 @@ import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
 import { listIcons, readIcon } from "./icons.js";
+import { fetchJiraBoard } from "./jira-board.js";
 import {
 	followJob,
 	getJob,
@@ -684,7 +685,12 @@ export function createApp(opts: {
 				throw err;
 			}
 		};
-	app.get("/api/projects/:id/board", fromGithub(fetchBoard));
+	app.get("/api/projects/:id/board", async (c) => {
+		const p = await project(c.req.param("id"));
+		if (p.tracker?.kind !== "jira") return fromGithub(fetchBoard)(c);
+		const token = await trackerToken(p.id);
+		return c.json(await fetchJiraBoard(p.tracker, p.ticketKey, token, await repoOf(p)));
+	});
 
 	// ── a card's status, estimate and time, all kept on GitHub (ticket-time.ts) ──
 	/** A change to one card: needs the project's repository, and answers what the change left. */
@@ -755,7 +761,11 @@ export function createApp(opts: {
 			await mkdir(dir, { recursive: true });
 			const input = path.join(dir, `estimate-${Date.now()}.json`);
 			const message = estimateQuestion(
-				{ ...card, labels: card.labels.map((l) => l.name) },
+				{
+					...card,
+					kind: card.kind === "pr" ? "pr" : "issue",
+					labels: card.labels.map((l) => l.name),
+				},
 				finished(board.cards),
 			);
 			await writeFile(input, JSON.stringify({ message }));
