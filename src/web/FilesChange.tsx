@@ -39,7 +39,8 @@ export function FilesChangeCard(props: {
 }) {
 	const { project, from } = props;
 	const [started, setStarted] = useState<string>();
-	const jobId = started ?? props.jobId;
+	// The thread's own record first: a change resumed after a pause has a new run.
+	const jobId = props.jobId ?? started;
 	const [state, setState] = useState<ChangeState | null>(null);
 	const [busy, setBusy] = useState<"" | "starting" | "accepting" | "discarding">("");
 	const [error, setError] = useState("");

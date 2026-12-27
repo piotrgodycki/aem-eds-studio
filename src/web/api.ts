@@ -101,6 +101,8 @@ export interface ChatThread {
 	updatedAt: string;
 	agent?: string;
 	model?: string;
+	/** The paused card it waits for, by number: nothing starts until that card is resumed. */
+	held?: number;
 	messages: ChatMessage[];
 }
 
@@ -306,7 +308,7 @@ export interface BoardCard {
 	/** The column was set by hand (a status label on GitHub). */
 	manual: boolean;
 	/** Agents leave the card until it is resumed (the `paused` label on GitHub). */
-	paused?: boolean;
+	paused: boolean;
 	time: CardTime;
 }
 /** A card's estimate and logged time, in minutes, kept in the studio's comment on GitHub. */
@@ -1209,6 +1211,9 @@ export const api = {
 	/** Paused ends the agent's run on the card and keeps new ones from starting; resumed sends the request again. */
 	setCardPaused: (id: string, number: number, paused: boolean) =>
 		call<{ ok: true }>("PUT", `${p(id)}/board/${number}/paused`, { paused }),
+	/** End the agents' runs on a card. An issue goes back to To do. */
+	stopCard: (id: string, card: BoardCard) =>
+		call<{ ok: true }>("POST", `${p(id)}/board/${card.number}/stop`, { kind: card.kind }),
 	setCardEstimate: (id: string, number: number, minutes: number | null) =>
 		call<CardTime>("PUT", `${p(id)}/board/${number}/estimate`, { minutes }),
 	/** The agent reads the card and the code and answers with a range. Takes a minute or two. */

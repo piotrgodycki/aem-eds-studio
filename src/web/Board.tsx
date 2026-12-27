@@ -153,7 +153,7 @@ function CardView(props: {
 }
 
 /** A card as one row of the list, under its column's name. */
-function CardRow({ card, to }: { card: BoardCard; to: Open }) {
+function CardRow({ card, to, job }: { card: BoardCard; to: Open; job?: Job }) {
 	return (
 		<li className="board-row">
 			<span className="mono small muted">{cardName(card)}</span>
@@ -168,7 +168,13 @@ function CardRow({ card, to }: { card: BoardCard; to: Open }) {
 			<span className="small muted board-row-by">
 				<b>{card.author}</b> · {daysAgo(card.updatedAt)}
 			</span>
-			{card.ci ? <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} /> : <span />}
+			{job ? (
+				<span className="spinner" title="An agent works on it" />
+			) : card.ci ? (
+				<span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />
+			) : (
+				<span />
+			)}
 		</li>
 	);
 }
@@ -201,6 +207,8 @@ interface StudioCard {
 	meta: string;
 	link?: string;
 	running?: boolean;
+	/** The GitHub cards it works on: with one of them on the board, that card shows the run. */
+	cards?: number[];
 }
 
 const minutes = (since: string) => {
@@ -222,6 +230,7 @@ function studioCards(projectId: string, jobs: Job[], drafts: Draft[]): StudioCar
 			.join(" · "),
 		link: href.agents(projectId, j.id),
 		running: true,
+		cards: j.cards,
 	}));
 	const waiting = drafts
 		.filter((d) => d.status === "open" && !busy.some((j) => j.block === d.name))
@@ -285,20 +294,27 @@ export function Board(props: { projectId: string; card?: string }) {
 	}, [load]);
 	// The studio's work changes by the minute: read it again while something runs.
 	const running = jobs.length > 0;
-	useEffect(() => {
-		const read = () =>
+	const readStudio = useCallback(
+		() =>
 			Promise.all([api.jobs(props.projectId), api.drafts(props.projectId)]).then(
 				([jobs, drafts]) => {
 					setJobs(jobs.filter(isLive));
 					setStudio(studioCards(props.projectId, jobs, drafts));
 				},
 				() => {},
-			);
-		void read();
+			),
+		[props.projectId],
+	);
+	useEffect(() => {
+		void readStudio();
 		if (!running) return;
-		const t = setInterval(read, 3000);
+		const t = setInterval(readStudio, 3000);
 		return () => clearInterval(t);
-	}, [props.projectId, running]);
+	}, [readStudio, running]);
+	const reload = () => {
+		void load();
+		void readStudio();
+	};
 
 	/** Same as Status on the card: the column shows at once, then the board says what GitHub holds. */
 	const move = async (card: BoardCard, column: BoardColumn) => {
@@ -328,7 +344,7 @@ export function Board(props: { projectId: string; card?: string }) {
 				back={back}
 				projectId={props.projectId}
 				job={jobOf(open)}
-				onChange={load}
+				onChange={reload}
 			/>
 		) : (
 			<p className="board-note muted small">
@@ -341,7 +357,9 @@ export function Board(props: { projectId: string; card?: string }) {
 	const columns = shown.map((col) => ({
 		col,
 		cards: all.filter((c) => c.column === col.id),
-		own: studio.filter((c) => c.column === col.id),
+		own: studio.filter(
+			(c) => c.column === col.id && !all.some((card) => c.cards?.includes(card.number)),
+		),
 	}));
 	return (
 		<section className="board">
@@ -450,7 +468,7 @@ export function Board(props: { projectId: string; card?: string }) {
 										job={jobOf(c)}
 										dragged={c === dragged}
 										onDrag={setDragged}
-										onChange={load}
+										onChange={reload}
 									/>
 								))}
 								{cards.length + own.length === 0 && (
@@ -475,7 +493,7 @@ export function Board(props: { projectId: string; card?: string }) {
 									<StudioRow key={c.key} card={c} />
 								))}
 								{cards.map((c) => (
-									<CardRow key={`${c.kind}-${c.number}`} card={c} to={to} />
+									<CardRow key={`${c.kind}-${c.number}`} card={c} to={to} job={jobOf(c)} />
 								))}
 								{cards.length + own.length === 0 && (
 									<li className="board-row board-row-empty muted small">{col.empty}</li>

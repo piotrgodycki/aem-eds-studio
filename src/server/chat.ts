@@ -4,8 +4,8 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { openChangeContext } from "./changes.js";
 import { aemSite } from "./content-link.js";
-import { issueForChat, pullForChat } from "./github.js";
-import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
+import { firstPaused, issueForChat, pullForChat } from "./github.js";
+import { getJob, type Job, liveJobsOn, startJob, stopJob, waitForJob } from "./jobs.js";
 import { refreshLinked } from "./linked.js";
 import { studioHome } from "./paths.js";
 import { getProject } from "./projects.js";
@@ -48,7 +48,7 @@ interface ChatMessage {
 	 */
 	confirmed?: { action: ChatAction; jobId?: string };
 	/** Its proposal was run with the check: the job it started (none for a new block's form). */
-	ran?: { jobId?: string; at: string };
+	ran?: { jobId?: string; at: string; ticket?: unknown };
 	/** The turn failed: the agent's error instead of an answer. */
 	error?: string;
 }
@@ -64,6 +64,13 @@ export interface Thread {
 	model?: string;
 	/** The role of the person writing, told to the agent every turn. */
 	role?: WorkRole;
+	/** The issues and pull requests attached so far: the cards its agent works on, in this repository. */
+	cards?: number[];
+	repo?: string;
+	/** The paused card it waits for: nothing starts here until that card is resumed. */
+	held?: number;
+	/** The change a pause ended, by its job: resuming makes it again. */
+	interrupted?: string;
 	messages: ChatMessage[];
 }
 
@@ -115,7 +122,7 @@ export async function listThreads(projectId: string) {
 		.map(({ messages, ...t }) => ({
 			...t,
 			messages: messages.length,
-			working: messages.some((m) => m.jobId || m.queued),
+			working: messages.some((m) => m.jobId || (m.queued && !t.held)),
 			answeredAt: messages.findLast((m) => m.role === "agent" && !m.jobId)?.at,
 		}))
 		.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -157,11 +164,13 @@ export function runProposal(
 	threadId: string,
 	at: string,
 	start: (action: ChatAction) => Promise<string | undefined>,
+	/** The ticket it was run with, to run it the same way again. */
+	ticket?: unknown,
 ): Promise<{ jobId?: string }> {
 	const key = `${projectId}/${threadId}/${at}`;
 	const run =
 		runs.get(key) ??
-		startProposal(projectId, threadId, at, start).finally(() => {
+		startProposal(projectId, threadId, at, start, ticket).finally(() => {
 			runs.delete(key);
 		});
 	runs.set(key, run);
@@ -173,6 +182,7 @@ async function startProposal(
 	threadId: string,
 	at: string,
 	start: (action: ChatAction) => Promise<string | undefined>,
+	ticket?: unknown,
 ): Promise<{ jobId?: string }> {
 	const t = await getThread(projectId, threadId);
 	const m = t?.messages.find((x) => x.role === "agent" && x.at === at && x.action);
@@ -183,7 +193,12 @@ async function startProposal(
 		const msg = threads
 			.find((x) => x.id === threadId)
 			?.messages.find((x) => x.at === at && x.action);
-		if (msg) msg.ran = { ...(jobId ? { jobId } : {}), at: new Date().toISOString() };
+		if (msg)
+			msg.ran = {
+				...(jobId ? { jobId } : {}),
+				at: new Date().toISOString(),
+				...(ticket ? { ticket } : {}),
+			};
 	});
 	return { jobId };
 }
@@ -228,7 +243,11 @@ export interface SendOptions {
 	role?: WorkRole;
 }
 
-type Runner = (action: ChatAction, threadId: string) => Promise<string | undefined>;
+type Runner = (
+	action: ChatAction,
+	threadId: string,
+	options?: { ticket?: unknown },
+) => Promise<string | undefined>;
 
 /** The first words of the first message, as the thread's title. */
 function titleOf(text: string): string {
@@ -429,6 +448,11 @@ export async function sendMessage(o: SendOptions): Promise<{ thread: Thread; job
 		t.agent = o.agent;
 		t.model = o.model;
 		if (o.role) t.role = o.role;
+		const cards = [...(o.issues ?? []), ...(o.pulls ?? [])];
+		if (o.repo && cards.length) {
+			t.cards = [...new Set([...(t.cards ?? []), ...cards])];
+			t.repo = o.repo;
+		}
 		t.updatedAt = now;
 		return t.id;
 	});
@@ -436,13 +460,130 @@ export async function sendMessage(o: SendOptions): Promise<{ thread: Thread; job
 	return { thread: (await getThread(o.projectId, id)) as Thread, job };
 }
 
-/** Start the agent on the thread's waiting messages, unless it is still answering. */
+/** The messages each running turn answers, with their attachments, so a pause can put them back. */
+const answering = new Map<string, Array<{ at: string; pending?: Attachment[] }>>();
+/** Turns a pause ended: their messages wait again, so their end isn't a failed answer. */
+const pausedTurns = new Set<string>();
+
+/**
+ * The paused card that holds a thread, if any. GitHub is asked each time, since
+ * a teammate may have paused or resumed it. When it doesn't answer, what was
+ * known last stands.
+ */
+export async function heldBy(projectId: string, threadId: string): Promise<number | undefined> {
+	const t = await getThread(projectId, threadId);
+	if (!t?.cards?.length || !t.repo) return undefined;
+	const held = await firstPaused(t.repo, t.cards).catch(() => t.held);
+	if (held !== t.held)
+		await update(projectId, (threads) => {
+			const now = threads.find((x) => x.id === threadId);
+			if (now) now.held = held;
+		});
+	return held;
+}
+
+/** End the agents' runs on a card that was just paused, keeping what they were asked for its resuming. */
+export async function pauseCard(projectId: string, card: number): Promise<void> {
+	await update(projectId, (threads) => {
+		for (const t of threads) if (t.cards?.includes(card)) t.held ??= card;
+	});
+	await Promise.all(
+		liveJobsOn(projectId, card).map(async (job) => {
+			const asked = answering.get(job.id);
+			if (!stopJob(job.id)) return;
+			if (asked) pausedTurns.add(job.id);
+			await waitForJob(job.id);
+			await update(projectId, (threads) => {
+				for (const t of threads) {
+					const at = t.messages.findIndex((m) => jobOf(m) === job.id);
+					if (at < 0) continue;
+					if (!asked) {
+						t.interrupted = job.id;
+						continue;
+					}
+					t.messages.splice(at, 1);
+					for (const { at, pending } of asked) {
+						const m = t.messages.find((x) => x.role === "user" && x.at === at);
+						if (m) Object.assign(m, { queued: true, pending });
+					}
+				}
+			});
+		}),
+	);
+}
+
+/** The job a message waits for, or the change its proposal started. */
+const jobOf = (m: ChatMessage) => m.jobId ?? m.ran?.jobId ?? m.confirmed?.jobId;
+
+/** Go on where a pause ended the agents: the same change again, and the messages that waited. */
+export async function resumeCard(
+	projectId: string,
+	cwd: string,
+	card: number,
+	run: Runner,
+): Promise<void> {
+	for (const t of (await readThreads(projectId)).filter((x) => x.cards?.includes(card))) {
+		// Another card of the thread may still be paused.
+		if (await heldBy(projectId, t.id)) continue;
+		await runInterrupted(projectId, t.id, run);
+		await startTurn(projectId, cwd, t.id, run);
+	}
+}
+
+/** Resume the threads held by a card that a teammate resumed meanwhile, as the board just read shows. */
+export async function resumeFreed(
+	projectId: string,
+	cwd: string,
+	cards: Array<{ number: number; paused: boolean }>,
+	run: Runner,
+): Promise<void> {
+	const held = new Set((await readThreads(projectId)).map((t) => t.held));
+	for (const c of cards)
+		if (!c.paused && held.has(c.number)) await resumeCard(projectId, cwd, c.number, run);
+}
+
+/** Make the change a pause ended again, under the answer that proposed it. */
+async function runInterrupted(projectId: string, threadId: string, run: Runner): Promise<void> {
+	// Taken off first, so two resumes at once make it only once.
+	const was = await update(projectId, (threads) => {
+		const t = threads.find((x) => x.id === threadId);
+		const jobId = t?.interrupted;
+		if (t) t.interrupted = undefined;
+		const m = jobId ? t?.messages.find((x) => jobOf(x) === jobId) : undefined;
+		const action = m?.confirmed?.action ?? m?.action;
+		return jobId && action ? { jobId, action, ticket: m?.ran?.ticket } : undefined;
+	});
+	if (!was) return;
+	const keep = (change: (t: Thread) => void) =>
+		update(projectId, (threads) => {
+			const t = threads.find((x) => x.id === threadId);
+			if (t) change(t);
+		});
+	try {
+		const jobId = await run(was.action, threadId, { ticket: was.ticket });
+		await keep((t) => {
+			const m = t.messages.find((x) => jobOf(x) === was.jobId);
+			const started = m?.ran ?? m?.confirmed;
+			if (started) started.jobId = jobId;
+		});
+	} catch (e) {
+		await keep((t) => {
+			t.interrupted = was.jobId;
+		});
+		throw e;
+	}
+}
+
+/** Start the agent on the thread's waiting messages, unless it is still answering or its card is paused. */
 async function startTurn(
 	projectId: string,
 	cwd: string,
 	threadId: string,
 	runAccepted?: Runner,
 ): Promise<Job | null> {
+	const now = await getThread(projectId, threadId);
+	if (!now?.messages.some((m) => m.queued)) return null;
+	if (await heldBy(projectId, threadId)) return null;
 	const turn = await update(projectId, (threads) => {
 		const t = threads.find((x) => x.id === threadId);
 		if (!t) return null;
@@ -462,6 +603,7 @@ async function startTurn(
 		const before = t.messages[first - 1];
 		const pending =
 			before?.role === "agent" && before.action && !before.ran ? before.action : undefined;
+		const asked = waiting.map((m) => ({ at: m.at, pending: m.pending }));
 		for (const m of waiting) {
 			m.queued = undefined;
 			m.pending = undefined;
@@ -477,6 +619,8 @@ async function startTurn(
 			agent: t.agent,
 			model: t.model,
 			title: t.title,
+			cards: t.cards,
+			asked,
 		};
 	});
 	if (!turn) return null;
@@ -513,6 +657,7 @@ async function startTurn(
 			cwd,
 			kind: "chat",
 			subject: turn.title,
+			cards: turn.cards,
 			args: [
 				"ask",
 				"--input",
@@ -530,12 +675,15 @@ async function startTurn(
 		// Messages sent meanwhile are next, and get their own answer or error.
 		return startTurn(projectId, cwd, threadId, runAccepted);
 	}
+	answering.set(job.id, turn.asked);
 	await settle((m) => {
 		m.jobId = job.id;
 	});
 
 	void waitForJob(job.id).then(async (done) => {
 		await rm(input, { force: true });
+		answering.delete(job.id);
+		if (pausedTurns.delete(job.id)) return;
 		const answer = done.events.find((e) => e.type === "answer") as
 			| { text?: string; action?: ChatAction; accepts?: boolean }
 			| undefined;

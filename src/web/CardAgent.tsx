@@ -69,7 +69,7 @@ export function CardAgent(props: {
 						className="btn btn-outline btn-sm"
 						title="Stop"
 						disabled={busy}
-						onClick={() => run(() => api.stopJob(job.id))}
+						onClick={() => run(() => api.stopCard(projectId, card))}
 					>
 						<Icon name="stop" size={13} />
 						<span className={label}>Stop</span>

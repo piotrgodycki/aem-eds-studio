@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BoardCard } from "../src/web/api.js";
-import { cardText, waitsOn } from "../src/web/boardCard.js";
+import type { BoardCard, Job } from "../src/web/api.js";
+import { agentsOn, canMove, cardText, waitsOn } from "../src/web/boardCard.js";
 import { attachCard, attachmentsKey } from "../src/web/chatAttachments.js";
 
 describe("waitsOn", () => {
@@ -34,6 +34,7 @@ describe("cardText", () => {
 		updatedAt: "2026-01-01T00:00:00Z",
 		body: "A form in the footer.",
 		manual: false,
+		paused: false,
 		time: { estimate: null, suggested: null, entries: [] },
 	};
 
@@ -93,5 +94,34 @@ describe("attachCard", () => {
 		attachCard("site", { kind: "pr", number: 57, title: "Product cards" }, s);
 		attachCard("site", { kind: "pr", number: 57, title: "Product cards" }, s);
 		expect(s.read()).toHaveLength(2);
+	});
+});
+
+describe("canMove", () => {
+	const issue = { kind: "issue", column: "prepared" } as const;
+	it("takes a card to another column, not to its own", () => {
+		expect(canMove(issue, "qa")).toBe(true);
+		expect(canMove(issue, "prepared")).toBe(false);
+	});
+	it("takes an issue to Done, but not a pull request, which gets there by merging", () => {
+		expect(canMove(issue, "done")).toBe(true);
+		expect(canMove({ kind: "pr", column: "qa" }, "done")).toBe(false);
+	});
+	it("leaves finished cards where they are", () => {
+		expect(canMove({ kind: "issue", column: "done" }, "prepared")).toBe(false);
+	});
+});
+
+describe("agentsOn", () => {
+	const job = { id: "j1", cards: [61, 57] } as Job;
+	const cards = [
+		{ kind: "issue", number: 61, column: "prepared" },
+		{ kind: "issue", number: 64, column: "prepared" },
+		{ kind: "pr", number: 57, column: "review" },
+	] as BoardCard[];
+	it("shows an issue in progress while an agent works on it, and leaves a pull request in review", () => {
+		const board = agentsOn(cards, [job]);
+		expect(board.cards.map((c) => c.column)).toEqual(["progress", "prepared", "review"]);
+		expect(board.cards.map((c) => board.jobOf(c)?.id)).toEqual(["j1", undefined, "j1"]);
 	});
 });

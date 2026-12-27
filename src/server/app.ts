@@ -16,7 +16,11 @@ import {
 	chatFilesDir,
 	deleteThread,
 	getThread,
+	heldBy,
 	listThreads,
+	pauseCard,
+	resumeCard,
+	resumeFreed,
 	runProposal,
 	sendMessage,
 } from "./chat.js";
@@ -56,6 +60,7 @@ import {
 	defaultBranch,
 	githubStatus,
 	githubToken,
+	leaveProgress,
 	listPulls,
 	listRepos,
 	NotConnected,
@@ -66,6 +71,7 @@ import {
 	repoRole,
 	saveGithubToken,
 	saveQaFile,
+	setPausedLabel,
 	setStatusLabel,
 	updateTime,
 	viewerLogin,
@@ -79,6 +85,7 @@ import {
 	getJob,
 	type Job,
 	listJobs,
+	liveJobsOn,
 	projectBusy,
 	startJob,
 	stopJob,
@@ -699,7 +706,17 @@ export function createApp(opts: {
 				throw err;
 			}
 		};
-	app.get("/api/projects/:id/board", fromGithub(fetchBoard));
+	app.get(
+		"/api/projects/:id/board",
+		fromGithub(async (repo, p) => {
+			const board = await fetchBoard(repo);
+			// Not waited for: the board shows what it read, and the runs that start next.
+			void resumeFreed(p.id, p.path, board.cards, (a, thread, o) =>
+				runAction(p, thread, a, o),
+			).catch((e: Error) => log.warn(`Couldn't go on with a resumed card: ${e.message}`));
+			return board;
+		}),
+	);
 
 	// ── a card's status, estimate and time, all kept on GitHub (ticket-time.ts) ──
 	/** A change to one card: needs the project's repository, and answers what the change left. */
@@ -729,6 +746,25 @@ export function createApp(opts: {
 				await setStatusLabel(repo, number, null);
 				await closeAsDone(repo, number);
 			} else await setStatusLabel(repo, number, manualStatus(b.status));
+			return { ok: true };
+		}),
+	);
+	// Pausing ends the agents' runs on the card, resuming asks them the same again.
+	app.put(
+		"/api/projects/:id/board/:number/paused",
+		onCard(async (repo, number, b, p) => {
+			const paused = b.paused === true;
+			await setPausedLabel(repo, number, paused);
+			if (paused) await pauseCard(p.id, number);
+			else await resumeCard(p.id, p.path, number, (a, thread, o) => runAction(p, thread, a, o));
+			return { ok: true };
+		}),
+	);
+	app.post(
+		"/api/projects/:id/board/:number/stop",
+		onCard(async (repo, number, b, p) => {
+			for (const job of liveJobsOn(p.id, number)) stopJob(job.id);
+			if (b.kind === "issue") await leaveProgress(repo, number);
 			return { ok: true };
 		}),
 	);
@@ -918,8 +954,12 @@ export function createApp(opts: {
 		const b = await body(c);
 		const at = typeof b.at === "string" ? b.at : "";
 		return c.json(
-			await runProposal(p.id, v.id(c.req.param("thread")), at, (a) =>
-				runAction(p, v.id(c.req.param("thread")), a, b),
+			await runProposal(
+				p.id,
+				v.id(c.req.param("thread")),
+				at,
+				(a) => runAction(p, v.id(c.req.param("thread")), a, b),
+				b.ticket,
 			),
 		);
 	});
@@ -1586,15 +1626,18 @@ export function createApp(opts: {
 		a: ChatAction,
 		b: Record<string, unknown> = {},
 	): Promise<string | undefined> => {
-		if (a.type === "refine" && a.feedback)
-			return (await startRefine(p, v.blockName(a.name), v.feedback(a.feedback), b)).id;
-		if (a.type !== "change") return undefined;
+		const held = await heldBy(p.id, threadId);
+		if (held) throw new v.InputError(`#${held} is paused. Resume it on the Work board first.`);
 		const t = await getThread(p.id, threadId);
+		if (a.type === "refine" && a.feedback)
+			return (await startRefine(p, v.blockName(a.name), v.feedback(a.feedback), b, t?.cards)).id;
+		if (a.type !== "change") return undefined;
 		return startChange({
 			projectId: p.id,
 			cwd: p.path,
 			threadId,
 			title: t?.title,
+			cards: t?.cards,
 			request: a.change,
 			history: (t?.messages ?? []).filter((m) => m.text).map(({ role, text }) => ({ role, text })),
 			filesDir: chatFilesDir(threadId),
@@ -1607,6 +1650,7 @@ export function createApp(opts: {
 		name: string,
 		feedback: string,
 		b: Record<string, unknown> = {},
+		cards?: number[],
 	) => {
 		const ver = v.version(b.version);
 		// A block with no draft yet starts one here, on its ticket's branch when the project uses tickets.
@@ -1627,6 +1671,7 @@ export function createApp(opts: {
 			cwd: p.path,
 			kind: "change",
 			block: name,
+			cards,
 			args,
 			locks: blockLock(p.id, name),
 			env: await figmaEnv(),
