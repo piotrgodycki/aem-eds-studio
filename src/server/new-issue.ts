@@ -282,6 +282,13 @@ const TYPES: Record<string, string> = {
 };
 const typeOf = (name: string) => TYPES[path.extname(name).toLowerCase()] ?? "text/plain";
 
+/** The files the page sent as a tracker takes them, numbered so two with one name stay apart. */
+export const ticketFiles = (raw: unknown): TicketFile[] =>
+	issueFiles(raw).map((f, i) => {
+		const name = `${i + 1}-${f.name.replace(/[^\w.-]/g, "-")}`;
+		return { name, bytes: f.bytes, type: typeOf(name) };
+	});
+
 /** Save the files the page sent; their folder's id and their paths for the agent. */
 export async function saveIssueFiles(
 	projectPath: string,

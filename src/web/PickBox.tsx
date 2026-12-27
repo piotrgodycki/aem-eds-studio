@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type ElementOn, type ElementStyle, type PickedElement } from "./api.js";
 import { markStep } from "./firstSteps.js";
 import { Icon } from "./Icon.js";
+import { toBase64 } from "./ProjectView.js";
 import { type ListedCase, TestScenarios } from "./TestScenarios.js";
 import { reportsTo, useProject } from "./Tracker.js";
 
@@ -112,6 +113,9 @@ function ScreenshotButton(props: { id: string; on: ElementOn; element: PickedEle
 	);
 }
 
+/** The element's own screenshot is the fifth file a report can carry. */
+const MAX_REPORT_FILES = 4;
+
 /** Report the element to GitHub or the project's tracker: what's wrong (the box's text), its values and a screenshot. */
 function ReportButton(props: {
 	id: string;
@@ -119,6 +123,8 @@ function ReportButton(props: {
 	element: PickedElement;
 	text: string;
 	tests: ListedCase[];
+	/** The reporter's own screenshots and files. */
+	files: File[];
 	preview?: string;
 }) {
 	const [busy, setBusy] = useState(false);
@@ -139,7 +145,7 @@ function ReportButton(props: {
 				disabled={busy || !props.text.trim()}
 				title={
 					props.text.trim()
-						? `Open ${to === "GitHub" ? "an issue" : "a Bug"} in ${to} with what's wrong, the values and a screenshot`
+						? `Open ${to === "GitHub" ? "an issue" : "a Bug"} in ${to} with what's wrong, the values, a screenshot and what you attached`
 						: "Say what's wrong first"
 				}
 				onClick={async () => {
@@ -152,6 +158,12 @@ function ReportButton(props: {
 								text: props.text,
 								tests: props.tests,
 								preview: props.preview,
+								files: await Promise.all(
+									props.files.map(async (f) => ({
+										name: f.name || "pasted.png",
+										data: await toBase64(f),
+									})),
+								),
 							}),
 						);
 						markStep("problem-reported");
@@ -188,11 +200,23 @@ export function PickBox(props: {
 	const [error, setError] = useState("");
 	const [testing, setTesting] = useState(false);
 	const [cases, setCases] = useState<ListedCase[]>([]);
+	/** The reporter's own screenshots and files, sent with the report. */
+	const [files, setFiles] = useState<File[]>([]);
+	const addFiles = (list: FileList) =>
+		setFiles([...files, ...Array.from(list)].slice(0, MAX_REPORT_FILES));
 	const picked = cases.filter((c) => c.picked && c.text.trim());
 	const { element } = props;
 	return (
 		<form
 			className="pick-box"
+			onPaste={(e) => {
+				if (e.clipboardData.files.length) addFiles(e.clipboardData.files);
+			}}
+			onDragOver={(e) => e.preventDefault()}
+			onDrop={(e) => {
+				e.preventDefault();
+				addFiles(e.dataTransfer.files);
+			}}
 			onSubmit={async (e) => {
 				e.preventDefault();
 				if (!text.trim() || !props.onAdd) return;
@@ -241,6 +265,25 @@ export function PickBox(props: {
 					</button>
 				)}
 			</div>
+			{files.length > 0 && (
+				<div className="pick-files">
+					{files.map((f, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: two pasted images share a name, their place tells them apart
+						<span key={`${f.name}-${i}`} className="tag">
+							<Icon name="paperclip" size={12} /> {f.name || "pasted image"}
+							<button
+								type="button"
+								className="icon-btn icon-btn-sm"
+								aria-label={`Remove ${f.name || "the pasted image"}`}
+								onClick={() => setFiles(files.filter((_, j) => j !== i))}
+							>
+								<Icon name="close" size={10} />
+							</button>
+						</span>
+					))}
+					<span className="muted small">go with the report</span>
+				</div>
+			)}
 			{testing && (
 				<TestScenarios
 					cases={cases}
@@ -255,6 +298,25 @@ export function PickBox(props: {
 						? "Enter sends it to the agent as a change"
 						: "The height depends on the sample text."}
 				</span>
+				{files.length < MAX_REPORT_FILES && (
+					<label
+						className="icon-btn icon-btn-sm pick-attach"
+						title="Attach your own screenshots or files to the report. You can paste or drop them too"
+						aria-label="Attach your own screenshots or files to the report"
+					>
+						<Icon name="paperclip" size={14} />
+						<input
+							type="file"
+							multiple
+							hidden
+							accept="image/*,.pdf,.txt,.md,.json,.csv,.html,.log"
+							onChange={(e) => {
+								if (e.target.files) addFiles(e.target.files);
+								e.target.value = "";
+							}}
+						/>
+					</label>
+				)}
 				<ScreenshotButton id={props.id} on={props.on} element={element} />
 				<button
 					type="button"
@@ -271,6 +333,7 @@ export function PickBox(props: {
 					element={element}
 					text={text}
 					tests={picked}
+					files={files}
 					preview={props.preview}
 				/>
 			</div>

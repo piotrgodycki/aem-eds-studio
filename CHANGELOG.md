@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- QA adds their own screenshots and files to a report: paste, drop or attach them in the Select box, up to four next to the element's own screenshot. They go to GitHub, Jira or Azure DevOps with the report (STUDIO-499)
+- Jira shows a new issue's images in its description, not only as attachments, for a QA report and for a Manager's new issue (STUDIO-499)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
 - Issue templates: each type has its sections with a hint under each, and rules for the agent. Templates, in the New issue form, changes them for the project, so every issue of a type reads the same (STUDIO-487)
 - Improve writing: write a few words under the template's headings and the agent rewrites them to the template and completes them from the project. What it added or changed is marked green, with Undo and Keep, and three quick requests sit under the text (STUDIO-487)
