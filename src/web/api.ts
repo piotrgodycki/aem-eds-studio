@@ -950,7 +950,13 @@ export const api = {
 	report: (
 		id: string,
 		on: ElementOn,
-		b: PickedElement & { text: string; tests: TestCase[]; preview?: string },
+		b: PickedElement & {
+			text: string;
+			tests: TestCase[];
+			preview?: string;
+			/** The reporter's own screenshots and files, base64. */
+			files?: Array<{ name: string; data: string }>;
+		},
 	) =>
 		call<{ label: string; url: string }>("POST", `${elementUrl(id, on)}/report`, {
 			...b,

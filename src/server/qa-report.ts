@@ -116,7 +116,10 @@ export function issueTitle(r: QaReport): string {
 	return `QA: ${r.block} ${element} on ${cell(r.device, 40)}: ${cell(r.text, 70)}`;
 }
 
-export function issueBody(r: QaReport, screenshot: string): string {
+/**
+ * `more` is what the reporter attached themselves, already as Markdown.
+ */
+export function issueBody(r: QaReport, screenshot: string, more = ""): string {
 	const rows = VALUES.filter(([k]) => r.values[k]).map(
 		([k, label]) => `| ${label} | ${r.values[k]} |`,
 	);
@@ -133,6 +136,7 @@ export function issueBody(r: QaReport, screenshot: string): string {
 		]),
 		...(rows.length ? ["| | Value |", "|---|---|", ...rows, ""] : []),
 		`![${cell(r.selector.split(" > ").at(-1), 40)} in ${cell(r.block)}](${screenshot})`,
+		...(more ? [more.trim()] : []),
 		"",
 		"---",
 		"_Reported from aem-eds-studio's review (Select)._",
@@ -157,7 +161,7 @@ export function jiraBody(r: QaReport): string {
 			"",
 		]),
 		...(rows.length ? ["||Value||Setting||", ...rows, ""] : []),
-		"_Reported from aem-eds-studio's review (Select). The screenshot is attached._",
+		"_Reported from aem-eds-studio's review (Select). The screenshots are attached._",
 	].join("\n");
 }
 

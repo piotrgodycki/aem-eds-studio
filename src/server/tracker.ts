@@ -127,6 +127,36 @@ async function ok(res: Response, what: string): Promise<Response> {
 	);
 }
 
+/** The attached images as Jira's wiki markup shows them in a text. SVG is left as an attachment. */
+export const jiraImages = (files: TicketFile[]): string =>
+	files
+		.filter((file) => file.type.startsWith("image/") && file.type !== "image/svg+xml")
+		.map((file) => `!${file.name}|width=600!`)
+		.join("\n\n");
+
+/**
+ * Put the attached images into the issue's description, so they show without
+ * opening the attachments. Jira reads an image's name against the attachments
+ * it has, so this follows the uploads. The issue is open either way: when this
+ * fails the images stay attachments, and the log says so.
+ */
+async function showJiraImages(
+	site: string,
+	key: string,
+	auth: string,
+	ticket: Ticket,
+	f: typeof fetch,
+): Promise<void> {
+	const images = jiraImages(ticket.files ?? []);
+	if (!images) return;
+	const res = await f(`${site}/rest/api/2/issue/${encodeURIComponent(key)}`, {
+		method: "PUT",
+		headers: { authorization: auth, "content-type": "application/json" },
+		body: JSON.stringify({ fields: { description: `${ticket.body}\n\n${images}` } }),
+	});
+	if (!res.ok) log.warn(`Jira: showing the images in ${key}: ${res.status}`);
+}
+
 /** Open an issue in Jira with its files attached: its key (STUDIO-12) and page. */
 async function jiraTicket(
 	t: Extract<Tracker, { kind: "jira" }>,
@@ -175,6 +205,7 @@ async function jiraTicket(
 		);
 		await ok(attached, `Jira: attaching ${file.name}`);
 	}
+	await showJiraImages(t.site, created.key, auth, bug, f);
 	return page;
 }
 

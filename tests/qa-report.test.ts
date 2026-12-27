@@ -83,6 +83,9 @@ describe("a QA report", () => {
 			{ kind: "edge", text: " " },
 			null,
 		]);
+		expect(
+			issueBody(report({}), "https://x/1.png", "\n\n## Attachments\n\n![mine](https://x/2.png)"),
+		).toContain("(https://x/1.png)\n## Attachments\n\n![mine](https://x/2.png)\n\n---");
 		const body = issueBody(report({ tests }), "https://x/1.png");
 		expect(body).toContain("### Test scenarios\n- [ ] Shows in full\n");
 		expect(body).toContain("### Edge cases\n- [ ] A <b>long</b> {word}\n");
