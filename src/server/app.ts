@@ -769,6 +769,7 @@ export function createApp(opts: {
 			text: v.chatText(b.text),
 			pulls,
 			quotes: v.quotes(b.quotes),
+			code: v.codeQuotes(b.code),
 			threads: v.threadIds(b.threads),
 			drafts: v.blockNames(b.drafts),
 			blocks: v.blockNames(b.blocks),

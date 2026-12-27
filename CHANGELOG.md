@@ -7,9 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
+- Ask the chat about code selected on the Code screen. A message box opens under the editor with the file and lines attached, and the answer and a proposed change come there too. Close turns it off, and Ask the chat at the foot of the editor turns it on again. The conversation is also in Chat (STUDIO-482)
 - The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
 - New folder on the Code screen, and moving files and folders: drag them onto a folder, with an Undo, or use Rename and Move to in their menu (right click or the three dots). Names are typed in the tree, open tabs follow a moved file, and a move never lands on something that is there already. Relative imports aren't changed (STUDIO-484)
+- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
 
 ### Changed
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)

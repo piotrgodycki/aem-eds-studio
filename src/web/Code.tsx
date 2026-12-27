@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type CodeChange, type CodeState, type Project } from "./api.js";
+import { api, type CodeChange, type CodeQuote, type CodeState, type Project } from "./api.js";
 import { BranchMenu } from "./BranchMenu.js";
 import { CodeChanges, type Side } from "./CodeChanges.js";
+import { CodeChat } from "./CodeChat.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
 import { FileIcon } from "./FileIcon.js";
@@ -23,6 +24,14 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 	/** Which of its two diffs a file shows, when it is both staged and changed since. */
 	const [side, setSide] = useState<Side>("changes");
 	const [error, setError] = useState("");
+	/** The code selected in the editor, for the chat under it. */
+	const [quote, setQuote] = useState<CodeQuote | null>(null);
+	/** The first selection opens the chat. Closing turns it off, until Ask the chat. */
+	const [chat, setChat] = useState<"unopened" | "open" | "off">("unopened");
+	const select = useCallback((q: CodeQuote) => {
+		setQuote(q);
+		setChat((c) => (c === "off" ? c : "open"));
+	}, []);
 	/** Where a followed definition is, for the editor to show once its file is open. */
 	const [goTo, setGoTo] = useState<IRange>();
 
@@ -97,6 +106,8 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 	const has = (list: CodeChange[]) => list.some((c) => c.path === activePath);
 	// After staging, the open file's diff is on the other side.
 	const shown: Side = has(code[side]) ? side : has(code.staged) ? "staged" : "changes";
+	const canChat = view === "edit" && !!active?.model;
+	const chatShown = canChat && chat === "open";
 	return (
 		<section className="code-screen">
 			<div className="code-bar">
@@ -209,13 +220,32 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 					)}
 					{active?.model &&
 						(view === "edit" ? (
-							<Editor file={active} goTo={goTo} onSave={() => void files.save(active.path)} />
+							<Editor
+								file={active}
+								goTo={goTo}
+								onSave={() => void files.save(active.path)}
+								onSelect={select}
+							/>
 						) : (
 							<Diff key={active.path} file={active} side={shown} />
 						))}
+					{chat !== "unopened" && (
+						<CodeChat
+							project={project}
+							quote={quote}
+							hidden={!chatShown}
+							onRemoveQuote={() => setQuote(null)}
+							onClose={() => setChat("off")}
+						/>
+					)}
 					{active && (
 						<div className="code-foot muted small">
 							<span className="mono">{active.path}</span>
+							{canChat && chat !== "open" && (
+								<button type="button" className="code-chat-open" onClick={() => setChat("open")}>
+									<Icon name="chat" size={13} /> Ask the chat
+								</button>
+							)}
 							<SaveState file={active} />
 						</div>
 					)}
@@ -252,9 +282,14 @@ function SaveState(props: { file: OpenFile }) {
 /** Where each file was scrolled to and its cursor, for when its tab is opened again. */
 const viewStates = new WeakMap<editor.ITextModel, editor.ICodeEditorViewState | null>();
 
-function Editor(props: { file: OpenFile; goTo?: IRange; onSave: () => void }) {
-	const { goTo } = props;
-	const { model } = props.file;
+function Editor(props: {
+	file: OpenFile;
+	goTo?: IRange;
+	onSave: () => void;
+	onSelect: (q: CodeQuote) => void;
+}) {
+	const { goTo, onSelect } = props;
+	const { model, path } = props.file;
 	const deleted = props.file.version === null;
 	const box = useRef<HTMLDivElement>(null);
 	const [view, setView] = useState<editor.IStandaloneCodeEditor | null>(null);
@@ -273,6 +308,33 @@ function Editor(props: { file: OpenFile; goTo?: IRange; onSave: () => void }) {
 			viewStates.set(model, view.saveViewState());
 		};
 	}, [view, model]);
+	useEffect(() => {
+		if (!view) return;
+		// Once the selection rests, so the chat doesn't open under a drag.
+		let timer: ReturnType<typeof setTimeout>;
+		const heard = view.onDidChangeCursorSelection(({ selection, source }) => {
+			clearTimeout(timer);
+			if (source === "api" || selection.isEmpty()) return;
+			timer = setTimeout(() => {
+				const text = view.getModel()?.getValueInRange(selection) ?? "";
+				if (!text.trim()) return;
+				// A selection that ends at the start of a line doesn't take that line.
+				const end = selection.endLineNumber - (selection.endColumn === 1 ? 1 : 0);
+				onSelect({ path, start: selection.startLineNumber, end, text });
+			}, 400);
+		});
+		// The chat takes room from the editor: what was selected stays in sight.
+		const resized = view.onDidLayoutChange(() => {
+			const at = view.getSelection();
+			if (at && !at.isEmpty())
+				view.revealLinesInCenterIfOutsideViewport(at.startLineNumber, at.endLineNumber);
+		});
+		return () => {
+			clearTimeout(timer);
+			heard.dispose();
+			resized.dispose();
+		};
+	}, [view, path, onSelect]);
 	useEffect(() => {
 		view?.updateOptions({ readOnly: deleted });
 	}, [view, deleted]);
