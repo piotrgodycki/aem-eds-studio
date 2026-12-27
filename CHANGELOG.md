@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
+
 ### Fixed
 - A debug screenshot no longer ships among a release's files (STUDIO-506)
 
