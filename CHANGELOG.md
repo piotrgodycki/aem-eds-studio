@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- The README's screenshots show the current app, with the new side menu (STUDIO-508)
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
