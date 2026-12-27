@@ -268,6 +268,7 @@ export function Board(props: { projectId: string; card?: string }) {
 				card={open}
 				status={COLUMNS.find((c) => c.id === open.column)?.title ?? ""}
 				back={back}
+				projectId={props.projectId}
 			/>
 		) : (
 			<p className="board-note muted small">

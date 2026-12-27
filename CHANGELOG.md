@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- A card opened from the Work board goes to the chat: Ask in chat starts a new chat with the issue or pull request attached. Copy link copies its GitHub address, and Copy as text the title, the link, the status and the description (STUDIO-493)
 - A click on a card of the Work board opens it on the whole screen, at its own address: the description, and beside it the status, who it waits for, the checks, QA's screenshot, Open on GitHub and Preview. The card itself no longer links out or shows the screenshot (STUDIO-493)
 - Board and List on the Work board: tiles in columns, or one row per card under each column's name. The choice is kept on the device (STUDIO-493)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)

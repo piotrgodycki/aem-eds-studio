@@ -12,3 +12,14 @@ export function waitsOn(card: Pick<BoardCard, "column" | "next">): string | null
 	if (who) return `Assigned to ${who}`;
 	return card.column === "prepared" ? "Unassigned" : null;
 }
+
+/** A card as text for a chat or a note: what it is, its address, where it stands, and the description. */
+export function cardText(card: BoardCard, status: string): string {
+	const facts = [`Status: ${status}`, `Author: ${card.author}`, waitsOn(card)].filter(Boolean);
+	return [
+		`${card.kind === "pr" ? "PR" : "Issue"} #${card.number}: ${card.title}`,
+		card.url,
+		facts.join(" · "),
+		...(card.body ? ["", card.body] : []),
+	].join("\n");
+}

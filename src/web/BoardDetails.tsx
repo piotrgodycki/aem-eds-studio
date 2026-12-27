@@ -1,8 +1,11 @@
+import { useState } from "react";
 import type { BoardCard } from "./api.js";
-import { waitsOn } from "./boardCard.js";
+import { cardText, waitsOn } from "./boardCard.js";
+import { attachCard } from "./chatAttachments.js";
 import { daysAgo } from "./drafts.js";
 import { Icon } from "./Icon.js";
 import { Markdown } from "./Markdown.js";
+import { href } from "./router.js";
 
 export const CI_TEXT = {
 	success: "Checks passed",
@@ -39,8 +42,24 @@ export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: numbe
  * what it says on the left, where it stands on the right. It has its own
  * address, so it can be sent to someone and the browser's Back returns to the board.
  */
-export function CardDetails(props: { card: BoardCard; status: string; back: string }) {
+export function CardDetails(props: {
+	card: BoardCard;
+	status: string;
+	back: string;
+	projectId: string;
+}) {
 	const { card } = props;
+	const [copied, setCopied] = useState<"link" | "text" | null>(null);
+	const copy = async (what: "link" | "text") => {
+		try {
+			await navigator.clipboard.writeText(
+				what === "link" ? card.url : cardText(card, props.status),
+			);
+			setCopied(what);
+		} catch {
+			setCopied(null);
+		}
+	};
 	const waits = waitsOn(card);
 	const facts: Array<[label: string, value: string]> = [
 		["Status", props.status],
@@ -84,6 +103,21 @@ export function CardDetails(props: { card: BoardCard; status: string; back: stri
 						</span>
 					)}
 					<div className="board-details-foot">
+						<a
+							href={href.project(props.projectId)}
+							className="btn btn-accent btn-sm"
+							onClick={() => attachCard(props.projectId, card)}
+						>
+							<Icon name="chat" size={14} /> Ask in chat
+						</a>
+						<button type="button" className="btn btn-outline btn-sm" onClick={() => copy("link")}>
+							<Icon name={copied === "link" ? "check" : "copy"} size={14} />{" "}
+							{copied === "link" ? "Link copied" : "Copy link"}
+						</button>
+						<button type="button" className="btn btn-outline btn-sm" onClick={() => copy("text")}>
+							<Icon name={copied === "text" ? "check" : "copy"} size={14} />{" "}
+							{copied === "text" ? "Text copied" : "Copy as text"}
+						</button>
 						<a href={card.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
 							<Icon name="github" size={14} /> Open on GitHub
 						</a>

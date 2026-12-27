@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { waitsOn } from "../src/web/boardCard.js";
+import { cardText, waitsOn } from "../src/web/boardCard.js";
+import { attachCard, attachmentsKey } from "../src/web/chatAttachments.js";
 
 describe("waitsOn", () => {
 	it("names the reviewer of a pull request in review", () => {
@@ -16,5 +17,71 @@ describe("waitsOn", () => {
 	});
 	it("says nothing once the work is done", () => {
 		expect(waitsOn({ column: "done", next: ["anna"] })).toBeNull();
+	});
+});
+
+describe("cardText", () => {
+	const card = {
+		kind: "issue",
+		number: 61,
+		title: "Newsletter form",
+		url: "https://github.com/acme/site/issues/61",
+		column: "prepared",
+		author: "ola",
+		next: ["tomek"],
+		labels: [],
+		updatedAt: "2026-01-01T00:00:00Z",
+		body: "A form in the footer.",
+	} as const;
+
+	it("says what the card is, where it lives and where it stands, then the description", () => {
+		expect(cardText({ ...card, labels: [], next: ["tomek"] }, "To do")).toBe(
+			[
+				"Issue #61: Newsletter form",
+				"https://github.com/acme/site/issues/61",
+				"Status: To do · Author: ola · Assigned to tomek",
+				"",
+				"A form in the footer.",
+			].join("\n"),
+		);
+	});
+	it("ends after the facts when nothing was written", () => {
+		const text = cardText(
+			{ ...card, labels: [], next: [], kind: "pr", column: "qa", body: "" },
+			"QA",
+		);
+		expect(text.split("\n")).toEqual([
+			"PR #61: Newsletter form",
+			"https://github.com/acme/site/issues/61",
+			"Status: QA · Author: ola",
+		]);
+	});
+});
+
+describe("attachCard", () => {
+	const store = () => {
+		const kept = new Map<string, string>();
+		return {
+			getItem: (k: string) => kept.get(k) ?? null,
+			setItem: (k: string, v: string) => void kept.set(k, v),
+			read: () => JSON.parse(kept.get(attachmentsKey("site")) ?? "[]"),
+		};
+	};
+
+	it("puts a pull request and an issue into the chat's message box", () => {
+		const s = store();
+		attachCard("site", { kind: "pr", number: 57, title: "Product cards" }, s);
+		attachCard("site", { kind: "issue", number: 61, title: "Newsletter form" }, s);
+		expect(s.read()).toEqual([
+			{ kind: "pull", number: 57, title: "Product cards" },
+			{ kind: "issue", number: 61, title: "Newsletter form" },
+		]);
+	});
+	it("keeps what waits there and adds a card only once", () => {
+		const s = store();
+		s.setItem(attachmentsKey("site"), JSON.stringify([{ kind: "block", name: "hero" }]));
+		attachCard("site", { kind: "pr", number: 57, title: "Product cards" }, s);
+		attachCard("site", { kind: "pr", number: 57, title: "Product cards" }, s);
+		expect(s.read()).toHaveLength(2);
 	});
 });
