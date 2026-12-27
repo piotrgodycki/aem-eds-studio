@@ -16,8 +16,8 @@ importers:
         specifier: ^2.1.13
         version: 2.1.13(hono@4.13.17)
       aem-eds-kit:
-        specifier: ^0.4.157
-        version: 0.4.157(@types/node@22.20.8)
+        specifier: ^0.4.158
+        version: 0.4.158(@types/node@22.20.8)
       electron-updater:
         specifier: ^6.8.11
         version: 6.8.11
@@ -867,8 +867,8 @@ packages:
     resolution: {integrity: sha512-a1wflyaL0tHtJSmLSOVybYhy22vRih4eduhhrkcjgrWGnRfrZtovJ2FRjxuTtkkj47O/baf0R86QU5OuYpz8fA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  aem-eds-kit@0.4.157:
-    resolution: {integrity: sha512-GKvd/JHMoSe581bCbra8F3AA4mZzr2+YnpnodvEPJ4mI6NdISjkUugtzcXreQQTYZ1LADt+vOnsPqhIr8q4n7g==}
+  aem-eds-kit@0.4.158:
+    resolution: {integrity: sha512-MBvsmzk3BR5skqadmNkc52FZTMg4ioP4OifxPyR9lgKqaUthw02j+L9dkhLOAcTArTSt/hMdD7z4qjhpQZ6riQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2863,7 +2863,7 @@ snapshots:
 
   abbrev@4.0.0: {}
 
-  aem-eds-kit@0.4.157(@types/node@22.20.8):
+  aem-eds-kit@0.4.158(@types/node@22.20.8):
     dependencies:
       '@inquirer/prompts': 8.8.2(@types/node@22.20.8)
       chalk: 6.0.1
