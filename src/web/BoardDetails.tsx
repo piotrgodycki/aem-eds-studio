@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BoardCard, BoardColumn, BoardData, Job } from "./api.js";
-import { cardText, waitsOn } from "./boardCard.js";
+import { cardName, cardText, waitsOn } from "./boardCard.js";
 import { CardAgent } from "./CardAgent.js";
 import { CardWork } from "./CardWork.js";
 import { attachCard } from "./chatAttachments.js";
@@ -15,17 +15,29 @@ export const CI_TEXT = {
 	pending: "Checks running",
 };
 
-export const cardName = (card: BoardCard) =>
-	`${card.kind === "pr" ? "PR" : "Issue"} #${card.number}`;
-
 /** Labels the card already says in its own words: QA's two, and a status set by hand. */
 const HIDDEN_LABEL = /^(qa|qa-passed|paused|status: .+)$/i;
 
 /** What stands out about a card, then its GitHub labels. The board shows the first three labels, the details all. */
-export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: number }) {
-	const needsShot = card.column === "qa" && !card.screenshot;
+export function CardTags({
+	card,
+	labels = 3,
+	status,
+}: {
+	card: BoardCard;
+	labels?: number;
+	/** Jira's own name for where it stands. */
+	status?: string;
+}) {
+	const needsShot = card.kind !== "jira" && card.column === "qa" && !card.screenshot;
 	return (
 		<div className="board-tags">
+			{card.tickets?.map((t) => (
+				<a key={t.key} href={t.url} target="_blank" rel="noreferrer" className="tag tag-jira">
+					<Icon name="jira" size={11} /> {t.key}
+				</a>
+			))}
+			{status && <span className="tag">{status}</span>}
 			{card.paused && <span className="tag warn">paused</span>}
 			{card.changesRequested && <span className="tag warn">changes requested</span>}
 			{card.ci === "failure" && <span className="tag warn">checks failed</span>}
@@ -35,7 +47,11 @@ export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: numbe
 				.filter((l) => !HIDDEN_LABEL.test(l.name))
 				.slice(0, labels)
 				.map((l) => (
-					<span key={l.name} className="tag" style={{ borderColor: `#${l.color}` }}>
+					<span
+						key={l.name}
+						className="tag"
+						style={l.color ? { borderColor: `#${l.color}` } : undefined}
+					>
 						{l.name}
 					</span>
 				))}
@@ -61,6 +77,8 @@ export function CardDetails(props: {
 }) {
 	const { card } = props;
 	const status = props.columns.find((c) => c.id === card.column)?.title ?? "";
+	const { kind } = card;
+	const inJira = kind === "jira";
 	const [copied, setCopied] = useState<"link" | "text" | null>(null);
 	const copy = async (what: "link" | "text") => {
 		try {
@@ -98,20 +116,32 @@ export function CardDetails(props: {
 					)}
 				</div>
 				<aside className="panel">
-					<CardAgent
-						projectId={props.projectId}
-						card={card}
-						job={props.job}
-						onChange={props.onChange}
-						explain
-					/>
-					<CardWork
-						projectId={props.projectId}
-						card={card}
-						columns={props.columns}
-						accuracy={props.accuracy}
-						onChange={props.onChange}
-					/>
+					{inJira ? (
+						<div className="card-status">
+							<span className="muted small">Status</span>
+							<span>{card.status}</span>
+							<span className="muted small">
+								Shown under {status}. The status is changed in Jira.
+							</span>
+						</div>
+					) : (
+						<>
+							<CardAgent
+								projectId={props.projectId}
+								card={card}
+								job={props.job}
+								onChange={props.onChange}
+								explain
+							/>
+							<CardWork
+								projectId={props.projectId}
+								card={card}
+								columns={props.columns}
+								accuracy={props.accuracy}
+								onChange={props.onChange}
+							/>
+						</>
+					)}
 					<dl className="board-facts">
 						{facts.map(([label, value]) => (
 							<div key={label}>
@@ -126,13 +156,15 @@ export function CardDetails(props: {
 						</span>
 					)}
 					<div className="board-details-foot">
-						<a
-							href={href.project(props.projectId)}
-							className="btn btn-accent btn-sm"
-							onClick={() => attachCard(props.projectId, card)}
-						>
-							<Icon name="chat" size={14} /> Ask in chat
-						</a>
+						{kind !== "jira" && (
+							<a
+								href={href.project(props.projectId)}
+								className="btn btn-accent btn-sm"
+								onClick={() => attachCard(props.projectId, { ...card, kind })}
+							>
+								<Icon name="chat" size={14} /> Ask in chat
+							</a>
+						)}
 						<button type="button" className="btn btn-outline btn-sm" onClick={() => copy("link")}>
 							<Icon name={copied === "link" ? "check" : "copy"} size={14} />{" "}
 							{copied === "link" ? "Link copied" : "Copy link"}
@@ -142,7 +174,8 @@ export function CardDetails(props: {
 							{copied === "text" ? "Text copied" : "Copy as text"}
 						</button>
 						<a href={card.url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-							<Icon name="github" size={14} /> Open on GitHub
+							<Icon name={inJira ? "jira" : "github"} size={14} />{" "}
+							{inJira ? "Open in Jira" : "Open on GitHub"}
 						</a>
 						{card.preview && card.column !== "done" && (
 							<a

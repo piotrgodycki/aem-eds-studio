@@ -16,6 +16,10 @@ describe("waitsOn", () => {
 		expect(waitsOn({ column: "qa", next: ["anna"] })).toBe("Assigned to anna");
 		expect(waitsOn({ column: "release", next: [] })).toBeNull();
 	});
+	it("says assigned, not reviewer, for a Jira issue in review", () => {
+		expect(waitsOn({ kind: "jira", column: "review", next: ["Ola"] })).toBe("Assigned to Ola");
+		expect(waitsOn({ kind: "jira", column: "review", next: [] })).toBe("Unassigned");
+	});
 	it("says nothing once the work is done", () => {
 		expect(waitsOn({ column: "done", next: ["anna"] })).toBeNull();
 	});
@@ -107,6 +111,9 @@ describe("canMove", () => {
 		expect(canMove(issue, "done")).toBe(true);
 		expect(canMove({ kind: "pr", column: "qa" }, "done")).toBe(false);
 	});
+	it("leaves Jira's issues to Jira", () => {
+		expect(canMove({ kind: "jira", column: "prepared" }, "qa")).toBe(false);
+	});
 	it("leaves finished cards where they are", () => {
 		expect(canMove({ kind: "issue", column: "done" }, "prepared")).toBe(false);
 	});
@@ -123,5 +130,9 @@ describe("agentsOn", () => {
 		const board = agentsOn(cards, [job]);
 		expect(board.cards.map((c) => c.column)).toEqual(["progress", "prepared", "review"]);
 		expect(board.cards.map((c) => board.jobOf(c)?.id)).toEqual(["j1", undefined, "j1"]);
+	});
+	it("doesn't take a Jira issue for the GitHub one of the same number", () => {
+		const jira = { kind: "jira", number: 61, column: "prepared" } as BoardCard;
+		expect(agentsOn([jira], [job]).cards).toEqual([jira]);
 	});
 });

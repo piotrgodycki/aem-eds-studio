@@ -1267,6 +1267,17 @@ label.btn {
 .board-tags .tag {
 	margin-left: 0;
 }
+.board-name {
+	white-space: nowrap;
+}
+/* Above the tile's own link, so the Jira key opens Jira. */
+.tag-jira {
+	position: relative;
+	z-index: 1;
+}
+.tag-jira:hover {
+	border-color: var(--muted);
+}
 .tag.ok {
 	color: var(--ok);
 	border-color: rgba(63, 196, 106, 0.5);
@@ -1357,7 +1368,7 @@ label.btn {
 }
 .board-row {
 	display: grid;
-	grid-template-columns: 86px minmax(0, 1fr) 190px 170px 12px;
+	grid-template-columns: minmax(86px, 112px) minmax(0, 1fr) 190px 170px 12px;
 	align-items: center;
 	gap: 14px;
 	padding: 10px 14px;
@@ -5845,9 +5856,12 @@ a.perf-fn:hover .perf-fn-name {
 	display: flex;
 	margin-left: auto;
 }
-/* A block can have many variants: the choice wraps instead of widening the page. */
-.block-bar .seg {
-	flex-wrap: wrap;
+.block-bar select {
+	width: auto;
+	max-width: 100%;
+	height: 34px;
+	padding-block: 0;
+	font-size: 13px;
 }
 .block-bar .device-switch {
 	margin-left: auto;
