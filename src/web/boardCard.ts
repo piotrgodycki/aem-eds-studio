@@ -1,4 +1,5 @@
 import type { BoardCard } from "./api.js";
+import { timeLine } from "./duration.js";
 
 /**
  * Who a card on the Work board waits for, in the words of its column. An issue
@@ -15,7 +16,13 @@ export function waitsOn(card: Pick<BoardCard, "column" | "next">): string | null
 
 /** A card as text for a chat or a note: what it is, its address, where it stands, and the description. */
 export function cardText(card: BoardCard, status: string): string {
-	const facts = [`Status: ${status}`, `Author: ${card.author}`, waitsOn(card)].filter(Boolean);
+	const time = timeLine(card.time);
+	const facts = [
+		`Status: ${status}`,
+		`Author: ${card.author}`,
+		waitsOn(card),
+		time && `Time: ${time}`,
+	].filter(Boolean);
 	return [
 		`${card.kind === "pr" ? "PR" : "Issue"} #${card.number}: ${card.title}`,
 		card.url,

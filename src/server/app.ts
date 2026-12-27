@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -9,7 +9,7 @@ import { streamSSE } from "hono/streaming";
 import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
-import { fetchBoard } from "./board.js";
+import { fetchBoard, finished } from "./board.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
 	type ChatAction,
@@ -50,6 +50,7 @@ import {
 import { type EdsEvent, MIN_EDS_VERSION, resolveEds } from "./eds.js";
 import { clearFigmaToken, figmaToken, figmaTokenStatus, saveFigmaToken } from "./figma-token.js";
 import {
+	closeAsDone,
 	closeIssue,
 	collaborators,
 	defaultBranch,
@@ -65,6 +66,8 @@ import {
 	repoRole,
 	saveGithubToken,
 	saveQaFile,
+	setStatusLabel,
+	updateTime,
 	viewerLogin,
 } from "./github.js";
 import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
@@ -148,6 +151,13 @@ import {
 	specFile,
 	templatePicture,
 } from "./templates.js";
+import {
+	estimateQuestion,
+	manualStatus,
+	minutes,
+	readSuggestion,
+	timeNote,
+} from "./ticket-time.js";
 import {
 	clearTrackerToken,
 	openTicket,
@@ -674,6 +684,96 @@ export function createApp(opts: {
 			}
 		};
 	app.get("/api/projects/:id/board", fromGithub(fetchBoard));
+
+	// ── a card's status, estimate and time, all kept on GitHub (ticket-time.ts) ──
+	/** A change to one card: needs the project's repository, and answers what the change left. */
+	const onCard =
+		(
+			change: (
+				repo: string,
+				number: number,
+				b: Record<string, unknown>,
+				p: Project,
+			) => Promise<object>,
+		) =>
+		async (c: Context) => {
+			const p = await project(c.req.param("id") ?? "");
+			const repo = await repoOf(p);
+			if (!repo) return c.json({ error: "This project has no GitHub repository." }, 404);
+			const number = v.issueNumbers([Number(c.req.param("number"))])[0];
+			const b = c.req.method === "DELETE" ? {} : await body(c);
+			return c.json(await change(repo, number, b, p));
+		};
+	app.put(
+		"/api/projects/:id/board/:number/status",
+		onCard(async (repo, number, b) => {
+			// Done is GitHub's own state: an issue is closed, and a pull request gets there by merging.
+			if (b.status === "done") {
+				if (b.kind !== "issue") throw new v.InputError("A pull request is done once it is merged.");
+				await setStatusLabel(repo, number, null);
+				await closeAsDone(repo, number);
+			} else await setStatusLabel(repo, number, manualStatus(b.status));
+			return { ok: true };
+		}),
+	);
+	app.put(
+		"/api/projects/:id/board/:number/estimate",
+		onCard(async (repo, number, b) => {
+			const estimate = b.minutes === null ? null : minutes(b.minutes);
+			return updateTime(repo, number, (t) => ({ ...t, estimate }));
+		}),
+	);
+	app.post(
+		"/api/projects/:id/board/:number/time",
+		onCard(async (repo, number, b) => {
+			const entry = { minutes: minutes(b.minutes), note: timeNote(b.note) };
+			return updateTime(repo, number, (t, me) => ({
+				...t,
+				entries: [...t.entries, { by: me, at: new Date().toISOString(), ...entry }],
+			}));
+		}),
+	);
+	app.delete("/api/projects/:id/board/:number/time/:entry", (c) =>
+		onCard(async (repo, number) => {
+			const at = Number(c.req.param("entry"));
+			return updateTime(repo, number, (t) => ({
+				...t,
+				entries: t.entries.filter((_, i) => i !== at),
+			}));
+		})(c),
+	);
+	// The agent reads the card and the code (eds ask, read-only) and answers with a range.
+	// Finished cards with their estimate and real time go along, so it learns from the project.
+	app.post(
+		"/api/projects/:id/board/:number/estimate/suggest",
+		onCard(async (repo, number, _b, p) => {
+			const board = await fetchBoard(repo);
+			const card = board.cards.find((x) => x.number === number);
+			if (!card) throw new v.InputError(`#${number} is no longer on the board.`);
+			const dir = path.join(p.path, "tmp", "eds-cli");
+			await mkdir(dir, { recursive: true });
+			const input = path.join(dir, `estimate-${Date.now()}.json`);
+			const message = estimateQuestion(
+				{ ...card, labels: card.labels.map((l) => l.name) },
+				finished(board.cards),
+			);
+			await writeFile(input, JSON.stringify({ message }));
+			try {
+				const job = await startJob({
+					projectId: p.id,
+					cwd: p.path,
+					kind: "list",
+					args: ["ask", "--input", input],
+				});
+				const answer = (await waitForJob(job.id)).events.find((e) => e.type === "answer");
+				const suggested = readSuggestion(typeof answer?.text === "string" ? answer.text : "");
+				if (!suggested) throw new Error("The agent gave no estimate. Try again, or type one.");
+				return updateTime(repo, number, (t) => ({ ...t, suggested }));
+			} finally {
+				await rm(input, { force: true });
+			}
+		}),
+	);
 
 	// ── releases (releases.ts says what can go out, release-run.ts does it) ──
 	app.get(

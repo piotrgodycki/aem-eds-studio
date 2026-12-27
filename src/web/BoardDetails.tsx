@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { BoardCard } from "./api.js";
+import type { BoardCard, BoardColumn, BoardData } from "./api.js";
 import { cardText, waitsOn } from "./boardCard.js";
+import { CardWork } from "./CardWork.js";
 import { attachCard } from "./chatAttachments.js";
 import { daysAgo } from "./drafts.js";
 import { Icon } from "./Icon.js";
@@ -16,6 +17,9 @@ export const CI_TEXT = {
 export const cardName = (card: BoardCard) =>
 	`${card.kind === "pr" ? "PR" : "Issue"} #${card.number}`;
 
+/** Labels the card already says in its own words: QA's two, and a status set by hand. */
+const HIDDEN_LABEL = /^(qa|qa-passed|status: .+)$/i;
+
 /** What stands out about a card, then its GitHub labels. The board shows the first three labels, the details all. */
 export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: number }) {
 	const needsShot = card.column === "qa" && !card.screenshot;
@@ -26,7 +30,7 @@ export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: numbe
 			{card.qaPassed && <span className="tag ok">QA passed</span>}
 			{needsShot && <span className="tag warn">needs a screenshot</span>}
 			{card.labels
-				.filter((l) => !["qa", "qa-passed"].includes(l.name.toLowerCase()))
+				.filter((l) => !HIDDEN_LABEL.test(l.name))
 				.slice(0, labels)
 				.map((l) => (
 					<span key={l.name} className="tag" style={{ borderColor: `#${l.color}` }}>
@@ -44,17 +48,19 @@ export function CardTags({ card, labels = 3 }: { card: BoardCard; labels?: numbe
  */
 export function CardDetails(props: {
 	card: BoardCard;
-	status: string;
+	columns: Array<{ id: BoardColumn; title: string }>;
+	accuracy: BoardData["accuracy"];
 	back: string;
 	projectId: string;
+	/** Called after a change to the card, to read the board again. */
+	onChange: () => void;
 }) {
 	const { card } = props;
+	const status = props.columns.find((c) => c.id === card.column)?.title ?? "";
 	const [copied, setCopied] = useState<"link" | "text" | null>(null);
 	const copy = async (what: "link" | "text") => {
 		try {
-			await navigator.clipboard.writeText(
-				what === "link" ? card.url : cardText(card, props.status),
-			);
+			await navigator.clipboard.writeText(what === "link" ? card.url : cardText(card, status));
 			setCopied(what);
 		} catch {
 			setCopied(null);
@@ -62,7 +68,6 @@ export function CardDetails(props: {
 	};
 	const waits = waitsOn(card);
 	const facts: Array<[label: string, value: string]> = [
-		["Status", props.status],
 		["Author", card.author],
 		["Updated", daysAgo(card.updatedAt)],
 	];
@@ -89,6 +94,13 @@ export function CardDetails(props: {
 					)}
 				</div>
 				<aside className="panel">
+					<CardWork
+						projectId={props.projectId}
+						card={card}
+						columns={props.columns}
+						accuracy={props.accuracy}
+						onChange={props.onChange}
+					/>
 					<dl className="board-facts">
 						{facts.map(([label, value]) => (
 							<div key={label}>

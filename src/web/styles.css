@@ -1367,7 +1367,7 @@ label.btn {
 }
 .board-details-cols {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 280px;
+	grid-template-columns: minmax(0, 1fr) 340px;
 	align-items: start;
 	gap: 16px;
 }
@@ -1375,6 +1375,99 @@ label.btn {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
+}
+/* What the team sets on a card: status, estimate and time (STUDIO-501). */
+.card-status {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.card-time {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding-block: 16px;
+	border-block: 1px solid var(--line);
+}
+.card-time-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+.card-time .usage-bar {
+	background: var(--ink);
+}
+.card-estimate,
+.card-suggested {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.card-estimate p {
+	margin: 0;
+}
+.card-suggested {
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--ink);
+}
+.card-suggested-use {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.card-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	gap: 6px;
+}
+.card-form input {
+	min-width: 0;
+}
+.card-log-form {
+	grid-template-columns: 84px minmax(0, 1fr);
+}
+.card-log-form .btn {
+	grid-column: 1 / -1;
+	justify-content: center;
+}
+.card-log {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.card-log li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 0 8px;
+}
+.card-log li .muted {
+	grid-column: 1;
+	grid-row: 2;
+	overflow-wrap: anywhere;
+}
+.card-log li .mono,
+.card-log li .btn {
+	grid-row: 1 / 3;
+}
+.card-log li .mono {
+	font-size: 13px;
+}
+.card-log li .btn {
+	padding: 4px;
+}
+.board-time {
+	color: var(--text-2);
+}
+.board-row-waits {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 }
 .board-facts {
 	display: flex;

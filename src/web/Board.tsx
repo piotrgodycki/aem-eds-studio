@@ -11,6 +11,7 @@ import {
 import { CardDetails, CardTags, CI_TEXT, cardName } from "./BoardDetails.js";
 import { waitsOn } from "./boardCard.js";
 import { daysAgo, draftLine } from "./drafts.js";
+import { timeLine } from "./duration.js";
 import { Icon } from "./Icon.js";
 import { href } from "./router.js";
 
@@ -103,6 +104,7 @@ type Open = (card: BoardCard) => string;
 
 function CardView({ card, to }: { card: BoardCard; to: Open }) {
 	const waits = waitsOn(card);
+	const spent = timeLine(card.time);
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
 			<div className="board-card-top">
@@ -116,6 +118,7 @@ function CardView({ card, to }: { card: BoardCard; to: Open }) {
 					<b>{card.author}</b> · {daysAgo(card.updatedAt)}
 				</span>
 				{waits && <span>{waits}</span>}
+				{spent && <span className="mono board-time">{spent}</span>}
 			</div>
 		</li>
 	);
@@ -130,7 +133,10 @@ function CardRow({ card, to }: { card: BoardCard; to: Open }) {
 				<CardTitle card={card} to={to} />
 				<CardTags card={card} />
 			</span>
-			<span className="small muted">{waitsOn(card)}</span>
+			<span className="small muted board-row-waits">
+				<span>{waitsOn(card)}</span>
+				<span className="mono">{timeLine(card.time)}</span>
+			</span>
 			<span className="small muted board-row-by">
 				<b>{card.author}</b> · {daysAgo(card.updatedAt)}
 			</span>
@@ -266,9 +272,11 @@ export function Board(props: { projectId: string; card?: string }) {
 		return open ? (
 			<CardDetails
 				card={open}
-				status={COLUMNS.find((c) => c.id === open.column)?.title ?? ""}
+				columns={COLUMNS}
+				accuracy={data?.accuracy ?? null}
 				back={back}
 				projectId={props.projectId}
+				onChange={load}
 			/>
 		) : (
 			<p className="board-note muted small">
