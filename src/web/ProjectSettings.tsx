@@ -117,7 +117,7 @@ export function ProjectSettings(props: {
 		});
 		const a = document.createElement("a");
 		a.href = URL.createObjectURL(blob);
-		a.download = `${project.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
+		a.download = `${settings.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
 		a.click();
 		URL.revokeObjectURL(a.href);
 	};

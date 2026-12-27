@@ -657,7 +657,7 @@ export function createApp(opts: {
 	app.get("/api/projects/:id/export", async (c) => {
 		const p = await project(c.req.param("id"));
 		const settings = exportSettings(p, await repoOf(p));
-		const file = `${p.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
+		const file = `${settings.name.replace(/[^a-z0-9._-]+/gi, "-")}.studio.json`;
 		return c.json(settings, 200, { "content-disposition": `attachment; filename="${file}"` });
 	});
 	app.post("/api/projects/import", async (c) => {
