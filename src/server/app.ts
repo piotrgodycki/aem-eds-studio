@@ -105,6 +105,7 @@ import {
 	TICKET_TYPE,
 	templateFor,
 	templatesFor,
+	ticketFiles,
 } from "./new-issue.js";
 import { addNote, asFeedback, listNotes, removeNotes } from "./notes.js";
 import { pageMetaArg, readPageMeta } from "./page-meta.js";
@@ -1812,6 +1813,8 @@ export function createApp(opts: {
 			values: reportValues(b.style),
 			preview: previewLink(b.preview),
 		};
+		// What the reporter pasted or attached themselves, next to the element's own screenshot.
+		const own = ticketFiles(b.files);
 		const png = await shootElement(p, on, report.selector, b.width);
 		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 		if (p.tracker && token) {
@@ -1822,13 +1825,24 @@ export function createApp(opts: {
 					type: "Bug",
 					title: issueTitle(report),
 					body,
-					files: [screenshot],
+					files: [screenshot, ...own],
 				}),
 			);
 		}
 		if (!repo) return c.json({ error: "This project has no GitHub repository to report to." }, 400);
 		const image = await saveQaFile(repo, `qa/${name}/${stamp}.png`, png);
-		const issue = await openIssue(repo, issueTitle(report), issueBody(report, image));
+		const linked = [];
+		for (const file of own)
+			linked.push({
+				name: file.name,
+				type: file.type,
+				url: await saveQaFile(repo, `qa/${name}/${stamp}-${file.name}`, file.bytes),
+			});
+		const issue = await openIssue(
+			repo,
+			issueTitle(report),
+			issueBody(report, image, githubFiles(linked)),
+		);
 		return c.json({ label: `Issue #${issue.number}`, url: issue.url });
 	});
 

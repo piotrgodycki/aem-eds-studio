@@ -4572,6 +4572,21 @@ ul.tour-list {
 	align-items: center;
 	gap: 8px;
 }
+.pick-files {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.pick-files .tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: 0;
+}
+.pick-attach {
+	cursor: pointer;
+}
 .pick-foot > .muted {
 	margin-right: auto;
 }

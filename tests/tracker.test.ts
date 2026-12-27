@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { htmlBody, jiraBody, type QaReport } from "../src/server/qa-report.js";
-import { openTicket, tracker } from "../src/server/tracker.js";
+import { jiraImages, openTicket, tracker } from "../src/server/tracker.js";
 
 const report: QaReport = {
 	block: "hero",
@@ -53,7 +53,7 @@ describe("the project's tracker", () => {
 	});
 
 	it("opens a Jira Bug in the ticket key's project and attaches the screenshot", async () => {
-		const { f, calls } = fakeFetch([{ key: "STUDIO-12" }, []]);
+		const { f, calls } = fakeFetch([{ key: "STUDIO-12" }, [], {}]);
 		const t = { kind: "jira" as const, site: "https://acme.atlassian.net", email: "qa@acme.com" };
 		expect(await openTicket(t, "STUDIO", "token123", bug, f)).toEqual({
 			label: "STUDIO-12",
@@ -65,7 +65,25 @@ describe("the project's tracker", () => {
 		});
 		expect(calls[1].url).toBe("https://acme.atlassian.net/rest/api/2/issue/STUDIO-12/attachments");
 		expect((calls[1].init.headers as Record<string, string>)["X-Atlassian-Token"]).toBe("no-check");
+		// Once attached, the screenshot is put into the description, where it shows.
+		expect(calls[2].url).toBe("https://acme.atlassian.net/rest/api/2/issue/STUDIO-12");
+		expect(calls[2].init.method).toBe("PUT");
+		expect(JSON.parse(String(calls[2].init.body)).fields.description).toBe(
+			"Body\n\n!hero.png|width=600!",
+		);
 		await expect(openTicket(t, undefined, "token123", bug, f)).rejects.toThrow("ticket key");
+	});
+
+	it("shows only pictures Jira can draw in a text", () => {
+		const file = (name: string, type: string) => ({ name, type, bytes: Buffer.from("x") });
+		expect(
+			jiraImages([
+				file("1-phone.png", "image/png"),
+				file("2-notes.pdf", "application/pdf"),
+				file("3-logo.svg", "image/svg+xml"),
+				file("4-wide.jpg", "image/jpeg"),
+			]),
+		).toBe("!1-phone.png|width=600!\n\n!4-wide.jpg|width=600!");
 	});
 
 	it("opens an Azure DevOps Bug with the uploaded screenshot shown and attached", async () => {
