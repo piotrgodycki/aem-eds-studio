@@ -34,3 +34,17 @@ describe("the Blocks screen's routes", () => {
 		});
 	});
 });
+
+describe("Analytics and Site setup", () => {
+	it("are two screens", () => {
+		expect(parseRoute(href.analytics("site"))).toMatchObject({ tab: "analytics" });
+		expect(parseRoute(href.setup("site"))).toMatchObject({ tab: "setup" });
+	});
+	it("opens Analytics from the address the one screen had", () => {
+		expect(parseRoute("#/p/site/overview")).toEqual({
+			page: "project",
+			id: "site",
+			tab: "analytics",
+		});
+	});
+});

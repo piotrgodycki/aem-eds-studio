@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 export type ProjectTab =
 	| "home"
 	| "chat"
-	| "overview"
+	| "analytics"
+	| "setup"
 	| "performance"
 	| "code"
 	| "blocks"
@@ -16,7 +17,8 @@ export type ProjectTab =
 
 const TABS: ProjectTab[] = [
 	"home",
-	"overview",
+	"analytics",
+	"setup",
 	"performance",
 	"code",
 	"blocks",
@@ -67,6 +69,9 @@ export function parseRoute(hash: string): Route {
 			file: parts[3],
 			...(Number(parts[4]) > 0 ? { line: Number(parts[4]) } : {}),
 		};
+	// The screen was one, Analytics and setup, at /overview: old links open Analytics.
+	if (parts[0] === "p" && parts[1] && parts[2] === "overview")
+		return { page: "project", id: parts[1], tab: "analytics" };
 	if (parts[0] === "p" && parts[1])
 		return {
 			page: "project",
@@ -81,7 +86,8 @@ export const href = {
 	project: (id: string) => `#/p/${encodeURIComponent(id)}`,
 	thread: (id: string, thread: string) =>
 		`#/p/${encodeURIComponent(id)}/t/${encodeURIComponent(thread)}`,
-	overview: (id: string) => `#/p/${encodeURIComponent(id)}/overview`,
+	analytics: (id: string) => `#/p/${encodeURIComponent(id)}/analytics`,
+	setup: (id: string) => `#/p/${encodeURIComponent(id)}/setup`,
 	performance: (id: string) => `#/p/${encodeURIComponent(id)}/performance`,
 	blocks: (id: string) => `#/p/${encodeURIComponent(id)}/blocks`,
 	newBlock: (id: string) => `#/p/${encodeURIComponent(id)}/blocks/new`,

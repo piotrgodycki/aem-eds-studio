@@ -134,7 +134,7 @@ function previewText(event: string, rows: PageMetaProperty[], sample: URL): stri
 }
 
 /**
- * page_meta in Overview: the properties every page pushes before GTM and GA,
+ * page_meta on the Analytics screen: the properties every page pushes before GTM and GA,
  * a preview of the event, Save (a pull request on a GitHub project) and a check
  * of the published pages against the rules.
  */

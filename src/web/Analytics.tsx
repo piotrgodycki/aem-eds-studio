@@ -1,102 +1,77 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, type Found, type Inventory, type Project, type ProjectMetrics } from "./api.js";
+import { useEffect, useState } from "react";
+import { api, type Found, type Project } from "./api.js";
 import { useContent } from "./ContentLink.js";
-import { EventsCard } from "./Events.js";
+import { EventsCard, useProjectEvents } from "./Events.js";
 import { Icon } from "./Icon.js";
 import { PageMetaCard } from "./PageMeta.js";
+import { Refresh, useInventory } from "./useInventory.js";
 
-/**
- * The Overview tab: what the project already has, from `eds inspect`, in
- * groups of folding cards (Integrations, Analytics). Each card shows its
- * count and a one-line summary when folded; each finding opens to its files.
- */
-export function Overview(props: { project: Project }) {
-	const projectId = props.project.id;
-	const [inv, setInv] = useState<Inventory | null>(null);
-	const [error, setError] = useState("");
-	const [busy, setBusy] = useState(false);
-	const read = useCallback(async () => {
-		setBusy(true);
-		setError("");
-		try {
-			setInv(await api.inventory(projectId));
-		} catch (e) {
-			setError((e as Error).message);
-		} finally {
-			setBusy(false);
-		}
-	}, [projectId]);
-	useEffect(() => {
-		void read();
-	}, [read]);
+const names = (list: Found[]) => list.map((f) => f.name).join(", ");
 
+/** Analytics: the tags on the site, what every page sends and the events blocks push. */
+export function Analytics(props: { project: Project }) {
+	const { inv, error, busy, read } = useInventory(props.project.id);
+	const [events] = useProjectEvents(props.project.id);
 	if (!inv) return <p className="muted">{error || "Reading the project…"}</p>;
 	const a = inv.analytics;
+	const own = events ? Object.keys(events.defs).length : 0;
 	return (
 		<div className="overview">
 			<div className="overview-head">
-				<div className="overview-facts">
-					<Fact
-						label="Kind"
-						value={inv.kind === "universal-editor" ? "Universal Editor" : "Document-based"}
+				<dl className="glance">
+					<Glance
+						label="Tag manager"
+						value={names(a.ids) || "None found"}
+						mono={a.ids.length > 0}
 					/>
-					<Fact
-						label="Content"
-						value={inv.content?.source ?? "No fstab.yaml"}
-						title={inv.content?.url}
-					/>
-					<Fact label="Blocks" value={String(inv.blocks.length)} />
-					{inv.kind === "universal-editor" && (
-						<Fact
-							label="UE"
-							value={`${inv.components.definitions} components · ${inv.components.models} models`}
-						/>
-					)}
-					<Fact
-						label="Styles"
-						value={`${inv.styles.tokens} tokens${inv.styles.fonts.length ? ` · ${inv.styles.fonts.join(", ")}` : ""}`}
-					/>
-				</div>
-				<button
-					type="button"
-					className="btn btn-ghost btn-sm"
-					disabled={busy}
-					onClick={() => void read()}
-				>
-					<Icon name="history" size={14} /> {busy ? "Reading…" : "Refresh"}
-				</button>
+					<Glance label="Third parties" value={String(inv.thirdParties.length)} />
+					<Glance label="Your events" value={String(own)} />
+					<Glance label="Events in code" value={String(a.events.length)} />
+				</dl>
+				<Refresh busy={busy} onClick={() => void read()} />
 			</div>
 			{error && <p className="error small">{error}</p>}
-			<ProjectReport projectId={projectId} />
 
-			{(inv.thirdParties.length > 0 || a.ids.length > 0 || a.gtmSheet) && (
-				<Group title="Integrations" />
-			)}
+			<Group title="Tags" hint="What loads from outside the site." />
 			{a.gtmSheet && <GtmSheetLine project={props.project} sheet={a.gtmSheet} />}
-			<Findings title="Third parties" list={inv.thirdParties} />
 			<Findings title="Tag IDs" list={a.ids} />
-			<Group title="Analytics" />
+			<Findings title="Third parties" list={inv.thirdParties} />
+			{!a.gtmSheet && !a.ids.length && !inv.thirdParties.length && (
+				<Empty text="No tags or third parties found in the code." />
+			)}
+
+			<Group title="Every page" hint="Sent once when a page opens." />
 			<PageMetaCard project={props.project} />
-			<EventsCard project={props.project} />
-			<Findings title="Data layer" list={a.dataLayer} />
-			<Findings title="Custom events" list={a.events} />
 			<Findings title="Page metadata read" list={a.metadata} />
+
+			<Group title="Events" hint="Sent when a visitor does something." />
+			<EventsCard project={props.project} />
+			<Findings title="Events in code" list={a.events} />
+			<Findings title="Data layer" list={a.dataLayer} />
 			<Findings title="RUM checkpoints" list={a.rum} />
 		</div>
 	);
 }
 
-function Fact(props: { label: string; value: string; title?: string }) {
+function Glance(props: { label: string; value: string; mono?: boolean }) {
 	return (
-		<div className="overview-fact" title={props.title}>
-			<span className="muted small">{props.label}</span>
-			<strong>{props.value}</strong>
+		<div>
+			<dt className="muted small">{props.label}</dt>
+			<dd className={props.mono ? "mono" : undefined}>{props.value}</dd>
 		</div>
 	);
 }
 
-function Group(props: { title: string }) {
-	return <h3 className="overview-group">{props.title}</h3>;
+function Empty(props: { text: string }) {
+	return <p className="muted small overview-empty">{props.text}</p>;
+}
+
+function Group(props: { title: string; hint: string }) {
+	return (
+		<h3 className="overview-group">
+			{props.title} <span>{props.hint}</span>
+		</h3>
+	);
 }
 
 /** Every card starts folded. What you open or close afterwards is remembered on this computer. */
@@ -177,34 +152,6 @@ function Findings(props: { title: string; list: Found[] }) {
 			</ul>
 		</Section>
 	);
-}
-
-/** What the studio saved this project in the last 30 days: the numbers for whoever pays for it. */
-function ProjectReport(props: { projectId: string }) {
-	const [m, setM] = useState<ProjectMetrics | null>(null);
-	useEffect(() => {
-		api.metrics(props.projectId, 30).then(setM, () => setM(null));
-	}, [props.projectId]);
-	if (!m || (!m.drafts.accepted && !m.agents.runs)) return null;
-	const d = m.drafts;
-	const items = [
-		`${d.accepted} ${d.accepted === 1 ? "block" : "blocks"} accepted`,
-		d.accepted ? `${d.firstTry} at the first version` : "",
-		d.rounds !== null ? `${d.rounds.toFixed(1)} versions each` : "",
-		d.hoursToAccept !== null ? `${duration(d.hoursToAccept)} from first version to accepted` : "",
-		`${m.agents.minutes} min of agent work`,
-		m.agents.costUsd !== null ? `$${m.agents.costUsd.toFixed(2)}` : "",
-	].filter(Boolean);
-	return (
-		<p className="overview-report small">
-			<strong>Last 30 days</strong> <span className="muted">{items.join(" · ")}</span>
-		</p>
-	);
-}
-
-function duration(hours: number): string {
-	if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
-	return hours < 48 ? `${hours.toFixed(1)} h` : `${Math.round(hours / 24)} days`;
 }
 
 /** Where GTM's container ID comes from: the content sheet, its value on the live site, and where to edit it. */

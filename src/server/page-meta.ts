@@ -3,7 +3,7 @@ import path from "node:path";
 import { InputError } from "./validate.js";
 
 /**
- * page_meta for the Overview's editor: the event's name, all its fields as
+ * page_meta for the Analytics screen's editor: the event's name, all its fields as
  * .edsrc.json holds them, and which functions are written. The kit writes and
  * checks them (eds track page); the studio only reads the files to show them.
  */
