@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- A card opened from the Work board goes to the chat: Ask in chat starts a new chat with the issue or pull request attached. Copy link copies its GitHub address, and Copy as text the title, the link, the status and the description (STUDIO-493)
+- A click on a card of the Work board opens it on the whole screen, at its own address: the description, and beside it the status, who it waits for, the checks, QA's screenshot, Open on GitHub and Preview. The card itself no longer links out or shows the screenshot (STUDIO-493)
+- Board and List on the Work board: tiles in columns, or one row per card under each column's name. The choice is kept on the device (STUDIO-493)
 - QA adds their own screenshots and files to a report: paste, drop or attach them in the Select box, up to four next to the element's own screenshot. They go to GitHub, Jira or Azure DevOps with the report (STUDIO-499)
 - Jira shows a new issue's images in its description, not only as attachments, for a QA report and for a Manager's new issue (STUDIO-499)
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
@@ -16,9 +19,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Ask the chat about code selected on the Code screen. A message box opens under the editor with the file and lines attached, and the answer and a proposed change come there too. Close turns it off, and Ask the chat at the foot of the editor turns it on again. The conversation is also in Chat (STUDIO-482)
 - The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
 - New folder on the Code screen, and moving files and folders: drag them onto a folder, with an Undo, or use Rename and Move to in their menu (right click or the three dots). Names are typed in the tree, open tabs follow a moved file, and a move never lands on something that is there already. Relative imports aren't changed (STUDIO-484)
-- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. Open Releases leads to the screen that releases them. The new DevOps filter shows To release and Done (STUDIO-480)
+- To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. The new DevOps filter shows To release and Done (STUDIO-480)
 
 ### Changed
+- Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)
+- The Work board only shows the work: Publish on a publish request and Open Releases are gone from it. Pages and pull requests go live from Releases (STUDIO-493)
 - Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)

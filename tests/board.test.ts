@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBoard, firstImage, previewUrl, type RawRepo } from "../src/server/board.js";
+import { buildBoard, cardBody, firstImage, previewUrl, type RawRepo } from "../src/server/board.js";
 
 const label = (name: string) => ({ name, color: "ededed" });
 const nodes = <T>(n: T[]) => ({ nodes: n });
@@ -155,6 +155,40 @@ describe("helpers", () => {
 	});
 });
 
+describe("a card's description", () => {
+	it("drops the comments GitHub hides", () => {
+		expect(cardBody("<!-- a template's hint -->\n## What\n\nA form.")).toBe("## What\n\nA form.");
+	});
+	it("leaves no comment behind, nested or never closed", () => {
+		expect(cardBody("A <!<!-- x -->-- y --> form.")).toBe("A  form.");
+		expect(cardBody("Shown. <!-- hidden to the end")).toBe("Shown.");
+	});
+	it("is empty when nothing was written", () => {
+		expect(cardBody(undefined)).toBe("");
+		expect(cardBody("  \n")).toBe("");
+	});
+	it("cuts a very long one", () => {
+		const cut = cardBody("a".repeat(7000));
+		expect(cut).toHaveLength(6001);
+		expect(cut.endsWith("…")).toBe(true);
+	});
+	it("comes with an issue and with a pull request", () => {
+		const cards = buildBoard(
+			"acme/site",
+			{
+				defaultBranchRef: { name: "main" },
+				open: nodes([pr(2, { body: "The change." })]),
+				merged: nodes([]),
+				issues: nodes([issue(7, { body: "The ask." })]),
+				closed: nodes([]),
+			} as unknown as RawRepo,
+			NOW,
+		).cards;
+		expect(cards.find((c) => c.number === 2)?.body).toBe("The change.");
+		expect(cards.find((c) => c.number === 7)?.body).toBe("The ask.");
+	});
+});
+
 describe("a publish request on the board", () => {
 	const empty = { open: nodes([]), merged: nodes([]), closed: nodes([]) };
 	const board = (title: string, labels: string[]) =>
@@ -167,19 +201,13 @@ describe("a publish request on the board", () => {
 			NOW,
 		).cards[0];
 
-	it("carries the page a developer publishes", () => {
-		expect(board("Publish /products/shoes", ["publish-request"]).publishPath).toBe(
-			"/products/shoes",
-		);
-	});
-
 	it("waits to be released, unlike other issues", () => {
 		expect(board("Publish /products/shoes", ["publish-request"]).column).toBe("release");
 		expect(board("Fix the hero", []).column).toBe("prepared");
 	});
 
 	it("needs both the label and the title", () => {
-		expect(board("Publish /products", []).publishPath).toBeUndefined();
-		expect(board("Fix the hero", ["publish-request"]).publishPath).toBeUndefined();
+		expect(board("Publish /products", []).column).toBe("prepared");
+		expect(board("Fix the hero", ["publish-request"]).column).toBe("prepared");
 	});
 });

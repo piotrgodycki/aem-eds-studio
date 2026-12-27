@@ -37,6 +37,8 @@ export type Route =
 			job?: string;
 			/** The Blocks screen with the New block form open. */
 			newBlock?: true;
+			/** The issue or pull request opened from the Work board: "issue-61", "pr-57". */
+			card?: string;
 			/** The block shown on the Blocks screen. */
 			block?: string;
 			/** The file to open on the Code screen, and the line to show in it. */
@@ -55,6 +57,13 @@ export function parseRoute(hash: string): Route {
 		return { page: "project", id: parts[1], tab: "chat", thread: parts[3] };
 	if (parts[0] === "p" && parts[1] && parts[2] === "agents")
 		return { page: "project", id: parts[1], tab: "agents", job: parts[3] };
+	if (
+		parts[0] === "p" &&
+		parts[1] &&
+		parts[2] === "board" &&
+		/^(issue|pr)-\d+$/.test(parts[3] ?? "")
+	)
+		return { page: "project", id: parts[1], tab: "board", card: parts[3] };
 	if (parts[0] === "p" && parts[1] && parts[2] === "blocks" && parts[3] === "new")
 		return { page: "project", id: parts[1], tab: "blocks", newBlock: true };
 	if (parts[0] === "p" && parts[1] && parts[2] === "blocks" && parts[3])
@@ -95,6 +104,8 @@ export const href = {
 		`#/p/${encodeURIComponent(id)}/agents${job ? `/${encodeURIComponent(job)}` : ""}`,
 	releases: (id: string) => `#/p/${encodeURIComponent(id)}/releases`,
 	board: (id: string) => `#/p/${encodeURIComponent(id)}/board`,
+	boardCard: (id: string, card: { kind: "issue" | "pr"; number: number }) =>
+		`#/p/${encodeURIComponent(id)}/board/${card.kind}-${card.number}`,
 	/** The screen of the role picked on this device. A project opens on its chat, `project`. */
 	home: (id: string) => `#/p/${encodeURIComponent(id)}/home`,
 	draft: (id: string, name: string) =>

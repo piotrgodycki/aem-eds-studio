@@ -247,6 +247,7 @@ export function App() {
 								tab={route.tab}
 								thread={route.thread}
 								job={route.job}
+								card={route.card}
 								newBlock={route.newBlock}
 								block={route.block}
 								file={route.file}
