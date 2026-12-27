@@ -1075,6 +1075,10 @@ export const api = {
 	deleteChat: (id: string, thread: string) =>
 		call<{ deleted: boolean }>("DELETE", `${p(id)}/chats/${thread}`),
 	drafts: (id: string) => call<Draft[]>("GET", `${p(id)}/drafts`),
+	/** The names of the pictures in the project's icons/. */
+	icons: (id: string) => call<string[]>("GET", `${p(id)}/icons`),
+	/** Where the page shows one of them. */
+	iconImage: (id: string, name: string) => `${p(id)}/icons/${encodeURIComponent(name)}`,
 	/** The block folders in the project's blocks/. */
 	blocks: (id: string) => call<string[]>("GET", `${p(id)}/blocks`),
 	newDraft: (

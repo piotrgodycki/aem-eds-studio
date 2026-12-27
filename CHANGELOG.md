@@ -23,14 +23,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The branch's name on the Code screen is a button. It lists the branches on this computer and the ones only on GitHub, with a search, and New branch starts one from the default branch or the current one. Files that aren't committed come along. When the other branch would overwrite one, nothing changes and the screen names the file (STUDIO-479)
 - New folder on the Code screen, and moving files and folders: drag them onto a folder, with an Undo, or use Rename and Move to in their menu (right click or the three dots). Names are typed in the tree, open tabs follow a moved file, and a move never lands on something that is there already. Relative imports aren't changed (STUDIO-484)
 - To release, a column on the Work board between QA and Done: pull requests labelled `qa-passed` that nothing holds back, and requests to publish a page, which were under Prepared. The new DevOps filter shows To release and Done (STUDIO-480)
+- Icons on Setup: Show opens every picture in the project's `icons/` (SVG, PNG and the rest) with its name under it, on a light or a dark background, with a search. A picture opens its file on the Code screen (STUDIO-495)
 
 ### Changed
 - Each of the recent chats in the side menu has the chat icon, orange on the open one (STUDIO-503)
+- Analytics and setup is two screens in the Site group. Analytics has the tags, what every page sends and the events blocks push, in three groups with a line on each, under a strip with the GTM container and the counts. Setup has how the site is built, one fact a row with what it is and a link to where it lives: the editor, Blocks, `styles.css`. It also says how many blocks have no preview and counts the Universal Editor filters. Fonts are listed by name, with the fallback faces counted. Custom events is now Events in code. Old links to the screen open Analytics (STUDIO-495)
 - Work board texts say what is really there. Prepared is now To do (every open issue without a pull request) and PR review is Code review. Each column's line says what it holds, and an empty one says what is missing. A card names its reviewer or assignee, an issue nobody took says Unassigned, and failed checks get a tag next to the red dot (STUDIO-493)
 - The Work board only shows the work: Publish on a publish request and Open Releases are gone from it. Pages and pull requests go live from Releases (STUDIO-493)
 - Drafts in review has its own icon, a page with a magnifier, also next to a draft in the chat (STUDIO-497)
 - New issue is one screen: the description starts with the template's headings, and Create works without the agent too (STUDIO-487)
 - The Work board's columns share one height and their cards start on one line. The Developer filter is now DEV, as in the role picker (STUDIO-480)
+
+### Removed
+- The "Last 30 days" line on Analytics and setup. The same numbers are on the Manager's Home and in the agents palette (STUDIO-495)
 
 ### Fixed
 - A yes in words, sent while a new chat's first answer is still being written, starts the change it accepts. It was marked as accepted and nothing ran (STUDIO-489)
