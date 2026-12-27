@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fontNames } from "../src/web/fontNames.js";
 
-describe("the fonts on Site setup", () => {
+describe("the fonts on Setup", () => {
 	it("names each font once and counts the fallback faces", () => {
 		expect(
 			fontNames([

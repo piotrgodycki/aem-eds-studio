@@ -4212,7 +4212,7 @@ ul.tour-list {
 .draft-talk-now.failed {
 	color: var(--bad);
 }
-/* Analytics and Site setup: what the project already has (eds inspect). */
+/* Analytics and Setup: what the project already has (eds inspect). */
 .overview {
 	display: flex;
 	flex-direction: column;
@@ -7834,7 +7834,7 @@ label.release-pick {
 	}
 }
 
-/* Analytics: a strip of counts on top and a line under each group. Site setup: one fact a row (STUDIO-495). */
+/* Analytics: a strip of counts on top and a line under each group. Setup: one fact a row (STUDIO-495). */
 .overview-group {
 	display: flex;
 	align-items: baseline;

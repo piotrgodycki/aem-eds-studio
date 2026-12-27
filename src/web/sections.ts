@@ -93,7 +93,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 			},
 			{
 				tab: "setup",
-				label: "Site setup",
+				label: "Setup",
 				icon: "folder",
 				link: href.setup,
 				lead: "How the site is built: authoring, content, blocks and styles.",

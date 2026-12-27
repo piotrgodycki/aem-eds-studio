@@ -35,7 +35,7 @@ describe("the Blocks screen's routes", () => {
 	});
 });
 
-describe("Analytics and Site setup", () => {
+describe("Analytics and Setup", () => {
 	it("are two screens", () => {
 		expect(parseRoute(href.analytics("site"))).toMatchObject({ tab: "analytics" });
 		expect(parseRoute(href.setup("site"))).toMatchObject({ tab: "setup" });

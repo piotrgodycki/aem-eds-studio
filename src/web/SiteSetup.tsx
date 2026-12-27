@@ -5,7 +5,7 @@ import { Icon } from "./Icon.js";
 import { href } from "./router.js";
 import { Refresh, useInventory } from "./useInventory.js";
 
-/** Site setup: how the project is built, one fact a row, each leading to where it lives. */
+/** The Setup screen (SetupPanel.tsx is the studio's own setup): how the project is built, one fact a row, each leading to where it lives. */
 export function SiteSetup(props: { project: Project }) {
 	const { inv, error, busy, read } = useInventory(props.project.id);
 	const content = useContent(props.project);
