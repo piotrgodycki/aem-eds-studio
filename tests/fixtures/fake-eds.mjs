@@ -318,6 +318,15 @@ if (cmd === "agents") {
 		],
 	});
 	end();
+} else if (cmd === "draft" && sub === "check") {
+	const lint = [{ tool: "stylelint", ok: true, output: "" }];
+	out({ type: "draft-check", name: rest[2], version: 1, findings: [], lint });
+	end();
+} else if (cmd === "draft" && sub === "fidelity") {
+	const files = ["design.png", "render.png"];
+	for (const f of files) writeFileSync(f, "a picture");
+	out({ type: "fidelity", name: rest[2], version: 1, percent: 2, width: 1440, files });
+	end();
 } else if (sub === "shot") {
 	const file = `${process.cwd()}/shot.png`;
 	writeFileSync(file, "a picture");
