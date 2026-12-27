@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- A debug screenshot no longer ships among a release's files (STUDIO-506)
+
 ## [0.4.14] - 2026-12-27
 
 ### Added

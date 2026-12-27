@@ -7,5 +7,7 @@ tmp/
 .DS_Store
 *.log
 release/
+# The release job attaches everything in out/, so nothing there may be committed.
+out/
 # The studio uses pnpm (pnpm-lock.yaml); an npm install must not add a second lockfile.
 package-lock.json
