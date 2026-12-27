@@ -73,13 +73,15 @@ class CodeFiles {
 			return this.refresh(path);
 		}
 		const read = await api.codeFile(this.projectId, path);
-		if (!this.files.has(path)) {
-			const model = read.unreadable ? null : modelFor(this.projectId, path, read.text ?? "");
-			model?.onDidChangeContent(() => this.edited(path));
-			const { head, staged, version } = read;
-			this.files.set(path, { path, model, head, staged, version, state: "saved" });
-		}
+		if (!this.files.has(path)) this.files.set(path, this.opened(path, read));
 		this.publish({ active: path });
+	}
+
+	private opened(path: string, read: CodeFile): OpenFile {
+		const model = read.unreadable ? null : modelFor(this.projectId, path, read.text ?? "");
+		model?.onDidChangeContent(() => this.edited(path));
+		const { head, staged, version } = read;
+		return { path, model, head, staged, version, state: "saved" };
 	}
 
 	async close(path: string): Promise<void> {
@@ -229,6 +231,40 @@ class CodeFiles {
 		await api.saveCode(this.projectId, path, "", null);
 		this.publish({ saves: this.snapshot.saves + 1 });
 		await this.open(path);
+	}
+
+	async createFolder(path: string): Promise<void> {
+		await api.makeFolder(this.projectId, path);
+		this.publish({ saves: this.snapshot.saves + 1 });
+	}
+
+	/** Move or rename a file or a folder; the tabs open from it follow, in their places. */
+	async move(from: string, to: string): Promise<void> {
+		const inside = [...this.files.keys()].filter((p) => p === from || p.startsWith(`${from}/`));
+		await Promise.all(inside.map((path) => this.save(path)));
+		if (inside.some((path) => this.unsaved(path)))
+			throw new Error("A file here isn't saved yet. Look at its tab.");
+		await api.moveCode(this.projectId, from, to);
+		const movedTo = new Map(inside.map((path) => [path, to + path.slice(from.length)]));
+		const read = await Promise.all(
+			[...movedTo.values()].map((path) => api.codeFile(this.projectId, path)),
+		);
+		const byPath = new Map(read.map((file) => [file.path, file]));
+		const before = [...this.files.values()];
+		this.files = new Map(
+			before.map((file) => {
+				const path = movedTo.get(file.path);
+				const now = path && byPath.get(path);
+				return now ? [path, this.opened(path, now)] : [file.path, file];
+			}),
+		);
+		const active = this.snapshot.active?.path;
+		this.publish({
+			active: active && (movedTo.get(active) ?? active),
+			saves: this.snapshot.saves + 1,
+		});
+		// After the editor let go of them.
+		for (const file of before) if (movedTo.has(file.path)) file.model?.dispose();
 	}
 }
 

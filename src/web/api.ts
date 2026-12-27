@@ -690,6 +690,8 @@ export interface CodeState {
 	/** Pull requests go into this branch, so a commit needs one of its own. */
 	onDefault: boolean;
 	files: string[];
+	/** Folders with nothing in them yet, which git doesn't know. */
+	emptyFolders: string[];
 	/** What the next commit takes. */
 	staged: CodeChange[];
 	/** What isn't staged; a file can be in both. */
@@ -768,6 +770,10 @@ export const api = {
 	/** A null text deletes the file; `version` is the one it was read as, null for a new file. */
 	saveCode: (id: string, path: string, text: string | null, version: string | null) =>
 		call<{ version: string | null }>("PUT", `${p(id)}/code/file`, { path, text, version }),
+	makeFolder: (id: string, path: string) =>
+		call<{ ok: true }>("POST", `${p(id)}/code/folder`, { path }),
+	moveCode: (id: string, from: string, to: string) =>
+		call<{ ok: true }>("POST", `${p(id)}/code/move`, { from, to }),
 	changeStaged: (id: string, action: StageAction, paths: string[]) =>
 		call<{ ok: true }>("POST", `${p(id)}/code/changes`, { action, paths }),
 	codeBranches: (id: string) =>
