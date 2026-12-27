@@ -1162,7 +1162,8 @@ label.btn {
 	gap: 14px;
 	overflow-x: auto;
 	padding-bottom: 8px;
-	align-items: start;
+	/* The columns share these rows, so their lists start on one line however long a hint is. */
+	grid-template-rows: auto auto 1fr;
 }
 /* The studio's own work on the board: an accent edge tells it from GitHub's cards. */
 .board-card.studio-card {
@@ -1179,13 +1180,27 @@ label.btn {
 	border: 1px solid var(--line);
 	border-radius: 12px;
 	padding: 12px;
-	/* Five columns fit a 1280px window with the menu open. */
-	min-width: 170px;
+	display: grid;
+	grid-row: 1 / -1;
+	grid-template: subgrid / minmax(0, 1fr);
+	row-gap: 0;
+	/* Six columns fit a 1280px window with the menu open. */
+	min-width: 140px;
 }
 .board-col-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+}
+.board-col-head .eyebrow {
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+}
+.board-release {
+	width: 100%;
+	justify-content: center;
+	gap: 6px;
+	padding-inline: 4px;
 }
 .board-col .count {
 	font: 12px var(--mono);
@@ -1224,6 +1239,7 @@ label.btn {
 }
 .board-title {
 	font-weight: 500;
+	overflow-wrap: anywhere;
 	line-height: 1.35;
 }
 .board-tags {

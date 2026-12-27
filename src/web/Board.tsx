@@ -17,18 +17,28 @@ const COLUMNS: Array<{ id: BoardColumn; title: string; hint: string }> = [
 	{
 		id: "progress",
 		title: "In progress",
-		hint: "Draft pull requests, drafts and work in the studio",
+		hint: "Drafts and work in the studio",
 	},
 	{ id: "review", title: "PR review", hint: "Pull requests waiting for a developer" },
 	{ id: "qa", title: "QA", hint: "Approved or labelled qa" },
+	{ id: "release", title: "To release", hint: "Waiting to go live" },
 	{ id: "done", title: "Done", hint: "Last 14 days" },
+];
+
+const ROLE_NAMES: Array<[role: keyof typeof ROLES, label: string]> = [
+	["all", "Everyone"],
+	["developer", "DEV"],
+	["qa", "QA"],
+	["devops", "DevOps"],
+	["manager", "Manager"],
 ];
 
 /** Which columns each role cares about. */
 const ROLES: Record<string, BoardColumn[]> = {
-	all: ["prepared", "progress", "review", "qa", "done"],
+	all: ["prepared", "progress", "review", "qa", "release", "done"],
 	developer: ["prepared", "progress", "review"],
 	qa: ["qa"],
+	devops: ["release", "done"],
 	manager: ["prepared", "done"],
 };
 
@@ -242,7 +252,7 @@ export function Board(props: { projectId: string }) {
 			<div className="board-bar">
 				<fieldset className="seg">
 					<legend className="sr-only">Role</legend>
-					{(["all", "developer", "qa", "manager"] as const).map((r) => (
+					{ROLE_NAMES.map(([r, label]) => (
 						<button
 							key={r}
 							type="button"
@@ -250,7 +260,7 @@ export function Board(props: { projectId: string }) {
 							className={role === r ? "on" : ""}
 							onClick={() => setRole(r)}
 						>
-							{r === "all" ? "Everyone" : r === "qa" ? "QA" : r[0].toUpperCase() + r.slice(1)}
+							{label}
 						</button>
 					))}
 				</fieldset>
@@ -282,7 +292,7 @@ export function Board(props: { projectId: string }) {
 				<div
 					className="board-cols"
 					style={{
-						gridTemplateColumns: `repeat(${shown.length}, minmax(170px, ${shown.length > 2 ? "1fr" : "340px"}))`,
+						gridTemplateColumns: `repeat(${shown.length}, minmax(140px, ${shown.length > 2 ? "1fr" : "340px"}))`,
 					}}
 				>
 					{shown.map((col) => {
@@ -309,6 +319,16 @@ export function Board(props: { projectId: string }) {
 									))}
 									{cards.length + own.length === 0 && (
 										<li className="board-empty muted small">Nothing here</li>
+									)}
+									{col.id === "release" && cards.length > 0 && (
+										<li>
+											<a
+												href={href.releases(props.projectId)}
+												className="btn btn-accent btn-sm board-release"
+											>
+												<Icon name="rocket" size={14} /> Open Releases
+											</a>
+										</li>
 									)}
 								</ul>
 							</div>
