@@ -32,7 +32,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 			{
 				tab: "drafts",
 				label: "Drafts in review",
-				icon: "desktop",
+				icon: "draft",
 				link: href.drafts,
 				lead: "New and changed blocks waiting for review.",
 			},
@@ -41,7 +41,7 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Work board",
 				icon: "github",
 				link: href.board,
-				lead: "Pull requests, issues and the studio's work, by status.",
+				lead: "Issues, pull requests and the studio's work, from to do to done.",
 			},
 			{
 				tab: "releases",

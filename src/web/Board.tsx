@@ -8,21 +8,45 @@ import {
 	type Draft,
 	type Job,
 } from "./api.js";
+import { CardDetails, CardTags, CI_TEXT, cardName } from "./BoardDetails.js";
+import { waitsOn } from "./boardCard.js";
 import { daysAgo, draftLine } from "./drafts.js";
+import { timeLine } from "./duration.js";
 import { Icon } from "./Icon.js";
 import { href } from "./router.js";
 
-const COLUMNS: Array<{ id: BoardColumn; title: string; hint: string }> = [
-	{ id: "prepared", title: "Prepared", hint: "Issues ready to pick up" },
+const COLUMNS: Array<{ id: BoardColumn; title: string; hint: string; empty: string }> = [
+	{
+		id: "prepared",
+		title: "To do",
+		hint: "Open issues, no pull request yet",
+		empty: "No open issues",
+	},
 	{
 		id: "progress",
 		title: "In progress",
-		hint: "Drafts and work in the studio",
+		hint: "Draft pull requests and studio work",
+		empty: "Nothing in progress",
 	},
-	{ id: "review", title: "PR review", hint: "Pull requests waiting for a developer" },
-	{ id: "qa", title: "QA", hint: "Approved or labelled qa" },
-	{ id: "release", title: "To release", hint: "Waiting to go live" },
-	{ id: "done", title: "Done", hint: "Last 14 days" },
+	{
+		id: "review",
+		title: "Code review",
+		hint: "Waiting for a developer",
+		empty: "Nothing to review",
+	},
+	{ id: "qa", title: "QA", hint: "Waiting for a test", empty: "Nothing to test" },
+	{
+		id: "release",
+		title: "To release",
+		hint: "Waiting to go live",
+		empty: "Nothing to release",
+	},
+	{
+		id: "done",
+		title: "Done",
+		hint: "Finished in the last 14 days",
+		empty: "Nothing finished yet",
+	},
 ];
 
 const ROLE_NAMES: Array<[role: keyof typeof ROLES, label: string]> = [
@@ -42,108 +66,102 @@ const ROLES: Record<string, BoardColumn[]> = {
 	manager: ["prepared", "done"],
 };
 
-function CardView({
-	card,
-	projectId,
-	onChange,
-}: {
-	card: BoardCard;
-	projectId: string;
-	onChange: () => void;
-}) {
-	const needsShot = card.column === "qa" && !card.screenshot;
+/** Tiles in columns, or one row per card. Kept on this device. */
+type View = "board" | "list";
+const VIEW_KEY = "studio.boardView";
+const VIEWS: Array<[view: View, label: string, icon: "board" | "menu"]> = [
+	["board", "Board", "board"],
+	["list", "List", "menu"],
+];
+
+function keptView(): View {
+	try {
+		return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "board";
+	} catch {
+		return "board";
+	}
+}
+
+function keepView(view: View) {
+	try {
+		localStorage.setItem(VIEW_KEY, view);
+	} catch {
+		// Storage closed (a private window): the view holds until the page reloads.
+	}
+}
+
+/** The card's title opens its details. As a tile the whole card is the link (styles.css). */
+function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
+	return (
+		<a href={to(card)} className="board-title board-open">
+			{card.title}
+		</a>
+	);
+}
+
+/** The address of a card's details. */
+type Open = (card: BoardCard) => string;
+
+function CardView({ card, to }: { card: BoardCard; to: Open }) {
+	const waits = waitsOn(card);
+	const spent = timeLine(card.time);
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
-			{card.column === "qa" && card.screenshot && (
-				<a href={card.url} target="_blank" rel="noreferrer" className="board-shot">
-					<img src={card.screenshot} alt={`Screenshot for #${card.number}`} loading="lazy" />
-				</a>
-			)}
 			<div className="board-card-top">
-				<span className="mono small muted">
-					{card.kind === "pr" ? "PR" : "Issue"} #{card.number}
-				</span>
-				{card.ci && <span className={`ci ci-${card.ci}`} title={`CI: ${card.ci}`} />}
+				<span className="mono small muted">{cardName(card)}</span>
+				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
 			</div>
-			<a href={card.url} target="_blank" rel="noreferrer" className="board-title">
-				{card.title}
-			</a>
-			<div className="board-tags">
-				{card.changesRequested && <span className="tag warn">changes requested</span>}
-				{card.qaPassed && <span className="tag ok">QA passed</span>}
-				{needsShot && <span className="tag warn">no screenshot</span>}
-				{card.labels
-					.filter((l) => !["qa", "qa-passed"].includes(l.name.toLowerCase()))
-					.slice(0, 3)
-					.map((l) => (
-						<span key={l.name} className="tag" style={{ borderColor: `#${l.color}` }}>
-							{l.name}
-						</span>
-					))}
-			</div>
+			<CardTitle card={card} to={to} />
+			<CardTags card={card} />
 			<div className="board-meta small muted">
 				<span>
-					by <b>{card.author}</b> · {daysAgo(card.updatedAt)}
+					<b>{card.author}</b> · {daysAgo(card.updatedAt)}
 				</span>
-				{card.next.length > 0 && card.column !== "done" && (
-					<span>
-						next: <b>{card.next.join(", ")}</b>
-					</span>
-				)}
+				{waits && <span>{waits}</span>}
+				{spent && <span className="mono board-time">{spent}</span>}
 			</div>
-			{card.publishPath && (
-				<PublishRequest
-					projectId={projectId}
-					path={card.publishPath}
-					issue={card.number}
-					onDone={onChange}
-				/>
-			)}
-			{card.preview && card.column !== "done" && (
-				<a href={card.preview} target="_blank" rel="noreferrer" className="board-preview small">
-					<Icon name="external" size={12} /> Preview on aem.page
-				</a>
-			)}
 		</li>
 	);
 }
 
-/**
- * A content author's publish request: a developer publishes the page with
- * their own AEM role, and the issue is closed with the live link.
- */
-function PublishRequest(props: {
-	projectId: string;
-	path: string;
-	issue: number;
-	onDone: () => void;
-}) {
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState("");
+/** A card as one row of the list, under its column's name. */
+function CardRow({ card, to }: { card: BoardCard; to: Open }) {
 	return (
-		<div className="board-publish">
-			<button
-				type="button"
-				className="btn btn-accent btn-sm"
-				disabled={busy}
-				onClick={async () => {
-					setBusy(true);
-					setError("");
-					try {
-						const { warning } = await api.publishContent(props.projectId, props.path, props.issue);
-						if (warning) setError(warning);
-						props.onDone();
-					} catch (e) {
-						setError((e as Error).message);
-					} finally {
-						setBusy(false);
-					}
-				}}
-			>
-				{busy ? "Publishing…" : `Publish ${props.path}`}
-			</button>
-			{error && <p className="error small">{error}</p>}
-		</div>
+		<li className="board-row">
+			<span className="mono small muted">{cardName(card)}</span>
+			<span className="board-row-main">
+				<CardTitle card={card} to={to} />
+				<CardTags card={card} />
+			</span>
+			<span className="small muted board-row-waits">
+				<span>{waitsOn(card)}</span>
+				<span className="mono">{timeLine(card.time)}</span>
+			</span>
+			<span className="small muted board-row-by">
+				<b>{card.author}</b> · {daysAgo(card.updatedAt)}
+			</span>
+			{card.ci ? <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} /> : <span />}
+		</li>
+	);
+}
+
+function StudioRow({ card }: { card: StudioCard }) {
+	return (
+		<li className="board-row studio-card">
+			<span className="mono small muted">Studio</span>
+			<span className="board-row-main">
+				{card.link ? (
+					<a href={card.link} className="board-title">
+						{card.title}
+					</a>
+				) : (
+					<span className="board-title">{card.title}</span>
+				)}
+			</span>
+			<span />
+			<span className="small muted board-row-by">{card.meta}</span>
+			{card.running ? <span className="spinner" title="Running" aria-hidden="true" /> : <span />}
+		</li>
 	);
 }
 
@@ -210,12 +228,13 @@ function StudioCardView({ card }: { card: StudioCard }) {
 }
 
 /** The project's work, by who acts next: GitHub's pull requests and issues, and the studio's own. */
-export function Board(props: { projectId: string }) {
+export function Board(props: { projectId: string; card?: string }) {
 	const [data, setData] = useState<BoardData | null>(null);
 	const [studio, setStudio] = useState<StudioCard[]>([]);
 	const [error, setError] = useState<{ message: string; connect?: boolean } | null>(null);
 	const [role, setRole] = useState<keyof typeof ROLES>("all");
 	const [loading, setLoading] = useState(false);
+	const [view, setView] = useState<View>(keptView);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -246,7 +265,32 @@ export function Board(props: { projectId: string }) {
 		return () => clearInterval(t);
 	}, [props.projectId, running]);
 
+	const to: Open = (card) => href.boardCard(props.projectId, card);
+	if (props.card && (data || error)) {
+		const open = data?.cards.find((c) => `${c.kind}-${c.number}` === props.card);
+		const back = href.board(props.projectId);
+		return open ? (
+			<CardDetails
+				card={open}
+				columns={COLUMNS}
+				accuracy={data?.accuracy ?? null}
+				back={back}
+				projectId={props.projectId}
+				onChange={load}
+			/>
+		) : (
+			<p className="board-note muted small">
+				This card is no longer on the board. <a href={back}>Back to the Work board</a>
+			</p>
+		);
+	}
+
 	const shown = COLUMNS.filter((c) => ROLES[role].includes(c.id));
+	const columns = shown.map((col) => ({
+		col,
+		cards: (data?.cards ?? []).filter((c) => c.column === col.id),
+		own: studio.filter((c) => c.column === col.id),
+	}));
 	return (
 		<section className="board">
 			<div className="board-bar">
@@ -261,6 +305,23 @@ export function Board(props: { projectId: string }) {
 							onClick={() => setRole(r)}
 						>
 							{label}
+						</button>
+					))}
+				</fieldset>
+				<fieldset className="seg">
+					<legend className="sr-only">View</legend>
+					{VIEWS.map(([v, label, icon]) => (
+						<button
+							key={v}
+							type="button"
+							aria-pressed={view === v}
+							className={view === v ? "on" : ""}
+							onClick={() => {
+								setView(v);
+								keepView(v);
+							}}
+						>
+							<Icon name={icon} size={13} /> {label}
 						</button>
 					))}
 				</fieldset>
@@ -288,52 +349,57 @@ export function Board(props: { projectId: string }) {
 						: "Showing the work in the studio only."}
 				</p>
 			)}
-			{(data || error) && (
+			{(data || error) && view === "board" && (
 				<div
 					className="board-cols"
 					style={{
 						gridTemplateColumns: `repeat(${shown.length}, minmax(140px, ${shown.length > 2 ? "1fr" : "340px"}))`,
 					}}
 				>
-					{shown.map((col) => {
-						const cards = (data?.cards ?? []).filter((c) => c.column === col.id);
-						const own = studio.filter((c) => c.column === col.id);
-						return (
-							<div key={col.id} className={`board-col col-${col.id}`}>
-								<div className="board-col-head">
-									<span className="eyebrow">{col.title}</span>
-									<span className="count">{cards.length + own.length}</span>
-								</div>
-								<p className="muted small">{col.hint}</p>
-								<ul>
-									{own.map((c) => (
-										<StudioCardView key={c.key} card={c} />
-									))}
-									{cards.map((c) => (
-										<CardView
-											key={`${c.kind}-${c.number}`}
-											card={c}
-											projectId={props.projectId}
-											onChange={load}
-										/>
-									))}
-									{cards.length + own.length === 0 && (
-										<li className="board-empty muted small">Nothing here</li>
-									)}
-									{col.id === "release" && cards.length > 0 && (
-										<li>
-											<a
-												href={href.releases(props.projectId)}
-												className="btn btn-accent btn-sm board-release"
-											>
-												<Icon name="rocket" size={14} /> Open Releases
-											</a>
-										</li>
-									)}
-								</ul>
+					{columns.map(({ col, cards, own }) => (
+						<div key={col.id} className={`board-col col-${col.id}`}>
+							<div className="board-col-head">
+								<span className="eyebrow">{col.title}</span>
+								<span className="count">{cards.length + own.length}</span>
 							</div>
-						);
-					})}
+							<p className="muted small">{col.hint}</p>
+							<ul>
+								{own.map((c) => (
+									<StudioCardView key={c.key} card={c} />
+								))}
+								{cards.map((c) => (
+									<CardView key={`${c.kind}-${c.number}`} card={c} to={to} />
+								))}
+								{cards.length + own.length === 0 && (
+									<li className="board-empty muted small">{col.empty}</li>
+								)}
+							</ul>
+						</div>
+					))}
+				</div>
+			)}
+			{(data || error) && view === "list" && (
+				<div className="board-list">
+					{columns.map(({ col, cards, own }) => (
+						<section key={col.id}>
+							<div className="board-list-head">
+								<span className="eyebrow">{col.title}</span>
+								<span className="count">{cards.length + own.length}</span>
+								<span className="muted small">{col.hint}</span>
+							</div>
+							<ul>
+								{own.map((c) => (
+									<StudioRow key={c.key} card={c} />
+								))}
+								{cards.map((c) => (
+									<CardRow key={`${c.kind}-${c.number}`} card={c} to={to} />
+								))}
+								{cards.length + own.length === 0 && (
+									<li className="board-row board-row-empty muted small">{col.empty}</li>
+								)}
+							</ul>
+						</section>
+					))}
 				</div>
 			)}
 		</section>
