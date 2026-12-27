@@ -285,13 +285,13 @@ export function NewIssue(props: { project: Project }) {
 								<button
 									type="button"
 									className="issue-improve"
-									aria-label="Improve with AI"
+									aria-label="Improve writing"
 									disabled={!title.trim() || busy !== ""}
 									title="The agent rewrites your text to the template and completes it from the project"
 									onClick={() => void improve()}
 								>
 									<Icon name="sparkle" size={15} />
-									<span>{busy === "improving" ? "The agent is writing…" : "Improve with AI"}</span>
+									<span>{busy === "improving" ? "The agent is writing…" : "Improve writing"}</span>
 								</button>
 							}
 							footer={

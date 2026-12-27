@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - New issue on the Manager's Home has four types with their own icons: Epic is new, next to Feature, Bug and Task. An epic is an Epic in Jira and Azure DevOps, and an issue with the `epic` label on GitHub (STUDIO-487)
 - Issue templates: each type has its sections with a hint under each, and rules for the agent. Templates, in the New issue form, changes them for the project, so every issue of a type reads the same (STUDIO-487)
-- Improve with AI: write a few words under the template's headings and the agent rewrites them to the template and completes them from the project. What it added or changed is marked green, with Undo and Keep, and three quick requests sit under the text (STUDIO-487)
+- Improve writing: write a few words under the template's headings and the agent rewrites them to the template and completes them from the project. What it added or changed is marked green, with Undo and Keep, and three quick requests sit under the text (STUDIO-487)
 - Send to: a new issue goes to GitHub, the tracker and Slack, one or several at once. Slack gets the title and the links, through a webhook saved in Project settings (STUDIO-487)
 
 ### Changed
