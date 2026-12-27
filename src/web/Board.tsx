@@ -8,8 +8,8 @@ import {
 	type Draft,
 	type Job,
 } from "./api.js";
-import { CardDetails, CardTags, CI_TEXT, cardName } from "./BoardDetails.js";
-import { waitsOn } from "./boardCard.js";
+import { CardDetails, CardTags, CI_TEXT } from "./BoardDetails.js";
+import { cardName, waitsOn } from "./boardCard.js";
 import { daysAgo, draftLine } from "./drafts.js";
 import { timeLine } from "./duration.js";
 import { Icon } from "./Icon.js";
@@ -99,6 +99,21 @@ function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
 	);
 }
 
+/** Jira's own status, unless the column's title already says it. */
+const ownStatus = ({ status, column }: BoardCard) =>
+	COLUMNS.some((c) => c.id === column && c.title.toLowerCase() === status?.toLowerCase())
+		? undefined
+		: status;
+
+/** What a card is called, with Jira's mark on a Jira issue. */
+function CardName({ card }: { card: BoardCard }) {
+	return (
+		<span className="mono small muted board-name">
+			{card.kind === "jira" && <Icon name="jira" size={12} />} {cardName(card)}
+		</span>
+	);
+}
+
 /** The address of a card's details. */
 type Open = (card: BoardCard) => string;
 
@@ -108,11 +123,11 @@ function CardView({ card, to }: { card: BoardCard; to: Open }) {
 	return (
 		<li className={`board-card${card.column === "qa" && card.qaPassed ? " is-passed" : ""}`}>
 			<div className="board-card-top">
-				<span className="mono small muted">{cardName(card)}</span>
+				<CardName card={card} />
 				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
 			</div>
 			<CardTitle card={card} to={to} />
-			<CardTags card={card} />
+			<CardTags card={card} status={ownStatus(card)} />
 			<div className="board-meta small muted">
 				<span>
 					<b>{card.author}</b> · {daysAgo(card.updatedAt)}
@@ -128,10 +143,10 @@ function CardView({ card, to }: { card: BoardCard; to: Open }) {
 function CardRow({ card, to }: { card: BoardCard; to: Open }) {
 	return (
 		<li className="board-row">
-			<span className="mono small muted">{cardName(card)}</span>
+			<CardName card={card} />
 			<span className="board-row-main">
 				<CardTitle card={card} to={to} />
-				<CardTags card={card} />
+				<CardTags card={card} status={ownStatus(card)} />
 			</span>
 			<span className="small muted board-row-waits">
 				<span>{waitsOn(card)}</span>
@@ -326,11 +341,17 @@ export function Board(props: { projectId: string; card?: string }) {
 					))}
 				</fieldset>
 				<span className="muted small">
-					{data ? (
+					{data?.repo && (
 						<>
 							<Icon name="github" size={13} /> {data.repo}
 						</>
-					) : null}
+					)}
+					{data?.jira && (
+						<>
+							{data.repo && " · "}
+							<Icon name="jira" size={13} /> {data.jira} in Jira
+						</>
+					)}
 				</span>
 				<button
 					type="button"
@@ -349,6 +370,12 @@ export function Board(props: { projectId: string; card?: string }) {
 						: "Showing the work in the studio only."}
 				</p>
 			)}
+			{data?.problems?.map((p) => (
+				<p key={p.from} className="board-note muted small">
+					<Icon name={p.from} size={13} /> {p.message}
+					{p.connect && " The token stays on this machine."}
+				</p>
+			))}
 			{(data || error) && view === "board" && (
 				<div
 					className="board-cols"

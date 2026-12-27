@@ -287,8 +287,14 @@ export interface Repo {
 
 export type BoardColumn = "prepared" | "progress" | "review" | "qa" | "release" | "done";
 export interface BoardCard {
-	kind: "issue" | "pr";
+	kind: "issue" | "pr" | "jira";
+	/** On GitHub, or the number in the Jira key. */
 	number: number;
+	/** Jira only: its key (STUDIO-12) and its status there. */
+	key?: string;
+	status?: string;
+	/** The Jira issues a pull request names. */
+	tickets?: Array<{ key: string; url: string }>;
 	title: string;
 	url: string;
 	column: BoardColumn;
@@ -315,11 +321,16 @@ export interface CardTime {
 	entries: Array<{ by: string; at: string; minutes: number; note: string }>;
 }
 export interface BoardData {
-	repo: string;
+	/** Null for a project with its issues in Jira and no GitHub repository. */
+	repo: string | null;
 	cards: BoardCard[];
 	/** The real time over the estimated, across finished cards that have both. */
 	accuracy: { ratio: number; count: number } | null;
 	fetchedAt: string;
+	/** The Jira project the board reads too. */
+	jira?: string;
+	/** What couldn't be read, when the rest of the board still shows. */
+	problems?: Array<{ from: "github" | "jira"; message: string; connect?: boolean }>;
 }
 
 interface DraftVersion {
