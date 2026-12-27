@@ -16,8 +16,8 @@ importers:
         specifier: ^2.1.13
         version: 2.1.13(hono@4.13.17)
       aem-eds-kit:
-        specifier: ^0.4.159
-        version: 0.4.159(@types/node@22.20.8)
+        specifier: ^0.4.161
+        version: 0.4.161(@types/node@22.20.8)
       electron-updater:
         specifier: ^6.8.11
         version: 6.8.11
@@ -867,8 +867,8 @@ packages:
     resolution: {integrity: sha512-a1wflyaL0tHtJSmLSOVybYhy22vRih4eduhhrkcjgrWGnRfrZtovJ2FRjxuTtkkj47O/baf0R86QU5OuYpz8fA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  aem-eds-kit@0.4.159:
-    resolution: {integrity: sha512-0G/c9KSHWVeJDx6wesMOHB2Y49+DSxqWQLJ2hpqjMOdMklA/3HB67aVTd3kv1HLe1KFCG4ahAD4Xr/vLXX0piQ==}
+  aem-eds-kit@0.4.161:
+    resolution: {integrity: sha512-Jd9vtPWSNNCIcM+122lAw/TrLn2p7dJMfofKt6b5QwOOWOJhljGK4qDZcSxQpzD2afgMTLnmF5MCT2W/k9sMDA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -995,8 +995,8 @@ packages:
     resolution: {integrity: sha512-/Ce6KNm3vIbWdMlNna6RVIZ/ICQxnJxCicet5LBKK9ZffBkqzDw0xh9EiKSljdRtiIQ1S1z4YgcscUUGzNCWrA==}
     engines: {node: '>=22'}
 
-  chardet@2.2.2:
-    resolution: {integrity: sha512-ILYW2ZVr90VO4vzm8H1/0lz3fR/gx3qzqa2lWLox/cCjbEppuNlhxay1E28O/QgB+yRmk+0UbagDRj8s3AkDLQ==}
+  chardet@2.2.3:
+    resolution: {integrity: sha512-UB6D/2JZKb4nm80yAIxutimuzzAVbujZSxxjMHhNI3OlLItLAfbiBat/ueMage7BPXDeif9GEf36B5XJaULCrg==}
 
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
@@ -2533,7 +2533,7 @@ snapshots:
 
   '@inquirer/external-editor@3.1.2(@types/node@22.20.8)':
     dependencies:
-      chardet: 2.2.2
+      chardet: 2.2.3
       iconv-lite: 0.7.3
     optionalDependencies:
       '@types/node': 22.20.8
@@ -2863,7 +2863,7 @@ snapshots:
 
   abbrev@4.0.0: {}
 
-  aem-eds-kit@0.4.159(@types/node@22.20.8):
+  aem-eds-kit@0.4.161(@types/node@22.20.8):
     dependencies:
       '@inquirer/prompts': 8.8.2(@types/node@22.20.8)
       chalk: 6.0.1
@@ -3047,7 +3047,7 @@ snapshots:
 
   chalk@6.0.1: {}
 
-  chardet@2.2.2: {}
+  chardet@2.2.3: {}
 
   chownr@3.0.0: {}
 

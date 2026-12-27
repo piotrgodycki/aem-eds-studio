@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { api, type Inventory, type Project, type TemplateSpec } from "./api.js";
+import {
+	api,
+	type Inventory,
+	type Project,
+	type SharedTemplate,
+	type TemplateShare,
+	type TemplateSpec,
+} from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { Icon, type IconName } from "./Icon.js";
+import { NewPageDialog } from "./NewPage.js";
+import { slug } from "./pageAddress.js";
+import { ShareDialog, ShareTag, TeamBar } from "./TemplateTeam.js";
 import { grouped, redo, type Steps, step, undo, variantChoices } from "./templateSteps.js";
 import { useOutside } from "./useOutside.js";
 
@@ -14,12 +24,8 @@ type At = [section: number, block: number];
 /** header and footer come from the site's /nav and /footer, not from the template. */
 const CHROME = new Set(["header", "footer"]);
 
-/** A template's name from its title: "Product detail" is product-detail. */
-const slug = (text: string) =>
-	text
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^[^a-z]+|-+$/g, "");
+/** A template's name from its title. A block's folder and this follow one rule: it starts with a letter. */
+const templateName = (title: string) => slug(title).replace(/^[^a-z]+/, "");
 
 const names = (text: string) =>
 	text
@@ -34,9 +40,15 @@ const names = (text: string) =>
  */
 export function Templates(props: { project: Project; naming: boolean; onNamed: () => void }) {
 	const { project } = props;
-	const [list, setList] = useState<TemplateSpec[] | null>(null);
-	const [open, setOpen] = useState<TemplateSpec | null>(null);
-	const [renaming, setRenaming] = useState<TemplateSpec | null>(null);
+	const [list, setList] = useState<SharedTemplate[] | null>(null);
+	const [open, setOpen] = useState<SharedTemplate | null>(null);
+	// Counts the times the open template was replaced from outside the builder, which then starts over.
+	const [replaced, setReplaced] = useState(0);
+	const [renaming, setRenaming] = useState<SharedTemplate | null>(null);
+	const [sharing, setSharing] = useState<{ template: SharedTemplate; remove?: boolean } | null>(
+		null,
+	);
+	const [paging, setPaging] = useState<TemplateSpec | null>(null);
 	const [error, setError] = useState("");
 	// Read again when the builder closes: it may have changed a template.
 	useEffect(() => {
@@ -44,27 +56,33 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 	}, [project.id, open]);
 
 	const create = async (spec: TemplateSpec) => {
-		await api.saveTemplate(project.id, spec);
-		setList([...(list ?? []), spec]);
-		setOpen(spec);
+		const saved = await api.saveTemplate(project.id, spec);
+		setList([...(list ?? []), saved]);
+		setOpen(saved);
 		props.onNamed();
 	};
 	const taken = (list ?? []).map((t) => t.name);
 	const duplicate = async (t: TemplateSpec) => {
 		// "Campaign copy", then "Campaign copy 2", whichever name is free.
 		let title = `${t.title} copy`;
-		for (let n = 2; taken.includes(slug(title)); n++) title = `${t.title} copy ${n}`;
-		await create({ ...structuredClone(t), name: slug(title), title });
+		for (let n = 2; taken.includes(templateName(title)); n++) title = `${t.title} copy ${n}`;
+		await create({ name: templateName(title), title, sections: structuredClone(t.sections) });
+	};
+	const replaceOpen = (next: SharedTemplate) => {
+		setReplaced((n) => n + 1);
+		setOpen(next);
 	};
 	const rename = async (t: TemplateSpec, name: string, title: string) => {
-		const next = { ...t, name, title };
-		await api.saveTemplate(project.id, next);
+		const next = await api.saveTemplate(project.id, { ...t, name, title });
 		if (name !== t.name) await api.deleteTemplate(project.id, t.name);
 		setList((list ?? []).map((x) => (x.name === t.name ? next : x)));
-		if (open) setOpen(next);
+		if (open) replaceOpen(next);
 		setRenaming(null);
 	};
-	const remove = async (t: TemplateSpec) => {
+	const revert = async (t: SharedTemplate) =>
+		replaceOpen(await api.revertTemplate(project.id, t.name));
+	const remove = async (t: SharedTemplate) => {
+		if (t.share.onMain) return setSharing({ template: t, remove: true });
 		const ok = await confirmAction({
 			title: "Delete this template?",
 			item: t.title,
@@ -78,14 +96,33 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 	};
 	const act = (run: Promise<void>) => run.catch((e: Error) => setError(e.message));
 
+	const shared = (asked: boolean) => {
+		setSharing(null);
+		if (!asked) return;
+		void act(
+			api.templates(project.id).then((now) => {
+				setList(now);
+				const next = open && now.find((t) => t.name === open.name);
+				if (next) replaceOpen(next);
+			}),
+		);
+	};
+
 	return (
 		<>
+			{sharing && <ShareDialog project={project} {...sharing} onClose={shared} />}
+			{paging && (
+				<NewPageDialog project={project} template={paging} onClose={() => setPaging(null)} />
+			)}
 			{open ? (
 				<Builder
-					key={open.name}
+					key={`${open.name}:${replaced}`}
 					project={project}
 					start={open}
 					onBack={() => setOpen(null)}
+					onPage={setPaging}
+					onShare={(template) => setSharing({ template })}
+					onRevert={(now) => act(revert(now))}
 					onRename={setRenaming}
 					onDuplicate={(now) => act(duplicate(now))}
 					onDelete={(now) => act(remove(now))}
@@ -96,6 +133,8 @@ export function Templates(props: { project: Project; naming: boolean; onNamed: (
 					list={list}
 					error={error}
 					onOpen={setOpen}
+					onPage={setPaging}
+					onShare={(template) => setSharing({ template })}
 					onRename={setRenaming}
 					onDuplicate={(t) => act(duplicate(t))}
 					onDelete={(t) => act(remove(t))}
@@ -124,12 +163,14 @@ const hasBlocks = (t: TemplateSpec) => t.sections.some((s) => s.blocks.length > 
 
 function TemplateList(props: {
 	project: Project;
-	list: TemplateSpec[] | null;
+	list: SharedTemplate[] | null;
 	error: string;
-	onOpen: (t: TemplateSpec) => void;
-	onRename: (t: TemplateSpec) => void;
-	onDuplicate: (t: TemplateSpec) => void;
-	onDelete: (t: TemplateSpec) => void;
+	onOpen: (t: SharedTemplate) => void;
+	onPage: (t: SharedTemplate) => void;
+	onShare: (t: SharedTemplate) => void;
+	onRename: (t: SharedTemplate) => void;
+	onDuplicate: (t: SharedTemplate) => void;
+	onDelete: (t: SharedTemplate) => void;
 }) {
 	const { project, list } = props;
 	// A new picture takes a few seconds, so they are asked for one at a time: many
@@ -160,6 +201,8 @@ function TemplateList(props: {
 					}
 					onSettled={() => setSettled((names) => [...names, t.name])}
 					onOpen={() => props.onOpen(t)}
+					onPage={() => props.onPage(t)}
+					onShare={() => props.onShare(t)}
 					onRename={() => props.onRename(t)}
 					onDuplicate={() => props.onDuplicate(t)}
 					onDelete={() => props.onDelete(t)}
@@ -170,11 +213,13 @@ function TemplateList(props: {
 }
 
 function TemplateRow(props: {
-	spec: TemplateSpec;
+	spec: SharedTemplate;
 	/** The picture's address, or null while it waits its turn or there is nothing to show. */
 	picture: string | null;
 	onSettled: () => void;
 	onOpen: () => void;
+	onPage: () => void;
+	onShare: () => void;
 	onRename: () => void;
 	onDuplicate: () => void;
 	onDelete: () => void;
@@ -202,13 +247,21 @@ function TemplateRow(props: {
 					)}
 				</span>
 				<span className="template-text">
-					<strong>{spec.title}</strong>
+					<strong>
+						{spec.title} <ShareTag share={spec.share} />
+					</strong>
 					<span className="muted small">{blocks.join(" · ") || "Empty, add the first block"}</span>
 				</span>
-				<span className="template-path mono muted small">/templates/{spec.name}</span>
 			</button>
+			{blocks.length > 0 && (
+				<button type="button" className="btn btn-outline btn-sm" onClick={props.onPage}>
+					<Icon name="plus" size={14} /> New page
+				</button>
+			)}
 			<TemplateMenu
 				label={`More for ${spec.title}`}
+				share={spec.share}
+				onShare={props.onShare}
 				onRename={props.onRename}
 				onDuplicate={props.onDuplicate}
 				onDelete={props.onDelete}
@@ -217,9 +270,9 @@ function TemplateRow(props: {
 	);
 }
 
-/** Asks a template's name: a new one's, or another for the one in `rename`. */
+/** Asks a template's name: a new one's, or another for the one in `rename`. One the team knows changes only its title. */
 function NameDialog(props: {
-	rename?: TemplateSpec;
+	rename?: SharedTemplate;
 	taken: string[];
 	onClose: () => void;
 	onSave: (name: string, title: string) => Promise<void>;
@@ -234,7 +287,8 @@ function NameDialog(props: {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [onClose]);
-	const name = slug(title);
+	const kept = props.rename && props.rename.share.state !== "local" && title.trim();
+	const name = kept ? (props.rename?.name ?? "") : templateName(title);
 	const problem = props.taken.includes(name) ? "A template with this name exists." : error;
 	return createPortal(
 		<div className="dialog-backdrop">
@@ -280,12 +334,15 @@ function NameDialog(props: {
 
 function Builder(props: {
 	project: Project;
-	start: TemplateSpec;
+	start: SharedTemplate;
 	onBack: () => void;
+	onPage: (now: TemplateSpec) => void;
+	onShare: (now: SharedTemplate) => void;
+	onRevert: (now: SharedTemplate) => void;
 	/** Each gets the template as it is now, with the changes made since it was opened. */
-	onRename: (now: TemplateSpec) => void;
-	onDuplicate: (now: TemplateSpec) => void;
-	onDelete: (now: TemplateSpec) => void;
+	onRename: (now: SharedTemplate) => void;
+	onDuplicate: (now: SharedTemplate) => void;
+	onDelete: (now: SharedTemplate) => void;
 }) {
 	const { project } = props;
 	const [steps, setSteps] = useState({
@@ -294,10 +351,12 @@ function Builder(props: {
 		next: [],
 	} as Steps<TemplateSpec>);
 	const spec = steps.now;
+	const [share, setShare] = useState<TemplateShare>(props.start.share);
+	const now = { ...spec, share };
 	const [picked, setPicked] = useState<At | null>(null);
 	// The section a click on a block in the list adds to: the one last touched.
 	const [target, setTarget] = useState(0);
-	const [width, setWidth] = useState<"desktop" | "phone">("desktop");
+	const [width, setWidth] = useState<Width>("desktop");
 	const [preview, setPreview] = useState<string | null>(null);
 	// Bumped after each save to reload the preview: the project's CSP may block the kit's own reload.
 	const [saved, setSaved] = useState(0);
@@ -317,7 +376,7 @@ function Builder(props: {
 		setSaving(true);
 		const t = setTimeout(async () => {
 			try {
-				await api.saveTemplate(project.id, spec);
+				setShare((await api.saveTemplate(project.id, spec)).share);
 				setError("");
 				setSaved((n) => n + 1);
 				if (!preview) {
@@ -386,7 +445,7 @@ function Builder(props: {
 						className="icon-btn icon-btn-sm"
 						aria-label="Rename the template"
 						title="Rename"
-						onClick={() => props.onRename(spec)}
+						onClick={() => props.onRename(now)}
 					>
 						<Icon name="pencil" size={13} />
 					</button>
@@ -414,14 +473,30 @@ function Builder(props: {
 					>
 						<Icon name="redo" size={14} /> Redo
 					</button>
+					{hasBlocks(spec) && (
+						<button
+							type="button"
+							className="btn btn-outline btn-sm"
+							onClick={() => props.onPage(spec)}
+						>
+							<Icon name="plus" size={14} /> New page
+						</button>
+					)}
 					<TemplateMenu
 						label={`More for ${spec.title}`}
-						onDuplicate={() => props.onDuplicate(spec)}
-						onDelete={() => props.onDelete(spec)}
+						share={share}
+						onShare={() => props.onShare(now)}
+						onDuplicate={() => props.onDuplicate(now)}
+						onDelete={() => props.onDelete(now)}
 					/>
 				</div>
 			</div>
 			{error && <p className="error small">{error}</p>}
+			<TeamBar
+				share={share}
+				onShare={() => props.onShare(now)}
+				onRevert={() => props.onRevert(now)}
+			/>
 			<div className="tpl-cols">
 				<section className="panel tpl-palette">
 					<span className="label">Blocks</span>
@@ -576,6 +651,13 @@ function Builder(props: {
 							</button>
 							<button
 								type="button"
+								className={width === "tablet" ? "on" : ""}
+								onClick={() => setWidth("tablet")}
+							>
+								<Icon name="tablet" size={13} /> Tablet
+							</button>
+							<button
+								type="button"
 								className={width === "phone" ? "on" : ""}
 								onClick={() => setWidth("phone")}
 							>
@@ -603,16 +685,12 @@ function Builder(props: {
 	);
 }
 
-/** The width a desktop page is laid out at, whatever room the panel has. */
-const DESKTOP = 1280;
+/** The width a page is laid out at, whatever room the panel has. */
+const LAYOUT = { desktop: 1280, tablet: 768, phone: 390 };
+type Width = keyof typeof LAYOUT;
 
-/** The page in a frame. A desktop one is laid out 1280px wide and scaled down to fit, so it never falls back to the phone layout. */
-function PreviewFrame(props: {
-	width: "desktop" | "phone";
-	title: string;
-	src: string;
-	reload: number;
-}) {
+/** The page in a frame, laid out at its device's width and scaled down to fit, so a narrow panel never changes the layout. */
+function PreviewFrame(props: { width: Width; title: string; src: string; reload: number }) {
 	const frame = useRef<HTMLDivElement>(null);
 	const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 	useEffect(() => {
@@ -624,7 +702,7 @@ function PreviewFrame(props: {
 		watch.observe(el);
 		return () => watch.disconnect();
 	}, []);
-	const scale = props.width === "desktop" && size ? Math.min(1, size.w / DESKTOP) : 1;
+	const scale = size ? Math.min(1, size.w / LAYOUT[props.width]) : 1;
 	return (
 		<div ref={frame} className={`tpl-frame ${props.width}`}>
 			{size && (
@@ -632,20 +710,22 @@ function PreviewFrame(props: {
 					key={props.reload}
 					title={props.title}
 					src={props.src}
-					style={
-						props.width === "desktop"
-							? { width: DESKTOP, height: size.h / scale, transform: `scale(${scale})` }
-							: undefined
-					}
+					style={{
+						width: LAYOUT[props.width],
+						height: size.h / scale,
+						transform: `scale(${scale})`,
+					}}
 				/>
 			)}
 		</div>
 	);
 }
 
-/** Duplicate and delete behind a three-dot button, on a template's row and in the builder. */
+/** Share, duplicate and delete behind a three-dot button, on a template's row and in the builder. */
 function TemplateMenu(props: {
 	label: string;
+	share: TemplateShare;
+	onShare: () => void;
 	onRename?: () => void;
 	onDuplicate: () => void;
 	onDelete: () => void;
@@ -680,6 +760,8 @@ function TemplateMenu(props: {
 			</button>
 			{open && (
 				<div role="menu">
+					{props.share.state === "local" && item("Share with the team", "send", props.onShare)}
+					{props.share.state === "changed" && item("Update for the team", "send", props.onShare)}
 					{props.onRename && item("Rename", "pencil", props.onRename)}
 					{item("Duplicate", "copy", props.onDuplicate)}
 					{item("Delete", "trash", props.onDelete, true)}

@@ -1,8 +1,18 @@
 /**
  * The description of the pull request an accepted draft opens: one to three
- * sentences on top, the test URLs right under them, then the rest of the
- * agent's English text (eds draft describe) and the screenshots.
+ * sentences on top, the test URLs right under them, then what a developer
+ * judges it by (pull-evidence.ts), the rest of the agent's English text (eds
+ * draft describe) and the screenshots.
  */
+
+import {
+	checksSection,
+	type Design,
+	type DraftCheck,
+	designSection,
+	type MadeBy,
+	madeBySection,
+} from "./pull-evidence.js";
 
 export interface Shot {
 	width: number;
@@ -25,6 +35,11 @@ export function pullBody(o: {
 	version: number;
 	/** The agent's description; without one, a plain sentence. */
 	description?: string;
+	/** What the checks said; without it, that they didn't run. */
+	check?: DraftCheck;
+	/** None for a draft made without a design. */
+	design?: Design;
+	made: MadeBy;
 	shots?: Shot[];
 }): string {
 	const { summary, rest } = splitSummary(o.description ?? "");
@@ -37,6 +52,9 @@ export function pullBody(o: {
 			`- Before: ${edsHost(o.base, o.repo)}`,
 			`- After: ${edsHost(o.branch, o.repo)}`,
 		].join("\n"),
+		checksSection(o.check),
+		...(o.design ? [designSection(o.design, o.name, o.version)] : []),
+		madeBySection(o.made),
 	];
 	if (rest) parts.push(rest);
 	if (o.shots?.length)
