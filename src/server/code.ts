@@ -369,3 +369,68 @@ export async function pushCode(root: string, branch: string): Promise<void> {
 		timeout: 5 * 60_000,
 	});
 }
+
+export interface CodeBranch {
+	name: string;
+	/** Only on GitHub so far: switching to it makes a local branch that follows it. */
+	remote?: true;
+	/** The last commit on it, as an ISO date. */
+	at: string;
+}
+
+export interface CodeBranches {
+	branches: CodeBranch[];
+	/** The branch pull requests go into. */
+	base: string | null;
+}
+
+/** The branches here and on origin as of the last fetch, the latest work first. */
+export async function codeBranches(root: string): Promise<CodeBranches> {
+	const refs = await readGit(root, [
+		"for-each-ref",
+		"--sort=-committerdate",
+		"--format=%(refname)%09%(committerdate:iso-strict)",
+		"refs/heads",
+		"refs/remotes/origin",
+	]);
+	const branches = new Map<string, CodeBranch>();
+	const remote: CodeBranch[] = [];
+	for (const line of refs.split("\n").filter(Boolean)) {
+		const [ref, at] = line.split("\t");
+		const name = ref.replace(/^refs\/(heads|remotes\/origin)\//, "");
+		if (ref.startsWith("refs/heads/")) branches.set(name, { name, at });
+		else if (name !== "HEAD") remote.push({ name, at, remote: true });
+	}
+	for (const b of remote) if (!branches.has(b.name)) branches.set(b.name, b);
+	const all = [...branches.values()];
+	let base: string | null = null;
+	for (const b of all) if (await isDefaultBranch(root, b.name)) base = b.name;
+	return { branches: all, base };
+}
+
+/** Bring origin's branches up to date, with the studio's GitHub sign-in when it has one. */
+export async function fetchCode(root: string): Promise<void> {
+	const token = await githubToken();
+	await git(root, ["fetch", "--quiet", "origin"], { env: token ? gitAuthEnv(token) : {} });
+}
+
+/**
+ * Check out another branch, or a new one started from `from`. What isn't committed
+ * comes along, as with git switch; when it would be overwritten, nothing changes.
+ */
+export async function switchBranch(
+	root: string,
+	o: { branch: string; create?: boolean; from?: string },
+): Promise<void> {
+	const from = o.from ? (await codeBranches(root)).branches.find((b) => b.name === o.from) : null;
+	if (o.from && !from) throw new InputError(`There is no branch ${o.from}.`);
+	const start = from ? [from.remote ? `origin/${from.name}` : from.name] : [];
+	const args = o.create ? ["--no-track", "--create", o.branch, ...start] : [o.branch];
+	await git(root, ["switch", ...args]).catch((e: Error) => {
+		const files = [...e.message.matchAll(/^\t(.+)$/gm)].map((m) => m[1]);
+		if (!files.length) throw new InputError(e.message);
+		throw new InputError(
+			`${files.join(", ")} would be overwritten. Commit or discard ${files.length === 1 ? "it" : "them"} first. You are still on the same branch.`,
+		);
+	});
+}

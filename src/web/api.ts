@@ -676,6 +676,13 @@ export interface CodeChange {
 /** Discard puts a file back to its staged text, and deletes one git doesn't know yet. */
 export type StageAction = "stage" | "unstage" | "discard";
 
+export interface CodeBranch {
+	name: string;
+	/** Only on GitHub so far. */
+	remote?: true;
+	at: string;
+}
+
 /** The project's folder as git sees it (code.ts on the server). */
 export interface CodeState {
 	/** Null when no branch is checked out. */
@@ -763,6 +770,13 @@ export const api = {
 		call<{ version: string | null }>("PUT", `${p(id)}/code/file`, { path, text, version }),
 	changeStaged: (id: string, action: StageAction, paths: string[]) =>
 		call<{ ok: true }>("POST", `${p(id)}/code/changes`, { action, paths }),
+	codeBranches: (id: string) =>
+		call<{ branches: CodeBranch[]; base: string | null }>("GET", `${p(id)}/code/branches`),
+	fetchCode: (id: string) => call<{ ok: true }>("POST", `${p(id)}/code/fetch`),
+	switchBranch: (
+		id: string,
+		b: { branch?: string; ticket?: Ticket; create?: boolean; from?: string },
+	) => call<{ branch: string }>("POST", `${p(id)}/code/branch`, b),
 	commitCode: (
 		id: string,
 		b: {
