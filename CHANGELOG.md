@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.14] - 2026-12-27
+
 ### Added
 - Project settings has a Performance section for the site's RUM data. Site lists the domains to pick from: the project's production domain, the repository on aem.live and aem.page, and Another domain to type one, each with where it comes from. The RUM domain key is saved there like the other tokens, with Remove. Needs aem-eds-kit 0.4.159 (STUDIO-491)
 - RUM Explorer, on Performance and in Project settings, opens Adobe's own dashboard for the site's domain. The domain key is never part of the link (STUDIO-491)
@@ -475,7 +477,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.13...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.14...main
+[0.4.14]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.13...v0.4.14
 [0.4.13]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...v0.4.13
 [0.4.12]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...v0.4.12
 [0.4.11]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...v0.4.11
