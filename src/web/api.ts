@@ -277,7 +277,7 @@ export interface Repo {
 	description: string | null;
 }
 
-export type BoardColumn = "prepared" | "progress" | "review" | "qa" | "done";
+export type BoardColumn = "prepared" | "progress" | "review" | "qa" | "release" | "done";
 export interface BoardCard {
 	kind: "issue" | "pr";
 	number: number;

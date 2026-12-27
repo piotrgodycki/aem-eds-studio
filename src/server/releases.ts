@@ -1,4 +1,12 @@
-import { ciState, has, previewUrl, publishRequest, QA_LABELS, QA_PASSED } from "./board.js";
+import {
+	ciState,
+	has,
+	type Mergeability,
+	previewUrl,
+	publishRequest,
+	QA_PASSED,
+	waitsFor,
+} from "./board.js";
 import { repoQuery } from "./github.js";
 
 /**
@@ -69,22 +77,20 @@ interface Nodes<T> {
 type Login = { login: string } | null;
 export interface RawReleasable {
 	defaultBranchRef: { name: string } | null;
-	pullRequests: Nodes<{
-		number: number;
-		title: string;
-		url: string;
-		isDraft: boolean;
-		reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
-		mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
-		headRefName: string;
-		headRefOid: string;
-		baseRefName: string;
-		author: Login;
-		labels: Nodes<{ name: string }>;
-		latestOpinionatedReviews: Nodes<{ state: string; author: Login }> | null;
-		files: Nodes<{ path: string; changeType: string }> | null;
-		commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
-	}>;
+	pullRequests: Nodes<
+		Omit<Mergeability, "latestOpinionatedReviews"> & {
+			number: number;
+			title: string;
+			url: string;
+			isDraft: boolean;
+			headRefName: string;
+			headRefOid: string;
+			author: Login;
+			latestOpinionatedReviews: Nodes<{ state: string; author: Login }> | null;
+			files: Nodes<{ path: string; changeType: string }> | null;
+			commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>;
+		}
+	>;
 	issues: Nodes<{
 		number: number;
 		title: string;
@@ -93,28 +99,6 @@ export interface RawReleasable {
 		author: Login;
 		labels: Nodes<{ name: string }>;
 	}>;
-}
-
-type RawPull = RawReleasable["pullRequests"]["nodes"][number];
-
-/**
- * GitHub decides only where the repository's rules ask for a review. Elsewhere the
- * decision is empty, so the reviews themselves say whether someone asked for changes.
- */
-function changesRequested(pr: RawPull): boolean {
-	if (pr.reviewDecision) return pr.reviewDecision === "CHANGES_REQUESTED";
-	return !!pr.latestOpinionatedReviews?.nodes.some((r) => r.state === "CHANGES_REQUESTED");
-}
-
-/** The first thing that holds a pull request back, or null when it can be released. */
-function waitsFor(pr: RawPull, ci: ReleasePull["ci"], qaPassed: boolean): string | null {
-	if (changesRequested(pr)) return "Changes requested";
-	if (pr.mergeable === "CONFLICTING") return `Conflicts with ${pr.baseRefName}`;
-	if (ci === "failure") return "Checks failed";
-	if (ci === "pending") return "Checks running";
-	if (pr.reviewDecision === "REVIEW_REQUIRED") return "Waits for approval";
-	if (has(pr.labels.nodes, QA_LABELS) && !qaPassed) return "Waits for QA";
-	return null;
 }
 
 const unique = (xs: string[]) => [...new Set(xs)];
