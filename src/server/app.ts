@@ -127,6 +127,7 @@ import {
 	updateProject,
 } from "./projects.js";
 import { PUBLISH_LABEL, publishBody, publishTitle } from "./publish-request.js";
+import { type Design, type DraftCheck, madeBy } from "./pull-evidence.js";
 import { pullBody, type Shot } from "./pull-text.js";
 import {
 	htmlBody,
@@ -317,7 +318,11 @@ async function listAgents(): Promise<AgentInfo[]> {
 }
 
 /** A draft as `eds draft list` reports it, as far as the server reads it. */
-type ListedDraft = DraftLike & { name: string; branch?: string };
+type ListedDraft = DraftLike & {
+	name: string;
+	branch?: string;
+	source?: { designRef?: string; agent?: string; model?: string };
+};
 
 /** The project's drafts (`eds draft list`); throws the job's error when it fails. */
 async function listDrafts(p: Project): Promise<ListedDraft[]> {
@@ -2155,6 +2160,71 @@ export function createApp(opts: {
 		};
 	};
 
+	/** `eds draft <verb>` on a version, with a preview port of its own. */
+	const inspectVersion = async (p: Project, verb: string, name: string, version: number) => {
+		const port = await freePort();
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			block: name,
+			args: ["draft", verb, name, String(version), "--port", String(port)],
+			locks: blockLock(p.id, name),
+		});
+		const done = await waitForJob(job.id);
+		releasePort(port);
+		return done;
+	};
+
+	/** What a developer would ask before merging (eds draft check, kit 0.4.160+). */
+	const checkVersion = async (p: Project, name: string, version: number) => {
+		const done = await inspectVersion(p, "check", name, version);
+		const check = done.events.find((e) => e.type === "draft-check");
+		if (!check) log.warn(`The checks of ${name} v${version} didn't run: ${jobError(done)}`);
+		return check as unknown as DraftCheck | undefined;
+	};
+
+	/**
+	 * The design, with its picture and the block's at the same width when eds has
+	 * one (eds draft fidelity). They go to the qa-screenshots branch, so the
+	 * design never lands in the block's folder.
+	 */
+	const designOf = async (
+		p: Project,
+		repo: string,
+		draft: ListedDraft,
+		version: number,
+	): Promise<Design | undefined> => {
+		const ref = draft.source?.designRef;
+		if (!ref) return undefined;
+		const done = await inspectVersion(p, "fidelity", draft.name, version);
+		const measured = done.events.find((e) => e.type === "fidelity") as
+			| { files: string[]; width: number }
+			| undefined;
+		if (!measured) return { ref };
+		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+		const save = async (file: string, what: string) =>
+			saveQaFile(
+				repo,
+				`pulls/${draft.name}/${stamp}-${what}.png`,
+				await readFile(path.join(p.path, file)),
+			);
+		try {
+			const [design, block] = measured.files;
+			return {
+				ref,
+				images: {
+					design: await save(design, "design"),
+					block: await save(block, "block"),
+					width: measured.width,
+				},
+			};
+		} catch (e) {
+			log.warn(`Couldn't keep the design's picture of ${draft.name}: ${(e as Error).message}`);
+			return { ref };
+		}
+	};
+
 	app.post("/api/projects/:id/drafts/:name/pull", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -2169,6 +2239,8 @@ export function createApp(opts: {
 		if (open) return c.json({ pull: open });
 		const version = draft.accepted.version;
 		const text = await describeDraft(p, name, version);
+		const check = await checkVersion(p, name, version);
+		const design = await designOf(p, repo, draft, version);
 		const shots = await screenshotsOnBranch(p, repo, name, version);
 		const pull = await openPullWithScope(
 			p,
@@ -2182,6 +2254,9 @@ export function createApp(opts: {
 				name,
 				version,
 				description: text?.body,
+				check,
+				design,
+				made: madeBy(draft, version, listJobs(p.id)),
 				shots: shots.list,
 			}),
 			reviewers,

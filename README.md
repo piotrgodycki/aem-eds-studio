@@ -33,7 +33,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Linked repositories (Project settings): connect a shared block library or the service the site calls, from GitHub or a folder, and the chat's agent reads them too and says which repository needs a change. It changes only the open project
 - Jira or Azure DevOps as the project's tracker (Project settings): QA reports go there, and a draft on feature/STUDIO-12 links to STUDIO-12. The token is kept in the system keychain
 - One working copy per draft: each message in the review is a change applied at once, Undo takes it back, and nothing reaches GitHub before the pull request
-- Pull requests with a short summary, Before / After test URLs and screenshots; reviewers and assignee
+- Pull requests a developer can judge on one screen: a short summary, Before / After test URLs, the results of the checks and the project's lint, the design next to the block, the agent, its model and the cost, and screenshots; reviewers and assignee
 - Ticket branches (`feature/STUDIO-1`, `bug/STUDIO-2`)
 - Edit content in DA or the Universal Editor from the project and the review: the link is found from the repository (DA) or pasted (UE), and checked
 - Change a page's text by asking in the chat, for a site in DA or AEM: see it before and after, accept it, and the studio saves it and previews the page. In AEM it is saved with your own Adobe ID, signed in from the studio with no terminal, and the card opens the page in the Universal Editor

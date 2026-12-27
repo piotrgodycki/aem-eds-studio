@@ -1207,6 +1207,44 @@ describe("studio API", () => {
 		}
 	});
 
+	it("opens a pull request with the checks and the design next to the block", async () => {
+		const { execFileSync } = await import("node:child_process");
+		const git = (...args: string[]) => execFileSync("git", ["-C", site, ...args]);
+		git("init", "-q");
+		git("remote", "add", "origin", "https://github.com/acme/site.git");
+		process.env.FAKE_EDS_BRANCH = "feature/STUDIO-1";
+		process.env.GITHUB_TOKEN = "test";
+		let description = "";
+		const saved: string[] = [];
+		vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+			const at = String(url);
+			if (at.includes("/pulls?")) return Response.json([]);
+			if (init?.method === "PUT") saved.push(at.split("/contents/")[1]);
+			if (at.endsWith("/pulls")) {
+				description = JSON.parse(String(init?.body)).body;
+				return Response.json({ number: 8, html_url: "https://github.com/acme/site/pull/8" });
+			}
+			return Response.json({ login: "tom", default_branch: "main", object: { sha: "abc" } });
+		});
+		try {
+			const opened = await req("POST", `/api/projects/${id}/drafts/hero/pull`, {});
+			expect(opened.json.pull).toMatchObject({ number: 8 });
+			expect(description).toContain("- ✅ stylelint: no problems");
+			expect(description).toContain("Design: <https://example.com/>");
+			expect(saved).toEqual([
+				expect.stringMatching(/^pulls\/hero\/.*-design\.png$/),
+				expect.stringMatching(/^pulls\/hero\/.*-block\.png$/),
+			]);
+			for (const file of saved)
+				expect(description).toContain(`/blob/qa-screenshots/${file}?raw=true`);
+		} finally {
+			vi.unstubAllGlobals();
+			process.env.GITHUB_TOKEN = "";
+			delete process.env.FAKE_EDS_BRANCH;
+			await rm(path.join(site, ".git"), { recursive: true, force: true });
+		}
+	});
+
 	it("two previews started at once leave one running", async () => {
 		const start = () => req("POST", `/api/projects/${id}/drafts/hero/preview`, { version: 1 });
 		const started = (await Promise.all([start(), start()])).filter((r) => r.status === 200);

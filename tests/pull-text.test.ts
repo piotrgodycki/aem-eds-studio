@@ -8,6 +8,8 @@ describe("an accepted draft's pull request", () => {
 		branch: "draft/hero",
 		name: "hero",
 		version: 5,
+		check: { findings: [], lint: [] },
+		made: { agent: "Claude Code", models: [], versions: 5, partial: false },
 	};
 
 	it("carries the agent's text, the screenshots and the test URLs AEM PSI Check reads", () => {
@@ -22,9 +24,10 @@ describe("an accepted draft's pull request", () => {
 			],
 		});
 		expect(body).toMatch(
-			/^A hero with a bottom-left headline\.\n\nTest URLs:\n\n- Before: https:\/\/main--eds-kit-demo--piotrgodycki\.aem\.live\/\n- After: https:\/\/draft-hero--eds-kit-demo--piotrgodycki\.aem\.live\/\n\n## Screenshots/,
+			/^A hero with a bottom-left headline\.\n\nTest URLs:\n\n- Before: https:\/\/main--eds-kit-demo--piotrgodycki\.aem\.live\/\n- After: https:\/\/draft-hero--eds-kit-demo--piotrgodycki\.aem\.live\/\n\n## Checks/,
 		);
 		expect(body).not.toContain("## Summary");
+		expect(body.match(/^## .*$/gm)).toEqual(["## Checks", "## How it was made", "## Screenshots"]);
 		expect(body).toContain(
 			"| 1280px | ![hero at 1280px](https://github.com/x/blob/abc/blocks/hero/__snapshots__/hero-1280.png?raw=true) |",
 		);
