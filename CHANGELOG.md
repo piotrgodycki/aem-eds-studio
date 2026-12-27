@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - The README's screenshots show the current app, with the new side menu (STUDIO-508)
 
+### Fixed
+- A debug screenshot no longer ships among a release's files (STUDIO-506)
+
 ## [0.4.14] - 2026-12-27
 
 ### Added
