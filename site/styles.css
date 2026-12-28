@@ -264,6 +264,34 @@ img {
 	font-weight: 600;
 }
 
+/* The headline is typed out. The letters still to come are in place but not
+   seen, so nothing moves while it types. */
+.hero h1 .untyped {
+	visibility: hidden;
+}
+
+/* The caret takes no room: it is drawn to the right of an empty box. */
+.hero h1 .caret {
+	position: relative;
+}
+
+.hero h1 .caret::after {
+	content: "";
+	position: absolute;
+	bottom: 0.2em;
+	left: 0.04em;
+	width: 0.07em;
+	height: 0.82em;
+	background: var(--accent);
+	animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}
+
 .hero-row {
 	display: flex;
 	flex-wrap: wrap;

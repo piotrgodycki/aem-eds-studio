@@ -1,7 +1,31 @@
-// The studio's site: the screens in the app window, the roles, the download links and
+// The studio's site: the typed headline, the screens in the app window, the roles, the download links and
 // the latest version's number.
 (() => {
 	const REPO = "piotrgodycki/aem-eds-studio";
+
+	// ── The headline ──
+	// Typed out letter by letter, with a longer stop at the end of a line. The
+	// whole text stays in the heading for screen readers and search engines.
+	const headline = document.querySelector("[data-typed]");
+	if (headline && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		const lines = headline.innerHTML.split("<br>");
+		const text = lines.join("\n");
+		const typed = document.createElement("span");
+		const caret = document.createElement("span");
+		const untyped = document.createElement("span");
+		caret.className = "caret";
+		untyped.className = "untyped";
+		headline.setAttribute("aria-label", lines.join(" "));
+		headline.style.whiteSpace = "pre-line";
+		headline.replaceChildren(typed, caret, untyped);
+		const type = (count) => {
+			typed.textContent = text.slice(0, count);
+			untyped.textContent = text.slice(count);
+			if (count === text.length) return;
+			setTimeout(type, text[count] === "\n" ? 450 : 45, count + 1);
+		};
+		type(0);
+	}
 
 	// ── The app window ──
 	// Only the first screenshot is in the markup's `src`. The others load when

@@ -23,7 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - The site's roles section is a switcher: pick a role to see its Home and a question the agent answers (STUDIO-528)
 - On the site each role's window shows its own kind of work: numbers and site health for Manager, a diff for DEV, three screens for QA, the steps of a release for DevOps and a block's table for Author (STUDIO-531)
-- The site says a release is done by DevOps or a developer, and the labels under the five steps stand on one line. In the site's header the GitHub link has GitHub's mark and Download has its arrow (STUDIO-531)
+- The site says a release is done by DevOps or a developer, and the labels under the five steps stand on one line. In the site's header the GitHub link has GitHub's mark and Download has its arrow. The headline is typed out (STUDIO-531)
 - The README's screenshots show the current app, with the new side menu (STUDIO-508)
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
