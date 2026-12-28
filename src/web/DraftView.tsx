@@ -21,9 +21,11 @@ import { useJobLines } from "./JobLog.js";
 import { useOnComputer } from "./Pairing.js";
 import { PickBox } from "./PickBox.js";
 import { usePhone } from "./phone.js";
+import { type ReviewComment, ReviewComments, useReviewComments } from "./ReviewComments.js";
 import { href } from "./router.js";
 import { ticketLink, useProject } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
+import { useWorkRole } from "./workRole.js";
 
 /** What the review shows: one kind of device, or all three side by side. */
 const VIEWS = ["desktop", "tablet", "mobile", "all"] as const;
@@ -301,8 +303,12 @@ export function DraftView(props: { id: string; name: string }) {
 	// Select mode: a click on the preview picks an element; what to change in it is asked next.
 	const [picking, setPicking] = useState(false);
 	const [picked, setPicked] = useState<PickedElement | null>(null);
-	const pins = notes.flatMap((n, i) =>
-		n.element ? [{ n: i + 1, selector: n.element.selector }] : [],
+	const [workRole] = useWorkRole();
+	const [comments, saveComments] = useReviewComments(id, name);
+	const openComments = comments.filter((c) => !c.resolved);
+	const [showComments, setShowComments] = useState(openComments.length > 0 && !phone);
+	const pins = openComments.flatMap((c) =>
+		c.element ? [{ n: c.n, selector: c.element.selector }] : [],
 	);
 	useEffect(() => {
 		api.notes(id, name).then(setNotes, () => {});
@@ -339,6 +345,30 @@ export function DraftView(props: { id: string; name: string }) {
 	const send = async (text: string, element?: PickedElement) => {
 		setNotes(await api.addNote(id, name, text, element));
 		if (!busy) await startWaiting();
+	};
+	const addComment = (text: string, element: PickedElement, pictures: string[]) => {
+		saveComments([
+			...comments,
+			{
+				id: crypto.randomUUID(),
+				n: Math.max(0, ...comments.map((c) => c.n)) + 1,
+				text,
+				role: workRole ?? "developer",
+				at: new Date().toISOString(),
+				element,
+				pictures,
+			},
+		]);
+		setShowComments(true);
+	};
+	const resolve = (ids: string[], resolved: boolean) =>
+		saveComments(comments.map((c) => (ids.includes(c.id) ? { ...c, resolved } : c)));
+	const fix = async (list: ReviewComment[]) => {
+		for (const c of list) await send(c.text, c.element);
+		resolve(
+			list.map((c) => c.id),
+			true,
+		);
 	};
 	const changeEnded = useCallback(async () => {
 		setRunning(false);
@@ -486,6 +516,16 @@ export function DraftView(props: { id: string; name: string }) {
 									<Icon name="pointer" size={14} /> <span className="bar-label">Select</span>
 								</button>
 							)}
+							<button
+								type="button"
+								className="btn btn-sm btn-outline bar-btn"
+								aria-pressed={showComments}
+								title={showComments ? "Hide comments" : "Show comments"}
+								onClick={() => setShowComments(!showComments)}
+							>
+								<Icon name="chat" size={14} /> <span className="bar-label">Comments</span>
+								{openComments.length > 0 && ` ${openComments.length}`}
+							</button>
 							{!accepted && draft.versions.length > 1 && (
 								<button
 									type="button"
@@ -551,6 +591,11 @@ export function DraftView(props: { id: string; name: string }) {
 								await send(text, picked);
 								setPicked(null);
 							}}
+							onComment={(text, pictures) => {
+								addComment(text, picked, pictures);
+								setPicked(null);
+							}}
+							commentFirst={workRole === "qa"}
 							onCancel={() => setPicked(null)}
 						/>
 					)}
@@ -564,7 +609,7 @@ export function DraftView(props: { id: string; name: string }) {
 							}
 						/>
 					)}
-					{!accepted && (
+					{!accepted && !picked && (
 						<RefineBox
 							busy={busy}
 							onModel={(m) => {
@@ -574,6 +619,14 @@ export function DraftView(props: { id: string; name: string }) {
 						/>
 					)}
 				</div>
+				{showComments && (
+					<ReviewComments
+						comments={comments}
+						onFix={(list) => void fix(list).catch((e: Error) => setError(e.message))}
+						onResolve={(comment, resolved) => resolve([comment], resolved)}
+						onClose={() => setShowComments(false)}
+					/>
+				)}
 			</div>
 		</main>
 	);
