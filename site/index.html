@@ -226,14 +226,17 @@
             <div class="window-bar"><i></i><i></i><i></i><span>Home, Manager</span></div>
             <div class="home">
               <h3 class="home-label">Last 30 days</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-ok"></i><b>12 changes went live</b><span>4 releases</span></li>
-                <li><i class="dot dot-idle"></i><b>3 drafts in progress</b><span>2 people</span></li>
+              <ul class="home-stats">
+                <li><b>14</b><span>blocks accepted</span></li>
+                <li><b>11</b><span>at the first version</span></li>
+                <li><b>3.2 h</b><span>first version to accepted</span></li>
+                <li><b>96 min</b><span>of agent work</span></li>
               </ul>
-              <h3 class="home-label">Waiting on someone</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-wait"></i><b>promo</b><span>DEV review, 2 days</span></li>
-                <li><i class="dot dot-wait"></i><b>price-list</b><span>QA check, 1 day</span></li>
+              <h3 class="home-label">Site health, mobile</h3>
+              <ul class="home-vitals">
+                <li><span>LCP</span><i class="meter meter-ok" style="--fill: 46%"></i><b>1.8 s</b></li>
+                <li><span>INP</span><i class="meter meter-ok" style="--fill: 30%"></i><b>120 ms</b></li>
+                <li><span>CLS</span><i class="meter meter-wait" style="--fill: 68%"></i><b>0.14</b></li>
               </ul>
             </div>
             <div class="home-chat">
@@ -245,10 +248,10 @@
             <div class="window-bar"><i></i><i></i><i></i><span>Home, DEV</span></div>
             <div class="home">
               <h3 class="home-label">Drafts to review</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-wait"></i><b>promo</b><span>In review</span></li>
-                <li><i class="dot dot-wait"></i><b>price-list</b><span>In review</span></li>
-              </ul>
+              <div class="home-diff">
+                <p><i class="dot dot-wait"></i><b>promo</b><span>blocks/promo/promo.js, 2 lines changed</span></p>
+                <pre><code><span class="diff-old">- title.classList.add('promo-title');</span><span class="diff-new">+ title.classList.add('promo-title', 'is-large');</span><span class="diff-new">+ picture.loading = 'eager';</span></code></pre>
+              </div>
               <h3 class="home-label">Agents working now</h3>
               <ul class="home-rows">
                 <li><i class="dot dot-run"></i><b>Building cards from a Figma link</b><span>Claude Code, 2 min</span></li>
@@ -263,14 +266,15 @@
             <div class="window-bar"><i></i><i></i><i></i><span>Home, QA</span></div>
             <div class="home">
               <h3 class="home-label">Ready for QA</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-wait"></i><b>promo</b><span>Home page</span></li>
-                <li><i class="dot dot-wait"></i><b>footer-links</b><span>Every page</span></li>
-              </ul>
+              <div class="home-devices">
+                <figure class="device device-desktop"><div class="device-screen"><i></i><i></i><i></i></div><figcaption><i class="dot dot-ok"></i>Desktop</figcaption></figure>
+                <figure class="device device-tablet"><div class="device-screen"><i></i><i></i><i></i></div><figcaption><i class="dot dot-ok"></i>Tablet</figcaption></figure>
+                <figure class="device device-phone"><div class="device-screen"><i></i><i></i><i></i><em>1</em></div><figcaption><i class="dot dot-bad"></i>Mobile</figcaption></figure>
+                <p><b>promo</b>The button leaves the screen on a phone. One comment is pinned to it.</p>
+              </div>
               <h3 class="home-label">Pages with problems</h3>
               <ul class="home-rows">
                 <li><i class="dot dot-bad"></i><b>/pricing</b><span>2 images without alt text</span></li>
-                <li><i class="dot dot-bad"></i><b>/blog</b><span>Slow on mobile, LCP 4.1 s</span></li>
               </ul>
             </div>
             <div class="home-chat">
@@ -279,13 +283,14 @@
             </div>
           </div>
           <div class="role-panel" role="tabpanel" id="role-panel-devops" aria-labelledby="role-tab-devops" hidden>
-            <div class="window-bar"><i></i><i></i><i></i><span>Home, DevOps</span></div>
+            <div class="window-bar"><i></i><i></i><i></i><span>Releases, DevOps</span></div>
             <div class="home">
-              <h3 class="home-label">Ready to go live</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-ok"></i><b>promo</b><span>Approved, checks pass</span></li>
-                <li><i class="dot dot-ok"></i><b>Text fixes</b><span>Approved, checks pass</span></li>
-              </ul>
+              <h3 class="home-label">This release</h3>
+              <ol class="home-pipeline">
+                <li class="is-done"><b>Merge</b><span>3 pull requests</span></li>
+                <li class="is-done"><b>Publish</b><span>4 pages</span></li>
+                <li class="is-running"><b>Check the live site</b><span>2 of 4 pages</span></li>
+              </ol>
               <h3 class="home-label">Held back</h3>
               <ul class="home-rows">
                 <li><i class="dot dot-bad"></i><b>price-list</b><span>One check fails</span></li>
@@ -300,10 +305,14 @@
             <div class="window-bar"><i></i><i></i><i></i><span>Home, Author</span></div>
             <div class="home">
               <h3 class="home-label">The site's blocks</h3>
-              <ul class="home-rows">
-                <li><i class="dot dot-idle"></i><b>hero</b><span>Copy the table</span></li>
-                <li><i class="dot dot-idle"></i><b>cards</b><span>Copy the table</span></li>
-              </ul>
+              <div class="home-block">
+                <table>
+                  <tr><th colspan="2">Cards</th></tr>
+                  <tr><td><i class="thumb"></i></td><td><b>Basic</b>For one site, with the blocks you need.</td></tr>
+                  <tr><td><i class="thumb"></i></td><td><b>Team</b>For many sites and shared templates.</td></tr>
+                </table>
+                <span class="home-copy">Copy the table</span>
+              </div>
               <h3 class="home-label">Pages to fix</h3>
               <ul class="home-rows">
                 <li><i class="dot dot-bad"></i><b>/about</b><span>No description for search</span></li>
