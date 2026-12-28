@@ -480,9 +480,51 @@ img {
 	box-sizing: border-box;
 	width: 15px;
 	height: 15px;
-	border: 2px solid var(--muted);
+	z-index: 1;
+	border: 2px solid var(--paper);
 	border-radius: 50%;
+	background: var(--paper);
+	transition:
+		background 0.2s calc(var(--i) * 0.45s),
+		border-color 0.2s calc(var(--i) * 0.45s);
+}
+
+/* The accent line that runs through the dots, drawn over the grey one. Each
+   step's part starts when the part before it ends. */
+.steps li::after {
+	content: "";
+	position: absolute;
+	top: -1px;
+	right: 0;
+	left: 0;
+	height: 1px;
+	background: var(--accent);
+	transform-origin: left;
+	transition: transform 0.45s linear calc(var(--i) * 0.45s);
+}
+
+.steps li > * {
+	transition: opacity 0.4s calc(var(--i) * 0.45s);
+}
+
+/* Before the steps come into view: no line yet, hollow dots and dim text. */
+.steps.is-waiting li::before {
+	border-color: var(--muted);
 	background: var(--ink);
+}
+
+.steps.is-waiting li::after {
+	transform: scaleX(0);
+}
+
+.steps.is-waiting li > * {
+	opacity: 0.3;
+}
+
+.steps.is-waiting li::before,
+.steps.is-waiting li::after,
+.steps.is-waiting li > * {
+	transition: none;
 }
 
 .steps h3 {
@@ -507,10 +549,6 @@ img {
 	border-radius: 99px;
 	font-size: 14px;
 	font-weight: 500;
-}
-
-.steps .is-gate {
-	border-top-color: var(--accent);
 }
 
 .steps .is-gate::before {

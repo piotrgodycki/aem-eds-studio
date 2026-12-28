@@ -1,5 +1,5 @@
-// The studio's site: the typed headline, the screens in the app window, the roles, the download links and
-// the latest version's number.
+// The studio's site: the typed headline, the five steps, the screens in the app window, the roles, the
+// download links and the latest version's number.
 (() => {
 	const REPO = "piotrgodycki/aem-eds-studio";
 
@@ -25,6 +25,23 @@
 			setTimeout(type, text[count] === "\n" ? 450 : 45, count + 1);
 		};
 		type(0);
+	}
+
+	// ── The five steps ──
+	// The line runs through the steps once, when they come into view. The
+	// styles do the drawing: this only marks the list as waiting, then lets go.
+	const steps = document.querySelector(".steps");
+	if (steps && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		steps.classList.add("is-waiting");
+		const inView = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				steps.classList.remove("is-waiting");
+				inView.disconnect();
+			},
+			{ threshold: 0.4 },
+		);
+		inView.observe(steps);
 	}
 
 	// ── The app window ──

@@ -11,7 +11,7 @@ Everything is in `site/`, plain HTML, CSS and JavaScript with no build step.
 | `index.html` | The landing page |
 | `guide.html` | The guide for teams: setup for someone who has never opened a terminal, and the GitHub rules that keep approval with developers |
 | `styles.css` | The styles of both pages. The colours and fonts are the app's own, from `src/web/styles.css` |
-| `main.js` | The tabs of the app window, the roles, the download links and the latest version's number |
+| `main.js` | The typed headline, the five steps, the tabs of the app window, the roles, the download links and the latest version's number |
 | `img/` | Screenshots as WebP. The ones in the feature cards are pieces of a screen, cut so the interface shows at its real size |
 | `og-image.png` | The picture a shared link shows, 1200 by 630 |
 

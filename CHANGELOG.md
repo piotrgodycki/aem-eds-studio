@@ -21,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- On the site the five steps light up one after another when they come into view (STUDIO-535)
 - The site's roles section is a switcher: pick a role to see its Home and a question the agent answers (STUDIO-528)
 - On the site each role's window shows its own kind of work: numbers and site health for Manager, a diff for DEV, three screens for QA, the steps of a release for DevOps and a block's table for Author (STUDIO-531)
 - The site says a release is done by DevOps or a developer, and the labels under the five steps stand on one line. In the site's header the GitHub link has GitHub's mark and Download has its arrow. The headline is typed out, and under it stand the agents the studio runs, with their makers' marks. The closing call has the turning cube of the aem-eds-kit site (STUDIO-531)
