@@ -32,6 +32,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - QA with Select: an element's size, font, colours, margin and padding as in DevTools, a screenshot with them drawn on, and Report, which opens a GitHub issue with both, or a Bug in Jira or Azure DevOps with the screenshot attached. What to test adds scenarios and edge cases to it, your own or suggested by the agent. Paste, drop or attach your own screenshots and they go with the report. In Jira the images show in the issue's description
 - Linked repositories (Project settings): connect a shared block library or the service the site calls, from GitHub or a folder, and the chat's agent reads them too and says which repository needs a change. It changes only the open project
 - Jira or Azure DevOps as the project's tracker (Project settings): QA reports go there, and a draft on feature/STUDIO-12 links to STUDIO-12, and so does the pull request it opens when the tracker is Jira. The token is kept in the system keychain
+- Comments in a review: QA, or anyone, selects an element, says what is wrong and adds pictures. The comment stays pinned there with a number until someone resolves it or asks the agent to fix it. The ones still open go into the pull request's description
 - One working copy per draft: each message in the review is a change applied at once, Undo takes it back, and nothing reaches GitHub before the pull request
 - Pull requests a developer can judge on one screen: a short summary, Before / After test URLs, the results of the checks and the project's lint, the design next to the block, the agent, its model and the cost, and screenshots; reviewers and assignee
 - Ticket branches (`feature/STUDIO-1`, `bug/STUDIO-2`)
@@ -68,7 +69,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - Safe by default: agents stay in the project, tokens in the system keychain
 
 <p>
-  <img src="docs/assets/review.png" width="64%" alt="A draft under review next to the side menu: the device switch, Select, Undo, Accept, and the box for changes under the preview">
+  <img src="docs/assets/review.png" width="64%" alt="A draft under review next to the side menu: the device switch, Select, Comments, Undo, Accept, and the box for changes under the preview">
   <img src="docs/assets/phone.png" width="31%" alt="A project on a phone: one slim bar over its chat">
 </p>
 

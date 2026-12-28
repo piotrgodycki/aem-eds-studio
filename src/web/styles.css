@@ -8463,3 +8463,97 @@ label.release-pick {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
+
+/* Comments in a review, beside the preview: a column of their own, under it on a phone. */
+.review-body:has(.comments) {
+	grid-template-columns: minmax(0, 1fr) 320px;
+}
+.comments {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	border-left: 1px solid var(--line);
+	background: var(--side);
+}
+.comments > header,
+.comments > footer {
+	display: flex;
+	align-items: center;
+	padding: 6px 8px 6px 16px;
+	border-bottom: 1px solid var(--line);
+}
+.comments > footer {
+	padding: 12px 16px;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+.comments > footer .btn {
+	flex: 1;
+	justify-content: center;
+}
+.comments h2 {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+.comments-list {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 0 16px;
+}
+.comments-list > p,
+.comments summary {
+	padding: 16px 0;
+}
+.comments summary {
+	cursor: pointer;
+}
+.comments ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.comments li {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px 0;
+	border-bottom: 1px solid var(--line);
+}
+.comments li.resolved > p {
+	color: var(--muted);
+}
+.comments li img {
+	width: 100%;
+	max-height: 130px;
+	object-fit: cover;
+	object-position: left top;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.comment-head,
+.comment-where {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.comment-actions {
+	display: flex;
+	gap: 4px;
+}
+@media (max-width: 760px) {
+	.review-body:has(.comments) {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+	.comments {
+		max-height: 50vh;
+		border-left: 0;
+		border-top: 1px solid var(--line);
+	}
+	/* The preview keeps its room: the message box steps aside while the comments are open. */
+	.review-body:has(.comments) .review-composer {
+		display: none;
+	}
+}

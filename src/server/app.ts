@@ -40,6 +40,14 @@ import {
 	switchBranch,
 	writeCode,
 } from "./code.js";
+import {
+	addComment,
+	commentFilesDir,
+	dropComments,
+	listComments,
+	markAsked,
+	resolveComment,
+} from "./comments.js";
 import { aemSite, contentInfo, contentLink, daSite } from "./content-link.js";
 import {
 	createPairCode,
@@ -189,7 +197,7 @@ import {
 import { readUsage, summarize } from "./usage.js";
 import * as v from "./validate.js";
 
-/** Chat images the page may show. SVG is left out: it can carry scripts. */
+/** Images from the chat and from comments the page may show. SVG is left out: it can carry scripts. */
 const IMAGE_TYPES: Record<string, string> = {
 	".png": "image/png",
 	".jpg": "image/jpeg",
@@ -197,6 +205,15 @@ const IMAGE_TYPES: Record<string, string> = {
 	".webp": "image/webp",
 	".gif": "image/gif",
 };
+
+/** A saved image as a response, or null when there is none by that name to show. */
+async function savedImage(dir: string, name: string): Promise<Response | null> {
+	const type = IMAGE_TYPES[path.extname(name).toLowerCase()];
+	if (!type || !/^[\w-][\w.-]*$/.test(name) || !existsSync(path.join(dir, name))) return null;
+	return new Response(new Uint8Array(await readFile(path.join(dir, name))), {
+		headers: { "content-type": type, "x-content-type-options": "nosniff" },
+	});
+}
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
@@ -212,7 +229,9 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|releases))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
-	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|content)$/],
+	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|comments|content)$/],
+	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/comments\/files\/[^/]+$/],
+	["PATCH", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/comments\/[^/]+$/],
 	["GET", /^\/api\/projects\/[^/]+\/changes\/[^/]+$/],
 	["GET", /^\/api\/jobs\/[^/]+(\/events)?$/],
 	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts)$/],
@@ -220,7 +239,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["POST", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/track$/],
 	[
 		"POST",
-		/^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(refine|preview|notes|undo|element-shot|report)$/,
+		/^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(refine|preview|notes|comments|comments\/fix|undo|element-shot|report)$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/content$/],
 	["DELETE", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/notes\/[^/]+$/],
@@ -914,17 +933,8 @@ export function createApp(opts: {
 	// An image attached in the chat, for the page to show; only from the thread's own folder.
 	app.get("/api/projects/:id/chats/:thread/files/:file", async (c) => {
 		const p = await project(c.req.param("id"));
-		const name = c.req.param("file");
-		if (!/^[\w.-]+$/.test(name) || name.startsWith("."))
-			return c.json({ error: "No such file." }, 404);
-		const file = path.join(p.path, chatFilesDir(v.id(c.req.param("thread"))), name);
-		if (!existsSync(file)) return c.json({ error: "No such file." }, 404);
-		const type = IMAGE_TYPES[path.extname(name).toLowerCase()];
-		if (!type) return c.json({ error: "No such file." }, 404);
-		return c.body(await readFile(file), 200, {
-			"content-type": type,
-			"x-content-type-options": "nosniff",
-		});
+		const dir = path.join(p.path, chatFilesDir(v.id(c.req.param("thread"))));
+		return (await savedImage(dir, c.req.param("file"))) ?? c.json({ error: "No such file." }, 404);
 	});
 	app.delete("/api/projects/:id/chats/:thread", async (c) => {
 		const p = await project(c.req.param("id"));
@@ -1728,6 +1738,65 @@ export function createApp(opts: {
 		return c.json(await removeNotes(p.id, name, [v.id(c.req.param("note"))]));
 	});
 
+	// ── comments left in review, waiting for a person (comments.ts) ──
+	app.get("/api/projects/:id/drafts/:name/comments", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json(await listComments(p.id, v.blockName(c.req.param("name"))));
+	});
+	app.get("/api/projects/:id/drafts/:name/comments/files/:file", async (c) => {
+		const p = await project(c.req.param("id"));
+		const dir = path.join(p.path, commentFilesDir(v.blockName(c.req.param("name"))));
+		return (await savedImage(dir, c.req.param("file"))) ?? c.json({ error: "No such file." }, 404);
+	});
+	app.post("/api/projects/:id/drafts/:name/comments", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const b = await body(c);
+		const element = v.pickedElement(b.element);
+		if (!element) throw new v.InputError("Select an element to comment on first.");
+		const pictures = v.chatFiles(b.files);
+		if (pictures.some((f) => !IMAGE_TYPES[path.extname(f.name).toLowerCase()]))
+			throw new v.InputError(
+				"A comment takes pictures only (PNG, JPEG, WebP, GIF). Report takes other files too.",
+			);
+		const comment = {
+			text: v.feedback(b.text),
+			role: v.workRole(b.role) ?? "developer",
+			element,
+		};
+		return c.json(await addComment(p.id, p.path, name, comment, pictures));
+	});
+	// The picked comments as notes for the agent. The review starts the round, as for any note.
+	app.post("/api/projects/:id/drafts/:name/comments/fix", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const { ids } = await body(c);
+		const picked = (await listComments(p.id, name)).filter(
+			(m) => Array.isArray(ids) && ids.includes(m.id) && !m.resolved,
+		);
+		if (!picked.length) throw new v.InputError("Pick an open comment first.");
+		const dir = commentFilesDir(name).split(path.sep).join("/");
+		for (const m of picked)
+			await addNote(p.id, name, m.text, m.element, {
+				comment: m.n,
+				pictures: m.pictures.map((file) => `${dir}/${file}`),
+			});
+		const comments = await markAsked(
+			p.id,
+			name,
+			picked.map((m) => m.id),
+		);
+		return c.json({ comments, notes: await listNotes(p.id, name) });
+	});
+	app.patch("/api/projects/:id/drafts/:name/comments/:comment", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const { resolved } = await body(c);
+		return c.json(
+			await resolveComment(p.id, name, v.id(c.req.param("comment")), resolved === true),
+		);
+	});
+
 	/** The top of a template's page as a PNG next to its spec (eds template shot, kit 0.4.146+). */
 	const shootTemplate = async (p: Project, spec: string) => {
 		const port = await freePort();
@@ -2286,6 +2355,28 @@ export function createApp(opts: {
 		}
 	};
 
+	/** The comments the review left open, with their pictures on the qa-screenshots branch. */
+	const openComments = async (p: Project, repo: string, name: string) => {
+		const open = (await listComments(p.id, name)).filter((m) => !m.resolved);
+		const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+		const upload = async (file: string) => {
+			try {
+				const bytes = await readFile(path.join(p.path, commentFilesDir(name), file));
+				return await saveQaFile(repo, `pulls/${name}/${stamp}-comment-${file}`, bytes);
+			} catch (e) {
+				log.warn(`Couldn't upload a comment's picture of ${name}: ${(e as Error).message}`);
+				return null;
+			}
+		};
+		const comments = [];
+		for (const m of open) {
+			const pictures = [];
+			for (const file of m.pictures) pictures.push(await upload(file));
+			comments.push({ ...m, pictures });
+		}
+		return comments;
+	};
+
 	app.post("/api/projects/:id/drafts/:name/pull", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -2303,6 +2394,7 @@ export function createApp(opts: {
 		const check = await checkVersion(p, name, version);
 		const design = await designOf(p, repo, draft, version);
 		const shots = await screenshotsOnBranch(p, repo, name, version);
+		const comments = await openComments(p, repo, name);
 		const pull = await openPullWithScope(
 			p,
 			repo,
@@ -2317,6 +2409,7 @@ export function createApp(opts: {
 				description: text?.body,
 				check,
 				design,
+				comments,
 				made: madeBy(draft, version, listJobs(p.id)),
 				shots: shots.list,
 			}),
@@ -2413,6 +2506,7 @@ export function createApp(opts: {
 		});
 		const done = await waitForJob(job.id);
 		if (done.status !== "done") return c.json({ error: jobError(done) }, 500);
+		await dropComments(p.id, p.path, name);
 		return c.json({ discarded: name });
 	});
 

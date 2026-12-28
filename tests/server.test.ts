@@ -543,6 +543,41 @@ describe("studio API", () => {
 		expect((await req("GET", `${base}/notes`)).json).toEqual([]);
 	});
 
+	it("keeps comments left in review until someone resolves them or asks for the fix", async () => {
+		const base = `/api/projects/${id}/drafts/hero`;
+		const element = { selector: ".hero > h2", text: "Welcome", device: "iPhone SE · 375px" };
+		const picture = { name: "design.png", data: Buffer.from("png").toString("base64") };
+		const add = (b: object) => req("POST", `${base}/comments`, { role: "qa", element, ...b });
+		type Row = { id: string; n: number; pictures: string[]; askedAt?: string };
+
+		expect((await add({ text: "x", element: undefined })).status).toBe(400);
+		expect((await add({ text: "x", files: [{ ...picture, name: "a.svg" }] })).status).toBe(400);
+		await add({ text: "Too small" });
+		const [first, second] = (await add({ text: "Like this", files: [picture] }))
+			.json as unknown as Row[];
+		expect([first.n, second.n]).toEqual([1, 2]);
+		const [file] = second.pictures;
+		expect((await req("GET", `${base}/comments/files/${file}`)).json).toBe("png");
+		expect((await req("GET", `${base}/comments/files/..%2Fdraft.json`)).status).toBe(404);
+		// No agent starts and nothing waits for one.
+		expect(await edsCalls()).toEqual([]);
+		expect((await req("GET", `${base}/notes`)).json).toEqual([]);
+
+		await req("PATCH", `${base}/comments/${first.id}`, { resolved: true });
+		expect((await req("POST", `${base}/comments/fix`, { ids: [first.id] })).status).toBe(400);
+		const fixed = (await req("POST", `${base}/comments/fix`, { ids: [second.id] })).json;
+		expect((fixed.comments as unknown as Row[])[1].askedAt).toBeTruthy();
+		const r = await req("POST", `${base}/refine`, { notes: true });
+		await waitForJob(String(r.json.id));
+		expect((await edsCalls()).at(-1)?.at(-1)).toBe(
+			`In \`.hero > h2\` ("Welcome"), seen on iPhone SE · 375px: Like this (pictures to look at: \`tmp/eds-cli/comments/hero/${file}\`)`,
+		);
+
+		await req("POST", `${base}/discard`, {});
+		expect((await req("GET", `${base}/comments`)).json).toEqual([]);
+		expect((await req("GET", `${base}/comments/files/${file}`)).status).toBe(404);
+	});
+
 	it("starts a preview for a version and returns its URL", async () => {
 		const r = await req("POST", `/api/projects/${id}/drafts/hero/preview`, { version: 1 });
 		expect(r.json).toMatchObject({
@@ -1239,13 +1274,21 @@ describe("studio API", () => {
 			return Response.json({ login: "tom", default_branch: "main", object: { sha: "abc" } });
 		});
 		try {
+			await req("POST", `/api/projects/${id}/drafts/hero/comments`, {
+				text: "Too small on a phone",
+				role: "qa",
+				element: { selector: ".hero > h2", text: "Welcome", device: "iPhone SE · 375px" },
+				files: [{ name: "phone.png", data: Buffer.from("png").toString("base64") }],
+			});
 			const opened = await req("POST", `/api/projects/${id}/drafts/hero/pull`, {});
 			expect(opened.json.pull).toMatchObject({ number: 8 });
 			expect(description).toContain("- ✅ stylelint: no problems");
 			expect(description).toContain("Design: <https://example.com/>");
+			expect(description).toContain("- [ ] **1, QA:** Too small on a phone");
 			expect(saved).toEqual([
 				expect.stringMatching(/^pulls\/hero\/.*-design\.png$/),
 				expect.stringMatching(/^pulls\/hero\/.*-block\.png$/),
+				expect.stringMatching(/^pulls\/hero\/.*-comment-.*\.png$/),
 			]);
 			for (const file of saved)
 				expect(description).toContain(`/blob/qa-screenshots/${file}?raw=true`);
