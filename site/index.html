@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEM EDS Studio: the whole team builds, developers approve</title>
+  <meta name="description" content="A Mac app for sites on AEM Edge Delivery Services. Describe a block or paste a design link, your AI agent builds it, you review it, and a developer approves it.">
+  <meta name="author" content="Piotr Godycki">
+  <link rel="canonical" href="https://piotrgodycki.github.io/aem-eds-studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AEM EDS Studio">
+  <meta property="og:url" content="https://piotrgodycki.github.io/aem-eds-studio/">
+  <meta property="og:title" content="AEM EDS Studio: the whole team builds, developers approve">
+  <meta property="og:description" content="A Mac app for sites on AEM Edge Delivery Services. Describe a block or paste a design link, your AI agent builds it, you review it, and a developer approves it.">
+  <meta property="og:image" content="https://piotrgodycki.github.io/aem-eds-studio/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0B0B0A">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "AEM EDS Studio",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS",
+      "description": "A Mac app for sites on AEM Edge Delivery Services. Anyone on the team takes a block from an idea to a pull request with an AI agent, and developers approve it.",
+      "url": "https://piotrgodycki.github.io/aem-eds-studio/",
+      "downloadUrl": "https://github.com/piotrgodycki/aem-eds-studio/releases/latest",
+      "license": "https://opensource.org/licenses/MIT",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Piotr Godycki"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need to know how to code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You describe the block or link a design. The agent writes the code and a developer checks it before it reaches the site."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The studio is free and open source. The agent runs on your own Claude or ChatGPT plan, and Usage shows how much of its limits the work has used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which sites does it work with?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sites on AEM Edge Delivery Services with their code on GitHub. Pages can live in Document Authoring or in AEM with the Universal Editor."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can the agent see the rest of my computer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The studio runs only agents it can keep inside the chosen project: Claude Code in its restricted mode, Codex in an operating-system sandbox, or a local model."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a Windows version?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. The app is for macOS, on Apple Silicon and Intel."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "I’m a developer. Is there a command line?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The studio runs on aem-eds-kit, which you can use on its own from a terminal."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="container site-header">
+    <a href="#top" class="lockup"><span class="mark" aria-hidden="true">&gt;_</span>AEM EDS Studio</a>
+    <nav class="site-nav" aria-label="Main">
+      <a class="nav-link" href="#how">How it works</a>
+      <a class="nav-link" href="#roles">Roles</a>
+      <a class="nav-link" href="#features">Features</a>
+      <a class="nav-link" href="#setup">Set up</a>
+      <a class="nav-link" href="#questions">Questions</a>
+    </nav>
+    <div class="header-actions">
+      <a class="nav-link" href="https://github.com/piotrgodycki/aem-eds-studio">GitHub</a>
+      <a class="btn btn-small" href="https://github.com/piotrgodycki/aem-eds-studio/releases/latest" data-dl="mac-arm64" rel="nofollow">Download</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <a class="release-pill" href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/CHANGELOG.md"><b data-version>New</b>See what changed in the latest version</a>
+        <h1>The whole team builds.<br>Developers approve.</h1>
+        <div class="hero-row">
+          <p class="hero-text">AEM EDS Studio is a Mac app for sites on AEM Edge Delivery Services. Describe a block or paste a design link, and your AI agent builds it. You review it, and a developer has the last word.</p>
+          <div>
+            <div class="hero-buttons">
+              <a class="btn btn-accent" href="https://github.com/piotrgodycki/aem-eds-studio/releases/latest" data-dl="mac-arm64" rel="nofollow"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10"/></svg>Download for macOS</a>
+              <a class="btn" href="guide.html">Set it up for a team</a>
+            </div>
+            <p class="fine-print">Free and open source. For Apple Silicon, or <a href="https://github.com/piotrgodycki/aem-eds-studio/releases/latest" data-dl="mac-x64" rel="nofollow">download for an Intel Mac</a>.</p>
+          </div>
+        </div>
+
+        <div class="screens">
+          <div class="screen-tabs" role="group" aria-label="Screen">
+            <button type="button" data-screen="review" aria-pressed="true" data-caption="Review a draft on desktop, tablet and phone. Say what should change, undo it, and accept it when it is right.">Review</button>
+            <button type="button" data-screen="chat" aria-pressed="false" data-caption="Ask about the project, drop in a design or a screenshot, and say yes to the change the agent proposes.">Chat</button>
+            <button type="button" data-screen="board" aria-pressed="false" data-caption="GitHub issues and pull requests from To do to Done, with who each card waits for.">Work board</button>
+            <button type="button" data-screen="code" aria-pressed="false" data-caption="The project’s files in VS Code’s editor. Select code to ask the chat about it.">Code</button>
+            <button type="button" data-screen="performance" aria-pressed="false" data-caption="Core Web Vitals of real visitors, and what to fix, the biggest win first.">Performance</button>
+          </div>
+          <div class="window">
+            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>AEM EDS Studio</span></div>
+            <div class="window-screens">
+              <img class="is-shown" data-screen="review" src="img/review.webp" width="2000" height="1250" fetchpriority="high" alt="A draft block under review: the device switch, Select, Undo and Accept over the preview, and the box for changes under it">
+            <img data-screen="chat" data-src="img/chat.webp" width="1600" height="1000" alt="A project chat: the agent lists the project’s blocks">
+            <img data-screen="board" data-src="img/board.webp" width="1600" height="1000" alt="The Work board: issues and pull requests from To do to Done">
+            <img data-screen="code" data-src="img/code.webp" width="1600" height="1000" alt="The Code screen: a file, three selected lines and the chat’s answer about them">
+            <img data-screen="performance" data-src="img/performance.webp" width="1600" height="1000" alt="The Performance screen: Core Web Vitals of real visitors and what to fix">
+            </div>
+          </div>
+          <p class="screen-caption" aria-live="polite">Review a draft on desktop, tablet and phone. Say what should change, undo it, and accept it when it is right.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="container section">
+      <h2 class="h2">From an idea to the live site, in five steps</h2>
+      <p class="lead">People who aren’t developers do the first three. Nothing reaches the site’s code until a developer approves it.</p>
+      <ol class="steps">
+        <li>
+          <div class="step-label">Step 1</div>
+          <h3>Ask</h3>
+          <p>Paste a link to a design or a web page, drop in a screenshot, or say what you need in your own words.</p>
+          <span class="who">Anyone on the team</span>
+        </li>
+        <li>
+          <div class="step-label">Step 2</div>
+          <h3>Build</h3>
+          <p>Your AI agent writes the block as a draft on your computer. Nothing reaches GitHub yet.</p>
+          <span class="who">Your AI agent</span>
+        </li>
+        <li>
+          <div class="step-label">Step 3</div>
+          <h3>Review</h3>
+          <p>See it on desktop, tablet and phone. Click what to change, undo it, and accept it when it is right.</p>
+          <span class="who">Anyone on the team</span>
+        </li>
+        <li class="is-gate">
+          <div class="step-label">Step 4</div>
+          <h3>Approve</h3>
+          <p>The draft becomes a pull request with a summary, test links, screenshots and what to test.</p>
+          <span class="who">A developer</span>
+        </li>
+        <li>
+          <div class="step-label">Step 5</div>
+          <h3>Release</h3>
+          <p>The studio merges what is ready, publishes the pages and checks the live site.</p>
+          <span class="who">DevOps</span>
+        </li>
+      </ol>
+    </section>
+
+    <section id="roles" class="container section">
+      <h2 class="h2">One app, five ways in</h2>
+      <p class="lead">Pick your role and Home shows your work first. The agent answers the questions your job asks. Nothing is locked, and you can switch at any time.</p>
+      <div class="roles">
+        <article class="card role">
+          <h3>Manager</h3>
+          <p>The last 30 days, what waits on someone, and a new issue the agent helps you write.</p>
+          <p class="ask">What changed this week?</p>
+        </article>
+        <article class="card role">
+          <h3>DEV</h3>
+          <p>The drafts to review and what the agents are doing right now.</p>
+          <p class="ask">Build a hero from this Figma link.</p>
+        </article>
+        <article class="card role">
+          <h3>QA</h3>
+          <p>The drafts ready to check and the pages with problems.</p>
+          <p class="ask">What should I test today?</p>
+        </article>
+        <article class="card role">
+          <h3>DevOps</h3>
+          <p>What is ready to go live, what holds the rest back and how the last release went.</p>
+          <p class="ask">What does this release change?</p>
+        </article>
+        <article class="card role">
+          <h3>Author</h3>
+          <p>The blocks you can use, the pages to fix and templates for new pages.</p>
+          <p class="ask">Which block fits a price list?</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="features" class="container section">
+      <h2 class="h2">The rest of the work is in the same window</h2>
+      <p class="lead">Planning, code, QA, speed and releases, next to the chat that builds the blocks.</p>
+      <div class="features">
+        <article class="card feature feature-wide">
+          <div class="feature-text">
+            <h3>Work board</h3>
+            <p>Issues and pull requests from GitHub, with your Jira issues next to them. Each card says who it waits for, its estimate and the time spent.</p>
+          </div>
+          <div class="feature-shot"><img src="img/board-columns.webp" width="1004" height="596" loading="lazy" decoding="async" alt="Work board columns from To do to Done with issue and pull request cards"></div>
+        </article>
+        <article class="card feature feature-narrow">
+          <div class="feature-text">
+            <h3>On your phone</h3>
+            <p>Pair it with a QR code and keep the chat going away from your desk.</p>
+          </div>
+          <div class="feature-shot feature-shot-phone"><img src="img/phone.webp" width="600" height="1022" loading="lazy" decoding="async" alt="A project's chat on a phone"></div>
+        </article>
+        <article class="card feature">
+          <div class="feature-text">
+            <h3>Code, with the chat beside it</h3>
+            <p>The project’s files in VS Code’s editor. Select a few lines, ask about them, and accept the change as a diff.</p>
+          </div>
+          <div class="feature-shot"><img src="img/code-chat.webp" width="760" height="656" loading="lazy" decoding="async" alt="The chat answering a question about three selected lines of cards.js"></div>
+        </article>
+        <article class="card feature">
+          <div class="feature-text">
+            <h3>Performance</h3>
+            <p>How fast the site is for real visitors, and what to fix, the biggest win first.</p>
+          </div>
+          <div class="feature-shot"><img src="img/performance-vitals.webp" width="1004" height="424" loading="lazy" decoding="async" alt="Loading, response and layout shift of real visitors on a scale, with what to fix"></div>
+        </article>
+        <article class="card feature">
+          <div class="feature-text">
+            <h3>Reports QA can file in one click</h3>
+            <p>Select an element to read its size, font and colours. Report sends it to GitHub, Jira or Azure DevOps with a screenshot.</p>
+          </div>
+          <div class="feature-shot"><img src="img/qa-select.webp" width="867" height="269" loading="lazy" decoding="async" alt="A selected heading with its box, type and colour values, and the Report button"></div>
+        </article>
+        <article class="card feature">
+          <div class="feature-text">
+            <h3>Releases</h3>
+            <p>Pick what goes out. The studio merges, publishes and checks the live site, and stops at the first step that fails.</p>
+          </div>
+          <div class="feature-shot"><img src="img/releases-list.webp" width="970" height="410" loading="lazy" decoding="async" alt="Pull requests and pages ready to release, with their checks"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="container section">
+      <h2 class="h2">Safe by default</h2>
+      <ul class="safe">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Drafts stay with you</h3>
+          <p>A block is a draft on your computer until you accept it and open its pull request.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3zM9 14l2 2 4-4"/></svg>
+          <h3>The agent stays in the project</h3>
+          <p>It works inside the project you chose, never on the rest of your computer.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>
+          <h3>GitHub’s rules decide</h3>
+          <p>Your branch protection decides who approves and merges. The studio shows which rules are missing.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="4"/><path d="M13.2 10.8 4 20M7 17l2.5 2.5M10 14l2 2"/></svg>
+          <h3>Tokens stay in the keychain</h3>
+          <p>Every token is kept in the macOS keychain, never in the repository or the browser.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="setup" class="container section">
+      <h2 class="h2">Set up in three steps</h2>
+      <p class="lead">You need a Mac, a GitHub account and a Claude plan that includes Claude Code. Codex with a ChatGPT plan works too.</p>
+      <ol class="setup">
+        <li class="card">
+          <div class="step-label">Step 1</div>
+          <h3>Install the studio</h3>
+          <p>Open the download and drag the app to Applications. It is signed and notarised by Apple, and brings everything it runs.</p>
+        </li>
+        <li class="card">
+          <div class="step-label">Step 2</div>
+          <h3>Add the agent</h3>
+          <p>Paste one line in Terminal, once. It is the only step outside the app.</p>
+          <code class="command">curl -fsSL https://claude.ai/install.sh | bash</code>
+        </li>
+        <li class="card">
+          <div class="step-label">Step 3</div>
+          <h3>Sign in and pick a project</h3>
+          <p>Connect Claude and GitHub in Settings, add your repository and choose your role. A short tour shows you around.</p>
+        </li>
+      </ol>
+      <p class="setup-more"><a href="guide.html">Read the full guide for teams</a>, with the GitHub rules that keep approval with developers.</p>
+    </section>
+
+    <section id="questions" class="container section questions">
+      <h2 class="h2">Questions</h2>
+      <div class="faq">
+          <details open>
+            <summary>Do I need to know how to code?</summary>
+            <p>No. You describe the block or link a design. The agent writes the code and a developer checks it before it reaches the site.</p>
+          </details>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>The studio is free and open source. The agent runs on your own Claude or ChatGPT plan, and Usage shows how much of its limits the work has used.</p>
+          </details>
+          <details>
+            <summary>Which sites does it work with?</summary>
+            <p>Sites on AEM Edge Delivery Services with their code on GitHub. Pages can live in Document Authoring or in AEM with the Universal Editor.</p>
+          </details>
+          <details>
+            <summary>Can the agent see the rest of my computer?</summary>
+            <p>No. The studio runs only agents it can keep inside the chosen project: Claude Code in its restricted mode, Codex in an operating-system sandbox, or a local model.</p>
+          </details>
+          <details>
+            <summary>Is there a Windows version?</summary>
+            <p>Not yet. The app is for macOS, on Apple Silicon and Intel.</p>
+          </details>
+          <details>
+            <summary>I’m a developer. Is there a command line?</summary>
+            <p>Yes. The studio runs on <a href="https://piotrgodycki.github.io/aem-eds-kit/">aem-eds-kit</a>, which you can use on its own from a terminal.</p>
+          </details>
+      </div>
+    </section>
+
+    <section class="container section">
+      <div class="card closing">
+        <span class="mark mark-large" aria-hidden="true">&gt;_</span>
+        <p class="h2">Build your first block today.</p>
+        <a class="btn btn-accent" href="https://github.com/piotrgodycki/aem-eds-studio/releases/latest" data-dl="mac-arm64" rel="nofollow"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13.5h10"/></svg>Download for macOS</a>
+        <p class="fine-print">Free and open source. <a href="https://github.com/piotrgodycki/aem-eds-studio/releases">All releases</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container site-footer">
+    <a class="nav-link" href="https://github.com/piotrgodycki/aem-eds-studio">GitHub</a>
+    <a class="nav-link" href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/CHANGELOG.md">What’s new</a>
+    <a class="nav-link" href="https://piotrgodycki.github.io/aem-eds-kit/">aem-eds-kit, the command line</a>
+    <span>MIT licence, by Piotr Godycki</span>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
