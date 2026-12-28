@@ -471,29 +471,216 @@ img {
 
 .roles {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-	gap: 16px;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+	gap: 24px;
+	align-items: start;
 	margin-top: 48px;
 }
 
-.role {
+.role-tabs {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-	padding: 24px;
+	gap: 6px;
 }
 
-/* A question to the agent, shaped like a message in the studio's chat. */
-.role .ask {
-	align-self: flex-start;
-	margin-top: auto;
-	padding: 10px 14px;
-	border: 1px solid #2e2e2a;
-	border-radius: 14px 14px 14px 4px;
-	background: var(--surface-2);
+.role-tabs button {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 16px 18px;
+	border: 1px solid transparent;
+	border-left: 3px solid var(--line);
+	border-radius: 0 12px 12px 0;
+	background: transparent;
+	color: var(--muted);
+	font: 400 15px/1.4 var(--sans);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		background 0.2s,
+		border-color 0.2s;
+}
+
+.role-tabs strong {
+	color: var(--text-2);
+	font-size: 20px;
+	font-weight: 600;
+}
+
+.role-tabs button:hover strong {
 	color: var(--paper);
+}
+
+.role-tabs button[aria-selected="true"] {
+	border-color: var(--line);
+	border-left-color: var(--accent);
+	background: var(--surface);
+	color: var(--text-2);
+}
+
+.role-tabs button[aria-selected="true"] strong {
+	color: var(--paper);
+}
+
+/* A drawing of the role's Home, not a screenshot: the sample rows are text. */
+.role-window {
+	display: grid;
+	box-shadow: 0 40px 90px -50px rgba(255, 90, 54, 0.35);
+}
+
+/* The five Homes share one cell and a hidden one keeps its room, so the window
+   is as tall as the tallest and a switch moves nothing below. */
+.role-panel {
+	display: flex;
+	flex-direction: column;
+	grid-area: 1 / 1;
+}
+
+.role-panel[hidden] {
+	visibility: hidden;
+}
+
+.home {
+	flex: 1;
+	padding: 22px 24px 8px;
+}
+
+.home-label {
+	margin: 0 0 8px;
+	color: var(--muted);
+	font: 400 12px var(--mono);
+}
+
+.home-rows {
+	margin: 0 0 20px;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface);
+}
+
+.home-rows li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 14px;
+	font-size: 15px;
+}
+
+.home-rows li + li {
+	border-top: 1px solid var(--line);
+}
+
+.home-rows b {
+	color: var(--paper);
+	font-weight: 500;
+}
+
+.home-rows span {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 13px;
+	text-align: right;
+}
+
+.dot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--line-strong);
+}
+
+.dot-ok {
+	background: #4fbf7b;
+}
+
+.dot-wait {
+	background: #e5b454;
+}
+
+.dot-bad {
+	background: var(--accent);
+}
+
+.dot-run {
+	background: var(--paper);
+	animation: pulse 1.2s infinite;
+}
+
+/* The question and the answer, shaped like messages in the studio's chat. */
+.home-chat {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 18px 24px 24px;
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+
+.home-chat .ask {
+	align-self: flex-end;
+	margin: 0;
+	padding: 10px 14px;
+	border-radius: 14px 14px 4px 14px;
+	background: var(--paper);
+	color: var(--on-accent);
 	font-size: 15px;
 	line-height: 1.35;
+}
+
+.home-chat .answer {
+	display: flex;
+	gap: 10px;
+	max-width: 46ch;
+	margin: 0;
+	color: var(--text-2);
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.home-chat .mark {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border-radius: 6px;
+	font-size: 11px;
+}
+
+/* The shown Home's rows and chat come in one after another. Showing a panel
+   starts the animation again. */
+.role-panel:not([hidden]) :is(.home-rows li, .home-chat p) {
+	animation: row-in 0.35s backwards;
+}
+
+.role-panel .home-rows li:nth-child(2) {
+	animation-delay: 0.08s;
+}
+
+.role-panel .home-rows + .home-label + .home-rows li {
+	animation-delay: 0.16s;
+}
+
+.role-panel .home-chat .ask {
+	animation-delay: 0.3s;
+}
+
+.role-panel .home-chat .answer {
+	animation-delay: 0.6s;
+}
+
+@keyframes row-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@keyframes pulse {
+	50% {
+		opacity: 0.3;
+	}
 }
 
 .features {
@@ -881,6 +1068,42 @@ img {
 	.feature-narrow {
 		grid-column: 1 / -1;
 	}
+
+	.roles {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* On a phone the roles are one row of names to swipe. */
+	.role-tabs {
+		flex-direction: row;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.role-tabs button {
+		flex: none;
+		min-height: 44px;
+		padding: 0 16px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		justify-content: center;
+	}
+
+	.role-tabs button[aria-selected="true"] {
+		border-color: var(--accent);
+	}
+
+	.role-tabs strong {
+		font-size: 15px;
+	}
+
+	.role-tabs span {
+		display: none;
+	}
+
+	.home-rows li {
+		flex-wrap: wrap;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -891,5 +1114,10 @@ img {
 	.window-screens img,
 	.faq summary::after {
 		transition: none;
+	}
+
+	.role-panel :is(.home-rows li, .home-chat p),
+	.dot-run {
+		animation: none;
 	}
 }

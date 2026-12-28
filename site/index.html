@@ -197,33 +197,124 @@
 
     <section id="roles" class="container section">
       <h2 class="h2">One app, five ways in</h2>
-      <p class="lead">Pick your role and Home shows your work first. The agent answers the questions your job asks. Nothing is locked, and you can switch at any time.</p>
+      <p class="lead">Pick your role and Home shows your work first. The agent answers the questions your job asks. Nothing is locked, and you can switch at any time. Try it here.</p>
       <div class="roles">
-        <article class="card role">
-          <h3>Manager</h3>
-          <p>The last 30 days, what waits on someone, and a new issue the agent helps you write.</p>
-          <p class="ask">What changed this week?</p>
-        </article>
-        <article class="card role">
-          <h3>DEV</h3>
-          <p>The drafts to review and what the agents are doing right now.</p>
-          <p class="ask">Build a hero from this Figma link.</p>
-        </article>
-        <article class="card role">
-          <h3>QA</h3>
-          <p>The drafts ready to check and the pages with problems.</p>
-          <p class="ask">What should I test today?</p>
-        </article>
-        <article class="card role">
-          <h3>DevOps</h3>
-          <p>What is ready to go live, what holds the rest back and how the last release went.</p>
-          <p class="ask">What does this release change?</p>
-        </article>
-        <article class="card role">
-          <h3>Author</h3>
-          <p>The blocks you can use, the pages to fix and templates for new pages.</p>
-          <p class="ask">Which block fits a price list?</p>
-        </article>
+        <div class="role-tabs" role="tablist" aria-label="Roles">
+          <button type="button" role="tab" id="role-tab-manager" aria-controls="role-panel-manager" aria-selected="true">
+            <strong>Manager</strong>
+            <span>The last 30 days and what waits on someone.</span>
+          </button>
+          <button type="button" role="tab" id="role-tab-dev" aria-controls="role-panel-dev" aria-selected="false" tabindex="-1">
+            <strong>DEV</strong>
+            <span>The drafts to review and what the agents are doing.</span>
+          </button>
+          <button type="button" role="tab" id="role-tab-qa" aria-controls="role-panel-qa" aria-selected="false" tabindex="-1">
+            <strong>QA</strong>
+            <span>The drafts ready to check and the pages with problems.</span>
+          </button>
+          <button type="button" role="tab" id="role-tab-devops" aria-controls="role-panel-devops" aria-selected="false" tabindex="-1">
+            <strong>DevOps</strong>
+            <span>What is ready to go live and what holds the rest back.</span>
+          </button>
+          <button type="button" role="tab" id="role-tab-author" aria-controls="role-panel-author" aria-selected="false" tabindex="-1">
+            <strong>Author</strong>
+            <span>The blocks you can use and the pages to fix.</span>
+          </button>
+        </div>
+        <div class="window role-window">
+          <div class="role-panel" role="tabpanel" id="role-panel-manager" aria-labelledby="role-tab-manager">
+            <div class="window-bar"><i></i><i></i><i></i><span>Home, Manager</span></div>
+            <div class="home">
+              <h3 class="home-label">Last 30 days</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-ok"></i><b>12 changes went live</b><span>4 releases</span></li>
+                <li><i class="dot dot-idle"></i><b>3 drafts in progress</b><span>2 people</span></li>
+              </ul>
+              <h3 class="home-label">Waiting on someone</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-wait"></i><b>promo</b><span>DEV review, 2 days</span></li>
+                <li><i class="dot dot-wait"></i><b>price-list</b><span>QA check, 1 day</span></li>
+              </ul>
+            </div>
+            <div class="home-chat">
+              <p class="ask">What changed this week?</p>
+              <p class="answer"><span class="mark" aria-hidden="true">&gt;_</span>Five changes went live: the promo banner, a faster hero and three text fixes. Two more wait for review.</p>
+            </div>
+          </div>
+          <div class="role-panel" role="tabpanel" id="role-panel-dev" aria-labelledby="role-tab-dev" hidden>
+            <div class="window-bar"><i></i><i></i><i></i><span>Home, DEV</span></div>
+            <div class="home">
+              <h3 class="home-label">Drafts to review</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-wait"></i><b>promo</b><span>In review</span></li>
+                <li><i class="dot dot-wait"></i><b>price-list</b><span>In review</span></li>
+              </ul>
+              <h3 class="home-label">Agents working now</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-run"></i><b>Building cards from a Figma link</b><span>Claude Code, 2 min</span></li>
+              </ul>
+            </div>
+            <div class="home-chat">
+              <p class="ask">Build a hero from this Figma link.</p>
+              <p class="answer"><span class="mark" aria-hidden="true">&gt;_</span>The hero is ready as a draft. Open it in Review to check it on desktop, tablet and mobile.</p>
+            </div>
+          </div>
+          <div class="role-panel" role="tabpanel" id="role-panel-qa" aria-labelledby="role-tab-qa" hidden>
+            <div class="window-bar"><i></i><i></i><i></i><span>Home, QA</span></div>
+            <div class="home">
+              <h3 class="home-label">Ready for QA</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-wait"></i><b>promo</b><span>Home page</span></li>
+                <li><i class="dot dot-wait"></i><b>footer-links</b><span>Every page</span></li>
+              </ul>
+              <h3 class="home-label">Pages with problems</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-bad"></i><b>/pricing</b><span>2 images without alt text</span></li>
+                <li><i class="dot dot-bad"></i><b>/blog</b><span>Slow on mobile, LCP 4.1 s</span></li>
+              </ul>
+            </div>
+            <div class="home-chat">
+              <p class="ask">What should I test today?</p>
+              <p class="answer"><span class="mark" aria-hidden="true">&gt;_</span>Start with promo, it changes the home page on mobile. Then footer-links, which touches every page.</p>
+            </div>
+          </div>
+          <div class="role-panel" role="tabpanel" id="role-panel-devops" aria-labelledby="role-tab-devops" hidden>
+            <div class="window-bar"><i></i><i></i><i></i><span>Home, DevOps</span></div>
+            <div class="home">
+              <h3 class="home-label">Ready to go live</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-ok"></i><b>promo</b><span>Approved, checks pass</span></li>
+                <li><i class="dot dot-ok"></i><b>Text fixes</b><span>Approved, checks pass</span></li>
+              </ul>
+              <h3 class="home-label">Held back</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-bad"></i><b>price-list</b><span>One check fails</span></li>
+              </ul>
+            </div>
+            <div class="home-chat">
+              <p class="ask">What does this release change?</p>
+              <p class="answer"><span class="mark" aria-hidden="true">&gt;_</span>It publishes promo and two text fixes on four pages. No other block changes.</p>
+            </div>
+          </div>
+          <div class="role-panel" role="tabpanel" id="role-panel-author" aria-labelledby="role-tab-author" hidden>
+            <div class="window-bar"><i></i><i></i><i></i><span>Home, Author</span></div>
+            <div class="home">
+              <h3 class="home-label">The site's blocks</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-idle"></i><b>hero</b><span>Copy the table</span></li>
+                <li><i class="dot dot-idle"></i><b>cards</b><span>Copy the table</span></li>
+              </ul>
+              <h3 class="home-label">Pages to fix</h3>
+              <ul class="home-rows">
+                <li><i class="dot dot-bad"></i><b>/about</b><span>No description for search</span></li>
+              </ul>
+            </div>
+            <div class="home-chat">
+              <p class="ask">Which block fits a price list?</p>
+              <p class="answer"><span class="mark" aria-hidden="true">&gt;_</span>Use table for plain prices, or cards when each plan has its own button.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

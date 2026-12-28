@@ -1,4 +1,4 @@
-// The studio's site: the screens in the app window, the download links and
+// The studio's site: the screens in the app window, the roles, the download links and
 // the latest version's number.
 (() => {
 	const REPO = "piotrgodycki/aem-eds-studio";
@@ -18,6 +18,29 @@
 				screen.classList.toggle("is-shown", shown);
 			}
 			caption.textContent = tab.dataset.caption;
+		});
+	}
+
+	// ── Roles ──
+	// A tab shows its role's Home. The arrow keys move between the tabs.
+	const roleTabs = [...document.querySelectorAll(".role-tabs [role=tab]")];
+	const showRole = (tab) => {
+		for (const other of roleTabs) {
+			const selected = other === tab;
+			other.setAttribute("aria-selected", String(selected));
+			other.tabIndex = selected ? 0 : -1;
+			document.getElementById(other.getAttribute("aria-controls")).hidden = !selected;
+		}
+	};
+	for (const [index, tab] of roleTabs.entries()) {
+		tab.addEventListener("click", () => showRole(tab));
+		tab.addEventListener("keydown", (event) => {
+			const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+			if (!step) return;
+			event.preventDefault();
+			const next = roleTabs[(index + step + roleTabs.length) % roleTabs.length];
+			showRole(next);
+			next.focus();
 		});
 	}
 
