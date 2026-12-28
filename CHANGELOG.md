@@ -28,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+- The site no longer scrolls sideways on a phone after its headline is typed (STUDIO-533)
 - A debug screenshot no longer ships among a release's files (STUDIO-506)
 
 ## [0.4.14] - 2026-12-27

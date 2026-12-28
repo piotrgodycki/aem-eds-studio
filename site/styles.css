@@ -202,6 +202,8 @@ img {
 /* Hero */
 .hero {
 	position: relative;
+	/* The typing caret stands past the last letter, which on a phone can be past the screen's edge. */
+	overflow-x: clip;
 }
 
 /* A faint grid behind the headline, fading out towards the app window. */
