@@ -241,6 +241,8 @@ export interface MigrationComponent {
 	builtOn?: string;
 	uses: number;
 	pages: number;
+	/** A component in use whose markup includes this one. */
+	includedBy?: string;
 	kind: MigrationKind;
 	becomes?: string;
 	why?: string;

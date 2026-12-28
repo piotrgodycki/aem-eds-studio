@@ -40,6 +40,13 @@ describe("the migration estimate", () => {
 		expect(inUse(scan).agent.map((c) => c.name)).toEqual(["byline", "list"]);
 	});
 
+	it("counts a component that one in use includes", () => {
+		const cart = { ...component("cart", "agent", 0), includedBy: "header" };
+		const withCart = { ...scan, components: [...scan.components, cart] };
+		expect(inUse(withCart).agent.map((c) => c.name)).toContain("cart");
+		expect(estimateText("acme-aem", withCart, hours)).toContain("included by header");
+	});
+
 	it("is the hours of the two kinds that take work", () => {
 		expect(estimate(scan, hours)).toBe(2 * 6 + 1 * 2);
 		expect(estimate(scan, { agent: 0.5, standard: 0 })).toBe(1);

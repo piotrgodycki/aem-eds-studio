@@ -14,6 +14,7 @@ import {
 	estimate,
 	estimateText,
 	inUse,
+	isUsed,
 	KINDS,
 	PLATFORMS,
 } from "./migrationEstimate.js";
@@ -55,7 +56,7 @@ export function Migration(props: { project: Project; onLink?: () => void }) {
 	if (!source) return <NoSource result={result} onLink={props.onLink} />;
 	const { scan } = source;
 	const groups = inUse(scan);
-	const unused = scan.components.filter((c) => c.uses === 0);
+	const unused = scan.components.filter((c) => !isUsed(c));
 	const saveHours = (next: MigrationHours) => {
 		setHours(next);
 		api.setMigrationHours(project.id, next).catch((e: Error) => setError(e.message));
@@ -289,9 +290,11 @@ function Group(props: {
 									</td>
 									<td className="muted">{builtOn(c)}</td>
 									<td className="num">
-										{c.uses}{" "}
+										{c.uses > 0 && `${c.uses} `}
 										<span className="muted small">
-											on {c.pages} {c.pages === 1 ? "page" : "pages"}
+											{c.uses
+												? `on ${c.pages} ${c.pages === 1 ? "page" : "pages"}`
+												: `in ${c.includedBy}`}
 										</span>
 									</td>
 									<td className="mig-why">

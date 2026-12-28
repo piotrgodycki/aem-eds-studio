@@ -1623,7 +1623,7 @@ export function createApp(opts: {
 			if (scan) sources.push({ name, scan });
 			else
 				error = /unknown command/.test(jobError(done))
-					? "Reading an AEM project needs aem-eds-kit 0.4.164 or newer."
+					? "Reading an AEM project needs aem-eds-kit 0.4.165 or newer."
 					: jobError(done);
 		}
 		return c.json({

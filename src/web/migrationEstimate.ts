@@ -30,9 +30,12 @@ export const PLATFORMS: Record<MigrationScan["platform"], string> = {
 	unknown: "AEM",
 };
 
-/** The components the content uses, by kind. The rest are on no page and stay behind. */
+/** On a page, or included by a component that is: a cart in the header is in no content. */
+export const isUsed = (c: MigrationComponent): boolean => c.uses > 0 || c.includedBy !== undefined;
+
+/** The components in use, by kind. The rest are on no page and stay behind. */
 export function inUse(scan: MigrationScan): Record<MigrationKind, MigrationComponent[]> {
-	const used = scan.components.filter((c) => c.uses > 0);
+	const used = scan.components.filter(isUsed);
 	const of = (kind: MigrationKind) => used.filter((c) => c.kind === kind);
 	return {
 		agent: of("agent"),
@@ -49,7 +52,9 @@ export function estimate(scan: MigrationScan, hours: MigrationHours): number {
 }
 
 const used = (c: MigrationComponent): string =>
-	`${c.uses} on ${c.pages} ${c.pages === 1 ? "page" : "pages"}`;
+	c.uses
+		? `${c.uses} on ${c.pages} ${c.pages === 1 ? "page" : "pages"}`
+		: `included by ${c.includedBy}`;
 
 /** The scan as plain text, for an estimate sent to a client or pasted into a ticket. */
 export function estimateText(name: string, scan: MigrationScan, hours: MigrationHours): string {
