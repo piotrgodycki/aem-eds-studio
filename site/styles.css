@@ -168,13 +168,6 @@ img {
 	letter-spacing: -0.08em;
 }
 
-.mark-large {
-	width: 64px;
-	height: 64px;
-	border-radius: 15px;
-	font-size: 28px;
-}
-
 .site-nav,
 .header-actions {
 	display: flex;
@@ -1310,6 +1303,141 @@ img {
 	text-align: center;
 }
 
+/* The studio's mark as a turning cube with two moons, the same one as on the
+   aem-eds-kit site. */
+.cube-stage {
+	--cube: 140px;
+	--cube-turn: 12s;
+	position: relative;
+	width: 300px;
+	height: 240px;
+	margin-bottom: 20px;
+	perspective: 900px;
+}
+
+.cube-orbit {
+	position: absolute;
+	top: 20px;
+	left: 10px;
+	width: 280px;
+	height: 280px;
+	border: 1px dashed var(--line-strong);
+	border-radius: 50%;
+	transform-style: preserve-3d;
+	animation: cube-orbit calc(var(--cube-turn) * 1.6) linear infinite;
+}
+
+.cube-moon {
+	position: absolute;
+	top: -5px;
+	left: calc(50% - 5px);
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 16px 3px rgba(255, 90, 54, 0.35);
+}
+
+.cube-moon-b {
+	top: auto;
+	bottom: -4px;
+	left: calc(50% - 4px);
+	width: 8px;
+	height: 8px;
+	background: var(--paper);
+	box-shadow: none;
+}
+
+.cube {
+	position: absolute;
+	top: calc(50% - var(--cube) / 2);
+	left: calc(50% - var(--cube) / 2);
+	width: var(--cube);
+	height: var(--cube);
+	transform: rotateX(-24deg) rotateY(-30deg);
+	transform-style: preserve-3d;
+	animation: cube-spin var(--cube-turn) linear infinite;
+}
+
+.cube-face {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border: 1px solid var(--line-strong);
+	border-radius: 22px;
+	background: var(--surface-2);
+	color: var(--accent);
+	font: 700 22px var(--mono);
+	letter-spacing: -0.06em;
+	backface-visibility: hidden;
+}
+
+.cube-front,
+.cube-back {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--on-accent);
+	font-size: 56px;
+}
+
+.cube-front {
+	transform: translateZ(calc(var(--cube) / 2));
+}
+
+.cube-back {
+	transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+}
+
+.cube-right {
+	transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+}
+
+.cube-left {
+	transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2));
+}
+
+.cube-top {
+	transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
+	color: var(--muted);
+	font-size: 18px;
+}
+
+.cube-bottom {
+	transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
+	background: var(--ink);
+}
+
+.cube-shadow {
+	position: absolute;
+	bottom: -6px;
+	left: calc(50% - 90px);
+	width: 180px;
+	height: 24px;
+	border-radius: 50%;
+	background: radial-gradient(ellipse, rgba(255, 90, 54, 0.35) 0%, transparent 70%);
+}
+
+@keyframes cube-spin {
+	from {
+		transform: rotateX(-24deg) rotateY(0deg);
+	}
+
+	to {
+		transform: rotateX(-24deg) rotateY(360deg);
+	}
+}
+
+@keyframes cube-orbit {
+	from {
+		transform: rotateX(72deg) rotateZ(0deg);
+	}
+
+	to {
+		transform: rotateX(72deg) rotateZ(360deg);
+	}
+}
+
 .closing .h2 {
 	color: var(--paper);
 	font-size: clamp(32px, 4.4vw, 56px);
@@ -1577,9 +1705,15 @@ img {
 		transition: none;
 	}
 
+	.cube,
+	.cube-orbit,
 	.role-panel :is(.home-rows li, .home-chat p),
 	.home-pipeline .is-running::before,
 	.dot-run {
 		animation: none;
+	}
+
+	.cube-orbit {
+		transform: rotateX(72deg);
 	}
 }
