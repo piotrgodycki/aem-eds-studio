@@ -129,6 +129,7 @@ img {
 	min-height: 44px;
 	padding: 0 18px;
 	border-radius: 10px;
+	gap: 8px;
 	background: var(--surface);
 	font-size: 15px;
 }
@@ -144,6 +145,7 @@ img {
 }
 
 .lockup {
+	white-space: nowrap;
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -196,6 +198,12 @@ img {
 
 .nav-link:hover {
 	color: var(--paper);
+}
+
+.github-link {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 
 /* Hero */
@@ -395,8 +403,11 @@ img {
 	list-style: none;
 }
 
+/* A column, so the label of who does the step sits on one line across the steps. */
 .steps li {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	padding: 28px 20px 0 0;
 	border-top: 1px solid var(--line-strong);
 }
@@ -428,7 +439,8 @@ img {
 }
 
 .who {
-	display: inline-block;
+	align-self: flex-start;
+	margin-top: auto;
 	padding: 5px 12px;
 	border: 1px solid var(--line-strong);
 	border-radius: 99px;
@@ -1397,8 +1409,22 @@ img {
 
 @media (max-width: 900px) {
 	.site-nav,
-	.header-actions .nav-link {
+	.github-link span {
 		display: none;
+	}
+
+	.site-header,
+	.header-actions {
+		gap: 12px;
+	}
+
+	.lockup {
+		gap: 8px;
+		font-size: 15px;
+	}
+
+	.btn-small {
+		padding: 0 12px;
 	}
 
 	.feature,
@@ -1462,6 +1488,13 @@ img {
 	}
 
 	.home-diff p span {
+		display: none;
+	}
+}
+
+/* The narrowest phones have no room for the GitHub mark next to Download. */
+@media (max-width: 350px) {
+	.github-link {
 		display: none;
 	}
 }
