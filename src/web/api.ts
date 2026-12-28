@@ -229,6 +229,51 @@ export interface Project {
 	linked?: LinkedRepo[];
 }
 
+/** What an AEM component becomes on Edge Delivery, as `eds migrate scan` sorts it. */
+export type MigrationKind = "agent" | "standard" | "none" | "decision";
+
+export interface MigrationComponent {
+	resourceType: string;
+	name: string;
+	title: string;
+	/** Its folder in the AEM project. */
+	path: string;
+	builtOn?: string;
+	uses: number;
+	pages: number;
+	kind: MigrationKind;
+	becomes?: string;
+	why?: string;
+}
+
+export interface MigrationScan {
+	platform: "cloud" | "6.5" | "unknown";
+	components: MigrationComponent[];
+	pages: number;
+	fragments: number;
+	templates: { editable: number; static: number };
+	policies: number;
+	styles: number;
+	stylesheets: number;
+	redirects: number;
+	backend: { slingModels: number; servlets: number; osgiConfigs: number };
+}
+
+/** Hours for one component of the two kinds that take work. */
+export interface MigrationHours {
+	agent: number;
+	standard: number;
+}
+
+export interface Migration {
+	/** How many repositories the project links, AEM projects or not. */
+	linked: number;
+	/** The linked repositories that are AEM projects. */
+	sources: Array<{ name: string; scan: MigrationScan }>;
+	hours: MigrationHours;
+	error?: string;
+}
+
 /** A repository linked to a project: a folder on the computer, or the studio's copy of `repo`. */
 export interface LinkedRepo {
 	name: string;
@@ -890,6 +935,9 @@ export const api = {
 		call<AemConnection[]>("DELETE", `/api/aem/connections/${agent}`),
 	projects: () => call<Project[]>("GET", "/api/projects"),
 	inventory: (id: string) => call<Inventory>("GET", `${p(id)}/inventory`),
+	migration: (id: string) => call<Migration>("GET", `${p(id)}/migration`),
+	setMigrationHours: (id: string, migrationHours: MigrationHours) =>
+		call<Project>("PATCH", p(id), { migrationHours }),
 	templates: (id: string) => call<SharedTemplate[]>("GET", `${p(id)}/templates`),
 	saveTemplate: (id: string, spec: TemplateSpec) =>
 		call<SharedTemplate>("PUT", `${p(id)}/templates/${encodeURIComponent(spec.name)}`, spec),

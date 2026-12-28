@@ -24,6 +24,7 @@ import { HistoryDialog } from "./HistoryDialog.js";
 import { RoleHome } from "./Homes.js";
 import { Icon } from "./Icon.js";
 import { JobLog } from "./JobLog.js";
+import { Migration } from "./Migration.js";
 import { AGENTS, ModelPicker, useDefaultAgent } from "./ModelPicker.js";
 import { useOnComputer } from "./Pairing.js";
 import { Performance } from "./Performance.js";
@@ -300,6 +301,12 @@ export function ProjectView(props: {
 					<p className="muted">Code opens only on the studio's computer.</p>
 				))}
 			{tab === "analytics" && <Analytics project={project} />}
+			{tab === "migration" && (
+				<Migration
+					project={project}
+					onLink={onComputer ? () => setSettingsPane("linked") : undefined}
+				/>
+			)}
 			{tab === "setup" && <SiteSetup project={project} />}
 			{tab === "performance" && (
 				<Performance

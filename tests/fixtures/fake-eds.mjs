@@ -69,6 +69,45 @@ if (cmd === "agents") {
 		],
 	});
 	end();
+} else if (cmd === "migrate" && sub === "scan") {
+	// Only a folder named like an AEM project is one, as a linked repository can be anything.
+	if (!rest[2].includes("aem")) {
+		out({ type: "log", level: "error", message: `No AEM project in ${rest[2]}` });
+		end(false);
+	}
+	out({
+		type: "migration-scan",
+		scan: {
+			platform: "cloud",
+			components: [
+				{
+					resourceType: "site/components/byline",
+					name: "byline",
+					title: "Byline",
+					path: "ui.apps/src/main/content/jcr_root/apps/site/components/byline",
+					builtOn: "core/wcm/components/image/v3/image",
+					dialog: "touch",
+					htl: 1,
+					jsp: 0,
+					slingModel: true,
+					uses: 7,
+					pages: 7,
+					kind: "agent",
+					becomes: "byline",
+					why: "Has 1 HTL file, a Sling Model, its own dialog.",
+				},
+			],
+			pages: 127,
+			fragments: 37,
+			templates: { editable: 5, static: 0 },
+			policies: 60,
+			styles: 114,
+			stylesheets: 98,
+			redirects: 15,
+			backend: { slingModels: 5, servlets: 0, osgiConfigs: 9 },
+		},
+	});
+	end();
 } else if (cmd === "inspect") {
 	out({
 		type: "inventory",

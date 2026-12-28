@@ -10,6 +10,7 @@ import { resetEds } from "../src/server/eds.js";
 import { stopAll } from "../src/server/jobs.js";
 import { editLinked, linkFolder } from "../src/server/linked.js";
 import type { Project } from "../src/server/projects.js";
+import type { Migration } from "../src/web/api.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = createApp({ key: null, webDir: undefined });
@@ -103,5 +104,34 @@ describe("linked repositories", () => {
 	it("unlinks what the page leaves out", async () => {
 		const r = await req("PATCH", `/api/projects/${id}`, { linked: [] });
 		expect(r.json.linked).toBeUndefined();
+	});
+
+	it("reads the AEM project among the linked repositories, with the team's hours", async () => {
+		const aem = path.join(tmp, "aem-site");
+		await mkdir(aem);
+		git(aem, "init", "-q");
+		await req("POST", `/api/projects/${id}/linked`, { path: blocks });
+		await req("POST", `/api/projects/${id}/linked`, { path: aem });
+		const r = (await req("GET", `/api/projects/${id}/migration`)).json as unknown as Migration;
+		expect(r.linked).toBe(2);
+		expect(r.sources.map((s) => s.name)).toEqual(["aem-site"]);
+		expect(r.sources[0].scan.components[0]).toMatchObject({ name: "byline", kind: "agent" });
+		expect(r.hours).toEqual({ agent: 6, standard: 2 });
+
+		const saved = await req("PATCH", `/api/projects/${id}`, {
+			migrationHours: { agent: 4.25, standard: 1 },
+		});
+		expect(saved.status).toBe(200);
+		const again = (await req("GET", `/api/projects/${id}/migration`)).json as unknown as Migration;
+		expect(again.hours).toEqual({ agent: 4.3, standard: 1 });
+		const bad = await req("PATCH", `/api/projects/${id}`, { migrationHours: { agent: -1 } });
+		expect(bad.status).toBe(400);
+	});
+
+	it("says why when no linked repository is an AEM project", async () => {
+		await req("PATCH", `/api/projects/${id}`, { linked: [{ path: blocks }] });
+		const r = (await req("GET", `/api/projects/${id}/migration`)).json as unknown as Migration;
+		expect(r).toMatchObject({ linked: 1, sources: [] });
+		expect(r.error).toContain("No AEM project");
 	});
 });
