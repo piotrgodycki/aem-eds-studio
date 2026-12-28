@@ -336,6 +336,34 @@ img {
 	color: var(--text-2);
 }
 
+/* The agents the studio runs, each with its maker's mark. */
+.agents {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 32px;
+	margin: clamp(32px, 4vw, 48px) 0 0;
+	padding: 20px 0 0;
+	border-top: 1px solid var(--line);
+	list-style: none;
+	color: var(--paper);
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.agents li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.agents .agents-label,
+.agents small {
+	color: var(--muted);
+	font-size: 14px;
+	font-weight: 400;
+}
+
 /* The app window with its screens */
 .screens {
 	margin-top: clamp(40px, 5vw, 72px);
@@ -454,10 +482,11 @@ img {
 .steps li::before {
 	content: "";
 	position: absolute;
-	top: -6px;
+	top: -8px;
 	left: 0;
-	width: 11px;
-	height: 11px;
+	box-sizing: border-box;
+	width: 15px;
+	height: 15px;
 	border: 2px solid var(--muted);
 	border-radius: 50%;
 	background: var(--ink);
@@ -890,7 +919,7 @@ img {
 .home-pipeline li:not(:last-child)::after {
 	content: "";
 	position: absolute;
-	top: 12px;
+	top: 13px;
 	left: 26px;
 	right: 0;
 	height: 2px;
