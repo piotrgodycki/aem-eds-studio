@@ -54,7 +54,13 @@ function Comment(props: {
 			))}
 			{c.element && (
 				<p className="muted small comment-where">
-					<code>{c.element.selector.split(" > ").at(-1)?.replace(/:nth.*/, "")}</code> {c.element.device}
+					<code>
+						{c.element.selector
+							.split(" > ")
+							.at(-1)
+							?.replace(/:nth.*/, "")}
+					</code>{" "}
+					{c.element.device}
 				</p>
 			)}
 			<div className="comment-actions">
