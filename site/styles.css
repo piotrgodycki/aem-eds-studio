@@ -1293,7 +1293,9 @@ img {
 	color: var(--text-2);
 }
 
+/* The cube's orbit is wider than a narrow phone, so the card clips it. */
 .closing {
+	overflow: clip;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
