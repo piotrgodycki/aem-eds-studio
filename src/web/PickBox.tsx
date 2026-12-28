@@ -116,6 +116,15 @@ function ScreenshotButton(props: { id: string; on: ElementOn; element: PickedEle
 /** The element's own screenshot is the fifth file a report can carry. */
 const MAX_REPORT_FILES = 4;
 
+interface SentFile {
+	name: string;
+	/** Base64. */
+	data: string;
+}
+
+const sentFiles = (files: File[]): Promise<SentFile[]> =>
+	Promise.all(files.map(async (f) => ({ name: f.name || "pasted.png", data: await toBase64(f) })));
+
 /** Report the element to GitHub or the project's tracker: what's wrong (the box's text), its values and a screenshot. */
 function ReportButton(props: {
 	id: string;
@@ -158,12 +167,7 @@ function ReportButton(props: {
 								text: props.text,
 								tests: props.tests,
 								preview: props.preview,
-								files: await Promise.all(
-									props.files.map(async (f) => ({
-										name: f.name || "pasted.png",
-										data: await toBase64(f),
-									})),
-								),
+								files: await sentFiles(props.files),
 							}),
 						);
 						markStep("problem-reported");
@@ -194,16 +198,32 @@ export function PickBox(props: {
 	element: PickedElement;
 	/** Sends the text to the agent as a change; left out where nothing can be changed. */
 	onAdd?: (text: string) => Promise<void>;
+	/** Leaves the text on the element as a comment, for a person to read first. */
+	onComment?: (text: string, files: SentFile[]) => Promise<void>;
+	/** Enter leaves a comment instead of starting the agent (QA). */
+	commentFirst?: boolean;
 	onCancel: () => void;
 }) {
 	const [text, setText] = useState("");
 	const [error, setError] = useState("");
+	const [commenting, setCommenting] = useState(false);
 	const [testing, setTesting] = useState(false);
 	const [cases, setCases] = useState<ListedCase[]>([]);
 	/** The reporter's own screenshots and files, sent with the report. */
 	const [files, setFiles] = useState<File[]>([]);
 	const addFiles = (list: FileList) =>
 		setFiles([...files, ...Array.from(list)].slice(0, MAX_REPORT_FILES));
+	const comment = async () => {
+		if (!text.trim() || !props.onComment || commenting) return;
+		setError("");
+		setCommenting(true);
+		try {
+			await props.onComment(text.trim(), await sentFiles(files));
+		} catch (e) {
+			setError((e as Error).message);
+			setCommenting(false);
+		}
+	};
 	const picked = cases.filter((c) => c.picked && c.text.trim());
 	const { element } = props;
 	return (
@@ -219,6 +239,7 @@ export function PickBox(props: {
 			}}
 			onSubmit={async (e) => {
 				e.preventDefault();
+				if (props.commentFirst) return void comment();
 				if (!text.trim() || !props.onAdd) return;
 				try {
 					await props.onAdd(text.trim());
@@ -253,7 +274,7 @@ export function PickBox(props: {
 					// biome-ignore lint/a11y/noAutofocus: the box opens because you just picked this element
 					autoFocus
 				/>
-				{props.onAdd && (
+				{props.onAdd && !props.commentFirst && (
 					<button
 						type="submit"
 						className="send-btn"
@@ -281,7 +302,9 @@ export function PickBox(props: {
 							</button>
 						</span>
 					))}
-					<span className="muted small">go with the report</span>
+					<span className="muted small">
+						go with the {props.onComment ? "comment or the report" : "report"}
+					</span>
 				</div>
 			)}
 			{testing && (
@@ -294,9 +317,11 @@ export function PickBox(props: {
 			)}
 			<div className="pick-foot">
 				<span className="muted small">
-					{props.onAdd
-						? "Enter sends it to the agent as a change"
-						: "The height depends on the sample text."}
+					{props.commentFirst
+						? "Enter leaves a comment"
+						: props.onAdd
+							? "Enter sends it to the agent as a change"
+							: "The height depends on the sample text."}
 				</span>
 				{files.length < MAX_REPORT_FILES && (
 					<label
@@ -336,6 +361,17 @@ export function PickBox(props: {
 					files={files}
 					preview={props.preview}
 				/>
+				{props.onComment && (
+					<button
+						type="button"
+						className={`btn btn-sm ${props.commentFirst ? "btn-accent" : "btn-outline"}`}
+						disabled={!text.trim() || commenting}
+						title="Leave it on this element for the team. The agent doesn't start"
+						onClick={() => void comment()}
+					>
+						<Icon name="chat" size={14} /> Comment
+					</button>
+				)}
 			</div>
 			{error && <p className="error small">{error}</p>}
 		</form>

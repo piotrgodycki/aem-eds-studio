@@ -10,6 +10,7 @@ import {
 	type ModelChoice,
 	type OpenedPull,
 	type PickedElement,
+	type ReviewComment,
 	useRole,
 } from "./api.js";
 import { confirmAction } from "./Confirm.js";
@@ -21,9 +22,11 @@ import { useJobLines } from "./JobLog.js";
 import { useOnComputer } from "./Pairing.js";
 import { PickBox } from "./PickBox.js";
 import { usePhone } from "./phone.js";
+import { ReviewComments } from "./ReviewComments.js";
 import { href } from "./router.js";
 import { ticketLink, useProject } from "./Tracker.js";
 import { useOutside } from "./useOutside.js";
+import { useWorkRole } from "./workRole.js";
 
 /** What the review shows: one kind of device, or all three side by side. */
 const VIEWS = ["desktop", "tablet", "mobile", "all"] as const;
@@ -220,12 +223,14 @@ function CopyForDocument(props: { id: string; name: string }) {
 }
 
 /** Messages waiting for the change at work, numbered like their pins on the preview. */
-function NotesTray(props: { notes: DraftNote[]; onRemove: (id: string) => void }) {
+function NotesTray(props: { notes: DraftNote[]; after: number; onRemove: (id: string) => void }) {
 	return (
 		<ol className="notes-tray" aria-label="Waiting for the change at work">
 			{props.notes.map((n, i) => (
 				<li key={n.id}>
-					<span className={`notes-n${n.element ? " pinned" : ""}`}>{i + 1}</span>
+					<span className={`notes-n${n.element ? " pinned" : ""}`}>
+						{n.comment ?? props.after + i + 1}
+					</span>
 					{n.element && <code className="small">{n.element.selector.split(" > ").at(-1)}</code>}
 					<span className="notes-text">{n.text}</span>
 					<button
@@ -301,9 +306,27 @@ export function DraftView(props: { id: string; name: string }) {
 	// Select mode: a click on the preview picks an element; what to change in it is asked next.
 	const [picking, setPicking] = useState(false);
 	const [picked, setPicked] = useState<PickedElement | null>(null);
-	const pins = notes.flatMap((n, i) =>
-		n.element ? [{ n: i + 1, selector: n.element.selector }] : [],
-	);
+	const [workRole] = useWorkRole();
+	const [comments, setComments] = useState<ReviewComment[]>([]);
+	const [showComments, setShowComments] = useState(false);
+	const openComments = comments.filter((c) => !c.resolved);
+	// A waiting message is numbered after the comments, so no two pins share a number.
+	const lastComment = Math.max(0, ...comments.map((c) => c.n));
+	const pins = [
+		...openComments.map((c) => ({ n: c.n, selector: c.element.selector })),
+		...notes.flatMap((n, i) =>
+			n.element && !n.comment ? [{ n: lastComment + i + 1, selector: n.element.selector }] : [],
+		),
+	];
+	useEffect(() => {
+		api.comments(id, name).then(
+			(list) => {
+				setComments(list);
+				if (!phone && list.some((c) => !c.resolved)) setShowComments(true);
+			},
+			(e: Error) => setError(e.message),
+		);
+	}, [id, name, phone]);
 	useEffect(() => {
 		api.notes(id, name).then(setNotes, () => {});
 	}, [id, name]);
@@ -338,6 +361,12 @@ export function DraftView(props: { id: string; name: string }) {
 	}, [id, name]);
 	const send = async (text: string, element?: PickedElement) => {
 		setNotes(await api.addNote(id, name, text, element));
+		if (!busy) await startWaiting();
+	};
+	const fix = async (ids: string[]) => {
+		const r = await api.fixComments(id, name, ids);
+		setComments(r.comments);
+		setNotes(r.notes);
 		if (!busy) await startWaiting();
 	};
 	const changeEnded = useCallback(async () => {
@@ -436,6 +465,7 @@ export function DraftView(props: { id: string; name: string }) {
 							name={name}
 							draft={draft}
 							version={selected ?? undefined}
+							openComments={openComments.length}
 							onAccepted={() => load()}
 						/>
 					)}
@@ -486,6 +516,16 @@ export function DraftView(props: { id: string; name: string }) {
 									<Icon name="pointer" size={14} /> <span className="bar-label">Select</span>
 								</button>
 							)}
+							<button
+								type="button"
+								className="btn btn-sm btn-outline bar-btn"
+								aria-pressed={showComments}
+								title={showComments ? "Hide comments" : "Show comments"}
+								onClick={() => setShowComments(!showComments)}
+							>
+								<Icon name="chat" size={14} /> <span className="bar-label">Comments</span>
+								{openComments.length > 0 && ` ${openComments.length}`}
+							</button>
 							{!accepted && draft.versions.length > 1 && (
 								<button
 									type="button"
@@ -551,12 +591,21 @@ export function DraftView(props: { id: string; name: string }) {
 								await send(text, picked);
 								setPicked(null);
 							}}
+							onComment={async (text, files) => {
+								setComments(
+									await api.addComment(id, name, { text, role: workRole, element: picked, files }),
+								);
+								setShowComments(true);
+								setPicked(null);
+							}}
+							commentFirst={workRole === "qa"}
 							onCancel={() => setPicked(null)}
 						/>
 					)}
 					{!accepted && notes.length > 0 && (
 						<NotesTray
 							notes={notes}
+							after={lastComment}
 							onRemove={(note) =>
 								void api
 									.removeNote(id, name, note)
@@ -564,7 +613,7 @@ export function DraftView(props: { id: string; name: string }) {
 							}
 						/>
 					)}
-					{!accepted && (
+					{!accepted && !picked && (
 						<RefineBox
 							busy={busy}
 							onModel={(m) => {
@@ -574,6 +623,22 @@ export function DraftView(props: { id: string; name: string }) {
 						/>
 					)}
 				</div>
+				{showComments && (
+					<ReviewComments
+						id={id}
+						name={name}
+						comments={comments}
+						onFix={
+							accepted ? undefined : (ids) => void fix(ids).catch((e: Error) => setError(e.message))
+						}
+						onResolve={(comment, resolved) =>
+							void api
+								.resolveComment(id, name, comment, resolved)
+								.then(setComments, (e: Error) => setError(e.message))
+						}
+						onClose={() => setShowComments(false)}
+					/>
+				)}
 			</div>
 		</main>
 	);
@@ -653,6 +718,8 @@ function OpenPull(props: {
 	id: string;
 	busy: boolean;
 	disabled: boolean;
+	/** The review's unresolved comments, which go into the description. */
+	openComments: number;
 	onOpen: (reviewers: string[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -719,6 +786,11 @@ function OpenPull(props: {
 						))}
 					</ul>
 					{me && <p className="muted small">Assigned to you ({me}).</p>}
+					{props.openComments > 0 && (
+						<p className="muted small">
+							Open comments go into its description: {props.openComments}.
+						</p>
+					)}
 					<button
 						type="button"
 						className="btn btn-accent btn-sm"
@@ -746,6 +818,7 @@ function ReviewSteps(props: {
 	name: string;
 	draft: Draft;
 	version?: number;
+	openComments: number;
 	onAccepted: () => void;
 }) {
 	const { draft } = props;
@@ -860,6 +933,7 @@ function ReviewSteps(props: {
 					id={props.id}
 					busy={busy}
 					disabled={pull === undefined}
+					openComments={props.openComments}
 					onOpen={(reviewers) =>
 						step(async () => {
 							const r = await api.openDraftPull(props.id, props.name, reviewers);

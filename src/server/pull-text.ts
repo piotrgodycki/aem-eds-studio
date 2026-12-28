@@ -5,6 +5,7 @@
  * draft describe) and the screenshots.
  */
 
+import { commentsSection } from "./comments.js";
 import {
 	checksSection,
 	type Design,
@@ -39,6 +40,8 @@ export function pullBody(o: {
 	check?: DraftCheck;
 	/** None for a draft made without a design. */
 	design?: Design;
+	/** What the review left open. */
+	comments?: Parameters<typeof commentsSection>[0];
 	made: MadeBy;
 	shots?: Shot[];
 }): string {
@@ -53,6 +56,7 @@ export function pullBody(o: {
 			`- After: ${edsHost(o.branch, o.repo)}`,
 		].join("\n"),
 		checksSection(o.check),
+		...(o.comments?.length ? [commentsSection(o.comments)] : []),
 		...(o.design ? [designSection(o.design, o.name, o.version)] : []),
 		madeBySection(o.made),
 	];
