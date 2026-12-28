@@ -144,11 +144,11 @@
 
         <div class="screens">
           <div class="screen-tabs" role="group" aria-label="Screen">
-            <button type="button" data-screen="review" aria-pressed="true" data-caption="Review a draft on desktop, tablet and phone. Say what should change, undo it, and accept it when it is right.">Review</button>
-            <button type="button" data-screen="chat" aria-pressed="false" data-caption="Ask about the project, drop in a design or a screenshot, and say yes to the change the agent proposes.">Chat</button>
-            <button type="button" data-screen="board" aria-pressed="false" data-caption="GitHub issues and pull requests from To do to Done, with who each card waits for.">Work board</button>
-            <button type="button" data-screen="code" aria-pressed="false" data-caption="The project’s files in VS Code’s editor. Select code to ask the chat about it.">Code</button>
-            <button type="button" data-screen="performance" aria-pressed="false" data-caption="Core Web Vitals of real visitors, and what to fix, the biggest win first.">Performance</button>
+            <button type="button" data-screen="review" aria-pressed="true" data-caption="Review a draft on desktop, tablet and phone. Say what should change, undo it, and accept it when it is right."><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="9" rx="1.5"/><path d="M5.5 14h5M8 11.5V14"/></svg>Review</button>
+            <button type="button" data-screen="chat" aria-pressed="false" data-caption="Ask about the project, drop in a design or a screenshot, and say yes to the change the agent proposes."><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3.5h12v8H7l-3.5 2.5v-2.5H2z"/></svg>Chat</button>
+            <button type="button" data-screen="board" aria-pressed="false" data-caption="GitHub issues and pull requests from To do to Done, with who each card waits for."><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2.5" width="3.2" height="11" rx="1"/><rect x="6.4" y="2.5" width="3.2" height="7" rx="1"/><rect x="10.8" y="2.5" width="3.2" height="9" rx="1"/></svg>Work board</button>
+            <button type="button" data-screen="code" aria-pressed="false" data-caption="The project’s files in VS Code’s editor. Select code to ask the chat about it."><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>Code</button>
+            <button type="button" data-screen="performance" aria-pressed="false" data-caption="Core Web Vitals of real visitors, and what to fix, the biggest win first."><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1.5 11.5 6 7l3 3 5.5-5.5M10.5 4.5h4v4"/></svg>Performance</button>
           </div>
           <div class="window">
             <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>AEM EDS Studio</span></div>
@@ -169,31 +169,31 @@
       <h2 class="h2">From an idea to the live site, in five steps</h2>
       <p class="lead">People who aren’t developers do the first three. Nothing reaches the site’s code until a developer approves it.</p>
       <ol class="steps">
-        <li>
+        <li style="--i: 0">
           <div class="step-label">Step 1</div>
           <h3>Ask</h3>
           <p>Paste a link to a design or a web page, drop in a screenshot, or say what you need in your own words.</p>
           <span class="who">Anyone on the team</span>
         </li>
-        <li>
+        <li style="--i: 1">
           <div class="step-label">Step 2</div>
           <h3>Build</h3>
           <p>Your AI agent writes the block as a draft on your computer. Nothing reaches GitHub yet.</p>
           <span class="who">Your AI agent</span>
         </li>
-        <li>
+        <li style="--i: 2">
           <div class="step-label">Step 3</div>
           <h3>Review</h3>
           <p>See it on desktop, tablet and phone. Click what to change, undo it, and accept it when it is right.</p>
           <span class="who">Anyone on the team</span>
         </li>
-        <li class="is-gate">
+        <li class="is-gate" style="--i: 3">
           <div class="step-label">Step 4</div>
           <h3>Approve</h3>
           <p>The draft becomes a pull request with a summary, test links, screenshots and what to test.</p>
           <span class="who">A developer</span>
         </li>
-        <li>
+        <li style="--i: 4">
           <div class="step-label">Step 5</div>
           <h3>Release</h3>
           <p>The studio merges what is ready, publishes the pages and checks the live site.</p>

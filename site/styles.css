@@ -362,34 +362,52 @@ img {
 	margin-top: clamp(40px, 5vw, 72px);
 }
 
+/* One control with five parts, like the switches in the app. */
 .screen-tabs {
 	display: flex;
 	gap: 4px;
-	margin-bottom: 14px;
+	width: fit-content;
+	max-width: 100%;
+	margin-bottom: 18px;
+	padding: 5px;
 	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
 	scrollbar-width: none;
 }
 
 .screen-tabs button {
+	display: flex;
 	flex: none;
+	align-items: center;
+	gap: 8px;
 	min-height: 44px;
 	padding: 0 16px;
-	border: 1px solid #2e2e2a;
+	border: 0;
 	border-radius: 10px;
 	background: transparent;
-	color: var(--text-2);
+	color: var(--muted);
 	font: 500 15px var(--sans);
 	cursor: pointer;
+	transition:
+		background 0.2s,
+		color 0.2s;
 }
 
 .screen-tabs button:hover {
+	background: var(--surface-2);
 	color: var(--paper);
 }
 
 .screen-tabs button[aria-pressed="true"] {
-	border-color: var(--paper);
 	background: var(--paper);
 	color: var(--on-accent);
+	box-shadow: 0 6px 18px -8px rgba(255, 90, 54, 0.7);
+}
+
+.screen-tabs button[aria-pressed="true"] svg {
+	color: #d63f1e;
 }
 
 .window {
@@ -480,9 +498,51 @@ img {
 	box-sizing: border-box;
 	width: 15px;
 	height: 15px;
-	border: 2px solid var(--muted);
+	z-index: 1;
+	border: 2px solid var(--paper);
 	border-radius: 50%;
+	background: var(--paper);
+	transition:
+		background 0.2s calc(var(--i) * 0.45s),
+		border-color 0.2s calc(var(--i) * 0.45s);
+}
+
+/* The accent line that runs through the dots, drawn over the grey one. Each
+   step's part starts when the part before it ends. */
+.steps li::after {
+	content: "";
+	position: absolute;
+	top: -1px;
+	right: 0;
+	left: 0;
+	height: 1px;
+	background: var(--accent);
+	transform-origin: left;
+	transition: transform 0.45s linear calc(var(--i) * 0.45s);
+}
+
+.steps li > * {
+	transition: opacity 0.4s calc(var(--i) * 0.45s);
+}
+
+/* Before the steps come into view: no line yet, hollow dots and dim text. */
+.steps.is-waiting li::before {
+	border-color: var(--muted);
 	background: var(--ink);
+}
+
+.steps.is-waiting li::after {
+	transform: scaleX(0);
+}
+
+.steps.is-waiting li > * {
+	opacity: 0.3;
+}
+
+.steps.is-waiting li::before,
+.steps.is-waiting li::after,
+.steps.is-waiting li > * {
+	transition: none;
 }
 
 .steps h3 {
@@ -507,10 +567,6 @@ img {
 	border-radius: 99px;
 	font-size: 14px;
 	font-weight: 500;
-}
-
-.steps .is-gate {
-	border-top-color: var(--accent);
 }
 
 .steps .is-gate::before {
