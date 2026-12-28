@@ -309,6 +309,17 @@ img {
 	color: var(--text-2);
 }
 
+.hero-text u {
+	text-decoration-color: var(--accent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 5px;
+}
+
+.hero-text strong {
+	color: var(--paper);
+	font-weight: 600;
+}
+
 .hero-buttons {
 	display: flex;
 	flex-wrap: wrap;
