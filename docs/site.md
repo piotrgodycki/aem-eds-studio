@@ -35,7 +35,7 @@ A release needs no change to the site. The download buttons link to the latest r
 
 ## Roles
 
-The window in the roles section is drawn in HTML, not a screenshot. Its rows are sample data of `acme-site`, and its list headings are the ones each role's Home has in `src/web/Homes.tsx`. When a Home changes, change the rows in `index.html` to match.
+The window in the roles section is drawn in HTML, not a screenshot. Each role shows its own kind of work with sample data of `acme-site`: numbers and site health for Manager, a diff for DEV, three screens for QA, the steps of a release for DevOps and a block's table for Author. The list headings follow each role's Home in `src/web/Homes.tsx`. When a Home changes, change the markup in `index.html` to match.
 
 ## Screenshots
 
