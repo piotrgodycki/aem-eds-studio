@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://piotrgodycki.github.io/aem-eds-kit/#studio"><img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/macOS-Apple%20Silicon-ff5a36?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://piotrgodycki.github.io/aem-eds-kit/#studio"><img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/macOS-Intel-1d1d1a?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://piotrgodycki.github.io/aem-eds-studio/"><img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/macOS-Apple%20Silicon-ff5a36?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://piotrgodycki.github.io/aem-eds-studio/"><img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/macOS-Intel-1d1d1a?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -74,7 +74,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 
 ## Install
 
-Download from the [site](https://piotrgodycki.github.io/aem-eds-kit/#studio) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node.
+Download from the [site](https://piotrgodycki.github.io/aem-eds-studio/) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node. The site's [guide for teams](https://piotrgodycki.github.io/aem-eds-studio/guide.html) walks through the setup.
 
 ## Development
 
@@ -90,7 +90,7 @@ pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 
 `pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
 
-Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [changelog](CHANGELOG.md).
+Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [the site](docs/site.md), [changelog](CHANGELOG.md).
 
 ## License
 
