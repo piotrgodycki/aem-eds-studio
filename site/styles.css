@@ -362,52 +362,34 @@ img {
 	margin-top: clamp(40px, 5vw, 72px);
 }
 
-/* One control with five parts, like the switches in the app. */
 .screen-tabs {
 	display: flex;
 	gap: 4px;
-	width: fit-content;
-	max-width: 100%;
-	margin-bottom: 18px;
-	padding: 5px;
+	margin-bottom: 14px;
 	overflow-x: auto;
-	border: 1px solid var(--line);
-	border-radius: 14px;
-	background: var(--surface);
 	scrollbar-width: none;
 }
 
 .screen-tabs button {
-	display: flex;
 	flex: none;
-	align-items: center;
-	gap: 8px;
 	min-height: 44px;
 	padding: 0 16px;
-	border: 0;
+	border: 1px solid #2e2e2a;
 	border-radius: 10px;
 	background: transparent;
-	color: var(--muted);
+	color: var(--text-2);
 	font: 500 15px var(--sans);
 	cursor: pointer;
-	transition:
-		background 0.2s,
-		color 0.2s;
 }
 
 .screen-tabs button:hover {
-	background: var(--surface-2);
 	color: var(--paper);
 }
 
 .screen-tabs button[aria-pressed="true"] {
+	border-color: var(--paper);
 	background: var(--paper);
 	color: var(--on-accent);
-	box-shadow: 0 6px 18px -8px rgba(255, 90, 54, 0.7);
-}
-
-.screen-tabs button[aria-pressed="true"] svg {
-	color: #d63f1e;
 }
 
 .window {
