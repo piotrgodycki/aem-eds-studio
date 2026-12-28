@@ -202,8 +202,6 @@ img {
 /* Hero */
 .hero {
 	position: relative;
-	/* The typing caret stands past the last letter, which on a phone can be past the screen's edge. */
-	overflow-x: clip;
 }
 
 /* A faint grid behind the headline, fading out towards the app window. */
@@ -1295,7 +1293,9 @@ img {
 	color: var(--text-2);
 }
 
+/* The cube's orbit is wider than a narrow phone, so the card clips it. */
 .closing {
+	overflow: clip;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
