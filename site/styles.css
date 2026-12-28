@@ -362,34 +362,86 @@ img {
 	margin-top: clamp(40px, 5vw, 72px);
 }
 
+/* Five screens as five columns. A line over the picked one fills while its
+   screen is shown, then the next screen takes over. */
 .screen-tabs {
-	display: flex;
-	gap: 4px;
-	margin-bottom: 14px;
-	overflow-x: auto;
-	scrollbar-width: none;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 20px;
+	margin-bottom: 24px;
 }
 
 .screen-tabs button {
-	flex: none;
-	min-height: 44px;
-	padding: 0 16px;
-	border: 1px solid #2e2e2a;
-	border-radius: 10px;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 16px 0 4px;
+	border: 0;
 	background: transparent;
-	color: var(--text-2);
-	font: 500 15px var(--sans);
+	color: var(--muted);
+	font: 400 14px/1.35 var(--sans);
+	text-align: left;
 	cursor: pointer;
 }
 
-.screen-tabs button:hover {
+.tab-progress {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	height: 2px;
+	overflow: hidden;
+	border-radius: 1px;
+	background: var(--line-strong);
+}
+
+.tab-progress::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--accent);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+.tab-name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--text-2);
+	font-size: 17px;
+	font-weight: 600;
+	transition: color 0.2s;
+}
+
+.screen-tabs button:hover .tab-name,
+.screen-tabs button[aria-pressed="true"] .tab-name {
 	color: var(--paper);
 }
 
-.screen-tabs button[aria-pressed="true"] {
-	border-color: var(--paper);
-	background: var(--paper);
-	color: var(--on-accent);
+.screen-tabs button[aria-pressed="true"] svg {
+	color: var(--accent);
+}
+
+.screen-tabs button[aria-pressed="true"] .tab-progress::after {
+	transform: none;
+}
+
+/* While the screens change by themselves the line fills in the time a screen
+   stays. Pointing at the tabs holds it. */
+.screen-tabs.is-playing button[aria-pressed="true"] .tab-progress::after {
+	animation: tab-fill 6s linear;
+}
+
+.screen-tabs.is-playing:hover .tab-progress::after {
+	animation-play-state: paused;
+}
+
+@keyframes tab-fill {
+	from {
+		transform: scaleX(0);
+	}
 }
 
 .window {
@@ -1331,7 +1383,7 @@ img {
 	color: var(--text-2);
 }
 
-/* The cube's orbit is wider than a narrow phone, so the card clips it. */
+/* The tilted sheets reach past their box, so the card clips them on a narrow phone. */
 .closing {
 	overflow: clip;
 	display: flex;
@@ -1343,138 +1395,150 @@ img {
 	text-align: center;
 }
 
-/* The studio's mark as a turning cube with two moons, the same one as on the
-   aem-eds-kit site. */
-.cube-stage {
-	--cube: 140px;
-	--cube-turn: 12s;
+/* A block being built, as three sheets seen from above: the design, the code
+   and the finished block. They drift apart and back together. */
+.build-stage {
+	width: 320px;
+	height: 250px;
+	margin-bottom: 8px;
+	perspective: 1400px;
+}
+
+.build-layers {
 	position: relative;
-	width: 300px;
-	height: 240px;
-	margin-bottom: 20px;
-	perspective: 900px;
-}
-
-.cube-orbit {
-	position: absolute;
-	top: 20px;
-	left: 10px;
-	width: 280px;
-	height: 280px;
-	border: 1px dashed var(--line-strong);
-	border-radius: 50%;
+	width: 220px;
+	height: 150px;
+	margin: 96px auto 0;
+	transform: rotateX(58deg) rotateZ(-38deg);
 	transform-style: preserve-3d;
-	animation: cube-orbit calc(var(--cube-turn) * 1.6) linear infinite;
 }
 
-.cube-moon {
-	position: absolute;
-	top: -5px;
-	left: calc(50% - 5px);
-	width: 10px;
-	height: 10px;
-	border-radius: 50%;
-	background: var(--accent);
-	box-shadow: 0 0 16px 3px rgba(255, 90, 54, 0.35);
-}
-
-.cube-moon-b {
-	top: auto;
-	bottom: -4px;
-	left: calc(50% - 4px);
-	width: 8px;
-	height: 8px;
-	background: var(--paper);
-	box-shadow: none;
-}
-
-.cube {
-	position: absolute;
-	top: calc(50% - var(--cube) / 2);
-	left: calc(50% - var(--cube) / 2);
-	width: var(--cube);
-	height: var(--cube);
-	transform: rotateX(-24deg) rotateY(-30deg);
-	transform-style: preserve-3d;
-	animation: cube-spin var(--cube-turn) linear infinite;
-}
-
-.cube-face {
+.layer {
+	--lift: 0px;
+	--spread: 22px;
 	position: absolute;
 	inset: 0;
 	display: grid;
-	place-items: center;
+	gap: 9px;
+	align-content: start;
+	padding: 18px;
+	border-radius: 14px;
+	transform: translateZ(var(--lift));
+	animation: layer-drift 5s ease-in-out infinite alternate;
+}
+
+.layer i {
+	height: 8px;
+	border-radius: 4px;
+}
+
+/* The design: an outline with grey bars, and the glow the stack throws down. */
+.layer-design {
+	--spread: 0px;
+	border: 1.5px dashed var(--line-strong);
+	background: rgba(255, 255, 255, 0.02);
+	box-shadow: 0 0 70px 10px rgba(255, 90, 54, 0.28);
+}
+
+.layer-design i {
+	background: var(--line-strong);
+}
+
+.layer-design i:nth-child(1) {
+	height: 44px;
+}
+
+.layer-design i:nth-child(3) {
+	width: 70%;
+}
+
+.layer-design i:nth-child(4) {
+	width: 40%;
+}
+
+/* The code: a dark sheet with lines in the editor's colours. */
+.layer-code {
+	--lift: 52px;
 	border: 1px solid var(--line-strong);
-	border-radius: 22px;
-	background: var(--surface-2);
-	color: var(--accent);
-	font: 700 22px var(--mono);
-	letter-spacing: -0.06em;
-	backface-visibility: hidden;
+	background: rgba(22, 22, 20, 0.92);
 }
 
-.cube-front,
-.cube-back {
-	border-color: var(--accent);
+.layer-code i:nth-child(1) {
+	width: 45%;
+	background: var(--accent-soft);
+}
+
+.layer-code i:nth-child(2) {
+	width: 80%;
+	margin-left: 14px;
+	background: #8fdcae;
+}
+
+.layer-code i:nth-child(3) {
+	width: 60%;
+	margin-left: 14px;
+	background: var(--muted);
+}
+
+.layer-code i:nth-child(4) {
+	width: 72%;
+	margin-left: 14px;
+	background: #e5b454;
+}
+
+.layer-code i:nth-child(5) {
+	width: 25%;
+	background: var(--accent-soft);
+}
+
+/* The block: a light card with a picture, a title, a line and a button. */
+.layer-block {
+	--lift: 104px;
+	--spread: 44px;
+	grid-template-columns: 1fr 1fr;
+	background: var(--paper);
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+}
+
+.layer-block .block-image {
+	grid-row: span 3;
+	height: auto;
+	border-radius: 8px;
+	background: linear-gradient(160deg, #f0c36d 30%, #1f7a63 30%);
+}
+
+.layer-block .block-title {
+	height: 14px;
+	background: var(--on-accent);
+}
+
+.layer-block .block-text {
+	background: #b4b2aa;
+}
+
+.layer-block .block-button {
+	width: 60%;
+	height: 22px;
+	border-radius: 11px;
 	background: var(--accent);
-	color: var(--on-accent);
-	font-size: 56px;
 }
 
-.cube-front {
-	transform: translateZ(calc(var(--cube) / 2));
-}
-
-.cube-back {
-	transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
-}
-
-.cube-right {
-	transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
-}
-
-.cube-left {
-	transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2));
-}
-
-.cube-top {
-	transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
-	color: var(--muted);
-	font-size: 18px;
-}
-
-.cube-bottom {
-	transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
-	background: var(--ink);
-}
-
-.cube-shadow {
+/* The studio's mark stands on the block's corner. */
+.layer-block .mark {
 	position: absolute;
-	bottom: -6px;
-	left: calc(50% - 90px);
-	width: 180px;
-	height: 24px;
-	border-radius: 50%;
-	background: radial-gradient(ellipse, rgba(255, 90, 54, 0.35) 0%, transparent 70%);
+	right: -14px;
+	bottom: -14px;
+	width: 44px;
+	height: 44px;
+	border-radius: 11px;
+	font-size: 18px;
+	box-shadow: 0 10px 24px -6px rgba(255, 90, 54, 0.7);
+	transform: translateZ(26px);
 }
 
-@keyframes cube-spin {
-	from {
-		transform: rotateX(-24deg) rotateY(0deg);
-	}
-
+@keyframes layer-drift {
 	to {
-		transform: rotateX(-24deg) rotateY(360deg);
-	}
-}
-
-@keyframes cube-orbit {
-	from {
-		transform: rotateX(72deg) rotateZ(0deg);
-	}
-
-	to {
-		transform: rotateX(72deg) rotateZ(360deg);
+		transform: translateZ(calc(var(--lift) + var(--spread)));
 	}
 }
 
@@ -1649,6 +1713,21 @@ img {
 		display: none;
 	}
 
+	/* On a phone the tabs are one row of names to swipe. */
+	.screen-tabs {
+		display: flex;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.screen-tabs button {
+		flex: none;
+	}
+
+	.screen-tabs small {
+		display: none;
+	}
+
 	.site-header,
 	.header-actions {
 		gap: 12px;
@@ -1745,15 +1824,10 @@ img {
 		transition: none;
 	}
 
-	.cube,
-	.cube-orbit,
+	.layer,
 	.role-panel :is(.home-rows li, .home-chat p),
 	.home-pipeline .is-running::before,
 	.dot-run {
 		animation: none;
-	}
-
-	.cube-orbit {
-		transform: rotateX(72deg);
 	}
 }

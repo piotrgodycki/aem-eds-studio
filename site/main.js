@@ -47,41 +47,34 @@
 	// ── The app window ──
 	// Only the first screenshot is in the markup's `src`. The others load when
 	// their tab is first picked, so the page opens with one picture.
-	const tabs = document.querySelectorAll(".screen-tabs button");
+	const tabList = document.querySelector(".screen-tabs");
+	const tabs = [...tabList.querySelectorAll("button")];
 	const screens = document.querySelectorAll(".window-screens img");
 	const caption = document.querySelector(".screen-caption");
+	const showScreen = (tab) => {
+		for (const other of tabs) other.setAttribute("aria-pressed", String(other === tab));
+		for (const screen of screens) {
+			const shown = screen.dataset.screen === tab.dataset.screen;
+			if (shown && !screen.src) screen.src = screen.dataset.src;
+			screen.classList.toggle("is-shown", shown);
+		}
+		caption.textContent = tab.dataset.caption;
+	};
+	// A click picks a screen and ends the show: from then on the visitor decides.
 	for (const tab of tabs) {
 		tab.addEventListener("click", () => {
-			for (const other of tabs) other.setAttribute("aria-pressed", String(other === tab));
-			for (const screen of screens) {
-				const shown = screen.dataset.screen === tab.dataset.screen;
-				if (shown && !screen.src) screen.src = screen.dataset.src;
-				screen.classList.toggle("is-shown", shown);
-			}
-			caption.textContent = tab.dataset.caption;
+			tabList.classList.remove("is-playing");
+			showScreen(tab);
 		});
 	}
-
-	// ── Roles ──
-	// A tab shows its role's Home. The arrow keys move between the tabs.
-	const roleTabs = [...document.querySelectorAll(".role-tabs [role=tab]")];
-	const showRole = (tab) => {
-		for (const other of roleTabs) {
-			const selected = other === tab;
-			other.setAttribute("aria-selected", String(selected));
-			other.tabIndex = selected ? 0 : -1;
-			document.getElementById(other.getAttribute("aria-controls")).hidden = !selected;
-		}
-	};
-	for (const [index, tab] of roleTabs.entries()) {
-		tab.addEventListener("click", () => showRole(tab));
-		tab.addEventListener("keydown", (event) => {
-			const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-			if (!step) return;
-			event.preventDefault();
-			const next = roleTabs[(index + step + roleTabs.length) % roleTabs.length];
-			showRole(next);
-			next.focus();
+	// Until then the screens change by themselves. The line over a tab is the
+	// clock: when it has filled, the next screen is shown.
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		tabList.classList.add("is-playing");
+		tabList.addEventListener("animationend", (event) => {
+			if (event.animationName !== "tab-fill") return;
+			const next = tabs[(tabs.indexOf(event.target.closest("button")) + 1) % tabs.length];
+			showScreen(next);
 		});
 	}
 
