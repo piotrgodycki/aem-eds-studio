@@ -25,6 +25,10 @@ export interface Note {
 	text: string;
 	at: string;
 	element?: PickedElement;
+	/** The number of the review comment it came from (comments.ts). */
+	comment?: number;
+	/** That comment's pictures, as paths in the project the agent can read. */
+	pictures?: string[];
 }
 
 type Notes = Record<string, Note[]>;
@@ -69,11 +73,18 @@ export function addNote(
 	draft: string,
 	text: string,
 	element?: PickedElement,
+	from?: Pick<Note, "comment" | "pictures">,
 ): Promise<Note[]> {
 	return change(projectId, (notes) => {
 		notes[draft] = [
 			...(notes[draft] ?? []),
-			{ id: randomUUID(), text, at: new Date().toISOString(), ...(element ? { element } : {}) },
+			{
+				id: randomUUID(),
+				text,
+				at: new Date().toISOString(),
+				...(element ? { element } : {}),
+				...from,
+			},
 		];
 		return notes[draft];
 	});
@@ -92,9 +103,13 @@ export function removeNotes(projectId: string, draft: string, ids: string[]): Pr
  * list. A note about a picked element names it, so only that changes.
  */
 export function asFeedback(notes: Note[]): string {
-	const line = (n: Note) =>
-		n.element
+	const line = (n: Note) => {
+		const text = n.element
 			? `In \`${n.element.selector}\`${n.element.text ? ` ("${n.element.text}")` : ""}, seen on ${n.element.device}: ${n.text}`
 			: n.text;
+		return n.pictures?.length
+			? `${text} (pictures to look at: ${n.pictures.map((p) => `\`${p}\``).join(", ")})`
+			: text;
+	};
 	return notes.length === 1 ? line(notes[0]) : notes.map((n) => `- ${line(n)}`).join("\n");
 }

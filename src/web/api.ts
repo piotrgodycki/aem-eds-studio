@@ -587,6 +587,23 @@ export interface DraftNote {
 	at: string;
 	/** The element of the block it is about, picked in the preview. */
 	element?: PickedElement;
+	/** The number of the comment it came from. */
+	comment?: number;
+}
+
+/** A comment left in review: it waits for a person, and starts no agent by itself. */
+export interface ReviewComment {
+	id: string;
+	/** Its number for good, on its pin too. */
+	n: number;
+	text: string;
+	role: WorkRole;
+	at: string;
+	element: PickedElement;
+	pictures: string[];
+	/** When the agent was last asked to fix it. */
+	askedAt?: string;
+	resolved?: boolean;
 }
 
 /** An element picked in the review's preview (aem-eds-kit's preview frame). */
@@ -1169,6 +1186,26 @@ export const api = {
 		call<DraftNote[]>("POST", `${d(id, name)}/notes`, { text, element }),
 	removeNote: (id: string, name: string, note: string) =>
 		call<DraftNote[]>("DELETE", `${d(id, name)}/notes/${note}`),
+	comments: (id: string, name: string) => call<ReviewComment[]>("GET", `${d(id, name)}/comments`),
+	addComment: (
+		id: string,
+		name: string,
+		b: {
+			text: string;
+			role: WorkRole | null;
+			element: PickedElement;
+			files: Array<{ name: string; data: string }>;
+		},
+	) => call<ReviewComment[]>("POST", `${d(id, name)}/comments`, b),
+	resolveComment: (id: string, name: string, comment: string, resolved: boolean) =>
+		call<ReviewComment[]>("PATCH", `${d(id, name)}/comments/${comment}`, { resolved }),
+	/** Hands comments to the agent, as notes for its next round. */
+	fixComments: (id: string, name: string, ids: string[]) =>
+		call<{ comments: ReviewComment[]; notes: DraftNote[] }>("POST", `${d(id, name)}/comments/fix`, {
+			ids,
+		}),
+	commentPicture: (id: string, name: string, file: string) =>
+		`${d(id, name)}/comments/files/${encodeURIComponent(file)}`,
 	preview: (id: string, name: string, version?: number) =>
 		call<{ jobId: string; url: string; version?: number }>("POST", `${d(id, name)}/preview`, {
 			version,

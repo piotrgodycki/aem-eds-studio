@@ -44,6 +44,29 @@ describe("an accepted draft's pull request", () => {
 		expect(rest.join("\n\n")).toContain("## Summary\nFour.\n\n## Changes\n- full width");
 	});
 
+	it("lists the comments the review left open, with their pictures", () => {
+		const body = pullBody({
+			...base,
+			comments: [
+				{
+					id: "a",
+					n: 3,
+					text: "Buttons\nas wide as <b>the text</b>",
+					role: "qa",
+					at: "2026-12-28T10:00:00.000Z",
+					element: { selector: ".hero > a", text: "Shop", device: "iPhone 12 Pro · 390px" },
+					pictures: ["https://github.com/x/1.png?raw=true", null],
+				},
+			],
+		});
+		expect(body).toContain(
+			"- [ ] **3, QA:** Buttons as wide as &lt;b>the text&lt;/b> (`.hero > a`, iPhone 12 Pro · 390px)",
+		);
+		expect(body).toContain("  ![Picture for comment 3](https://github.com/x/1.png?raw=true)");
+		expect(body).toContain("Its picture couldn't be uploaded");
+		expect(pullBody({ ...base, comments: [] })).not.toContain("Open comments");
+	});
+
 	it("says plainly what it is without the agent's text or screenshots", () => {
 		const body = pullBody(base);
 		expect(body).toMatch(/^The block `hero`, accepted at v5/);

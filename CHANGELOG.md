@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Comments in a review: Select an element, say what is wrong, add pictures and press Comment. It stays pinned there with a number and no agent starts. The list beside the preview has Fix with the agent, for one comment or all of them, and Resolve. For QA, Enter leaves a comment. Comments still open when the pull request is opened go into its description, with their pictures (STUDIO-527)
 - The studio has its own site at https://piotrgodycki.github.io/aem-eds-studio/, written for the whole team: what the studio is, the path from an idea to the live site, the roles, the main screens, setup and questions. The guide for teams moved there from the aem-eds-kit site. A merge to `main` that changes `site/` publishes it (STUDIO-525)
 - The Work board shows the project's Jira issues next to GitHub's cards, when Jira is its tracker. An issue stands in the column its Jira status says: to do, in progress and done as Jira groups them, and within in progress by name (Code Review, In QA, Ready to release). A click opens it with its description and Open in Jira. Its status is changed in Jira. An issue with an open pull request shows as that pull request, with a link to the key. When Jira or GitHub can't be read, the other still shows, with the reason above the board (STUDIO-194)
 - A pull request the studio opens links the Jira issue its branch or title names, e.g. STUDIO-12 for feature/STUDIO-12 (STUDIO-194)
