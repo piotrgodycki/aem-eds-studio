@@ -106,6 +106,8 @@ export async function startChange(o: {
 	threadId: string;
 	/** The thread's title, for the list of agent work. */
 	title?: string;
+	/** The cards the thread is about. */
+	cards?: number[];
 	request: string;
 	history: Array<{ role: "user" | "agent"; text: string }>;
 	/** Where the thread's attached images and text files are, in the project. */
@@ -129,6 +131,7 @@ export async function startChange(o: {
 		cwd,
 		kind: "change",
 		subject: o.title,
+		cards: o.cards,
 		args: [
 			"change",
 			...(open ? ["refine", open.id] : ["propose"]),

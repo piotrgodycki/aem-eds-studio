@@ -1,4 +1,4 @@
-import type { BoardCard } from "./api.js";
+import type { BoardCard, BoardColumn, Job } from "./api.js";
 import { timeLine } from "./duration.js";
 
 /** What a card is called: "PR #57", "Issue #61", or a Jira issue's key. */
@@ -36,4 +36,30 @@ export function cardText(card: BoardCard, status: string): string {
 		facts.join(" · "),
 		...(card.body ? ["", card.body] : []),
 	].join("\n");
+}
+
+/** Whether a card is moved here: a finished one stays, and a Jira issue is moved in Jira. */
+export const isMovable = (card: Pick<BoardCard, "kind" | "column">) =>
+	card.kind !== "jira" && card.column !== "done";
+
+/** Where a card can be dropped: another column, and Done only for an issue, which it closes. */
+export function canMove(card: Pick<BoardCard, "kind" | "column">, to: BoardColumn): boolean {
+	if (!isMovable(card) || card.column === to) return false;
+	return to !== "done" || card.kind === "issue";
+}
+
+/**
+ * The agents' runs on the board's cards. An issue in To do shows In progress
+ * while an agent works on it, and goes back by itself when the run ends.
+ */
+export function agentsOn(cards: BoardCard[], live: Job[]) {
+	// A run knows its cards by their GitHub number, and a Jira key may end in the same one.
+	const jobOf = (card: BoardCard) =>
+		card.kind === "jira" ? undefined : live.find((j) => j.cards?.includes(card.number));
+	return {
+		jobOf,
+		cards: cards.map((c) =>
+			c.column === "prepared" && jobOf(c) ? { ...c, column: "progress" as const } : c,
+		),
+	};
 }

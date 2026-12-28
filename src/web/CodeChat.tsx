@@ -104,6 +104,7 @@ export function CodeChat(props: {
 								threadId={thread.id}
 								m={m}
 								latest={m === last}
+								held={thread.held}
 							/>
 						))}
 						<li key={`${last?.at}-${last?.jobId}`} ref={toEnd} aria-hidden="true" />

@@ -26,6 +26,8 @@ export interface Job {
 	number?: number;
 	/** What it's about besides its block, e.g. the chat thread's title. */
 	subject?: string;
+	/** The issues and pull requests it works on, by number, so their cards on the board show it. */
+	cards?: number[];
 	/** Set while queued: what it waits for. */
 	waitingFor?: string;
 	startedAt: string;
@@ -62,6 +64,7 @@ export interface StartOptions {
 	args: string[];
 	block?: string;
 	subject?: string;
+	cards?: number[];
 	/**
 	 * What the job must have to itself. `project:<id>` (git work: accept)
 	 * excludes every lock in that project; `project:<id>:block:<name>`
@@ -103,6 +106,7 @@ export async function startJob(opts: StartOptions): Promise<Job> {
 		kind: opts.kind,
 		block: opts.block,
 		subject: opts.subject,
+		cards: opts.cards,
 		args: opts.args,
 		status: "queued",
 		...(HOUSEKEEPING.has(opts.kind) ? {} : { number: nextNumber++ }),
@@ -298,6 +302,13 @@ export function listJobs(projectId?: string): Job[] {
 	return [...jobs.values()]
 		.map((r) => r.job)
 		.filter((j) => !HOUSEKEEPING.has(j.kind) && (!projectId || j.projectId === projectId));
+}
+
+/** What runs or waits to run on a card of the project's board. */
+export function liveJobsOn(projectId: string, card: number): Job[] {
+	return listJobs(projectId).filter(
+		(j) => (j.status === "running" || j.status === "queued") && j.cards?.includes(card),
+	);
 }
 
 /** Follow a job: replays what already happened, then streams. Returns the unsubscribe. */

@@ -4,6 +4,7 @@ import {
 	accuracy,
 	type Finished,
 	logged,
+	PAUSED_LABEL,
 	statusFrom,
 	type TicketTime,
 	timeFrom,
@@ -49,6 +50,8 @@ export interface Card {
 	body: string;
 	/** The column was set by hand (a status label), not sorted by the board. */
 	manual: boolean;
+	/** Agents leave it until it is resumed. */
+	paused: boolean;
 	/** The estimate and the time logged, from the studio's comment. */
 	time: TicketTime;
 }
@@ -288,6 +291,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 			body: cardBody(pr.body),
 			manual: byHand !== null,
+			paused: has(labels, [PAUSED_LABEL]),
 			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
@@ -309,6 +313,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			closes: pr.closingIssuesReferences.nodes.map((i) => i.number),
 			body: cardBody(pr.body),
 			manual: false,
+			paused: false,
 			time: timeFrom(pr.comments?.nodes ?? []),
 		});
 	}
@@ -329,6 +334,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			updatedAt: is.updatedAt,
 			body: cardBody(is.body),
 			manual: byHand !== null,
+			paused: has(is.labels.nodes, [PAUSED_LABEL]),
 			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}
@@ -347,6 +353,7 @@ export function buildBoard(repo: string, raw: RawRepo, now = new Date()): Board 
 			updatedAt: is.closedAt ?? is.updatedAt,
 			body: cardBody(is.body),
 			manual: false,
+			paused: false,
 			time: timeFrom(is.comments?.nodes ?? []),
 		});
 	}

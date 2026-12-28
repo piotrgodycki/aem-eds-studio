@@ -84,7 +84,7 @@ function BlockActionCard(props: {
 	const ran = !!props.from?.ran;
 	const [job, setJob] = useState<Job | null>(() => (runId ? startedJob(runId, "change") : null));
 	useEffect(() => {
-		if (runId) setJob((j) => j ?? startedJob(runId, "change"));
+		if (runId) setJob((j) => (j?.id === runId ? j : startedJob(runId, "change")));
 	}, [runId]);
 	// A yes in words to a new block opens its form, once, while it is the latest message.
 	const opened = useRef(false);
@@ -303,6 +303,8 @@ export function Message(props: {
 	onBuild?: (a: BlockAction) => void;
 	/** Only the last message's proposal is live; earlier ones are greyed out. */
 	latest: boolean;
+	/** The paused card the thread waits for. */
+	held?: number;
 }) {
 	const { m } = props;
 	const body = (
@@ -336,7 +338,10 @@ export function Message(props: {
 			)}
 			{m.queued && (
 				<span className="queued">
-					<span className="dot dot-running" /> Queued until the current reply ends
+					<span className={`dot${props.held ? "" : " dot-running"}`} />{" "}
+					{props.held
+						? `Waits until #${props.held} is resumed on the Work board`
+						: "Queued until the current reply ends"}
 				</span>
 			)}
 			{m.confirmed && (
@@ -691,6 +696,7 @@ export function ChatView(props: { project: Project; threadId?: string }) {
 							threadId={thread.id}
 							m={m}
 							latest={m === lastMessage}
+							held={thread.held}
 							onBuild={(a) => setBlocks({ design: a.design, name: a.name })}
 						/>
 					))}

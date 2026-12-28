@@ -17,6 +17,9 @@ export const STATUS_LABELS = {
 } as const;
 export type ManualStatus = keyof typeof STATUS_LABELS;
 
+/** On a card with this label no agent starts, until it is resumed. */
+export const PAUSED_LABEL = "paused";
+
 const isStatus = (v: unknown): v is ManualStatus =>
 	typeof v === "string" && Object.hasOwn(STATUS_LABELS, v);
 

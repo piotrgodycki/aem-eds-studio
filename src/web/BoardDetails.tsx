@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { BoardCard, BoardColumn, BoardData } from "./api.js";
+import type { BoardCard, BoardColumn, BoardData, Job } from "./api.js";
 import { cardName, cardText, waitsOn } from "./boardCard.js";
+import { CardAgent } from "./CardAgent.js";
 import { CardWork } from "./CardWork.js";
 import { attachCard } from "./chatAttachments.js";
 import { daysAgo } from "./drafts.js";
@@ -15,7 +16,7 @@ export const CI_TEXT = {
 };
 
 /** Labels the card already says in its own words: QA's two, and a status set by hand. */
-const HIDDEN_LABEL = /^(qa|qa-passed|status: .+)$/i;
+const HIDDEN_LABEL = /^(qa|qa-passed|paused|status: .+)$/i;
 
 /** What stands out about a card, then its GitHub labels. The board shows the first three labels, the details all. */
 export function CardTags({
@@ -37,6 +38,7 @@ export function CardTags({
 				</a>
 			))}
 			{status && <span className="tag">{status}</span>}
+			{card.paused && <span className="tag warn">paused</span>}
 			{card.changesRequested && <span className="tag warn">changes requested</span>}
 			{card.ci === "failure" && <span className="tag warn">checks failed</span>}
 			{card.qaPassed && <span className="tag ok">QA passed</span>}
@@ -68,6 +70,8 @@ export function CardDetails(props: {
 	accuracy: BoardData["accuracy"];
 	back: string;
 	projectId: string;
+	/** The agent's run on the card now, if any. */
+	job?: Job;
 	/** Called after a change to the card, to read the board again. */
 	onChange: () => void;
 }) {
@@ -121,13 +125,22 @@ export function CardDetails(props: {
 							</span>
 						</div>
 					) : (
-						<CardWork
-							projectId={props.projectId}
-							card={card}
-							columns={props.columns}
-							accuracy={props.accuracy}
-							onChange={props.onChange}
-						/>
+						<>
+							<CardAgent
+								projectId={props.projectId}
+								card={card}
+								job={props.job}
+								onChange={props.onChange}
+								explain
+							/>
+							<CardWork
+								projectId={props.projectId}
+								card={card}
+								columns={props.columns}
+								accuracy={props.accuracy}
+								onChange={props.onChange}
+							/>
+						</>
 					)}
 					<dl className="board-facts">
 						{facts.map(([label, value]) => (

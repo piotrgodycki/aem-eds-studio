@@ -113,6 +113,7 @@ function jiraCard(t: Jira, issue: RawJiraIssue): Card {
 		updatedAt: new Date(fields.updated).toISOString(),
 		body: cardBody(jiraMarkdown(fields.description ?? "")),
 		manual: false,
+		paused: false,
 		time: NO_TIME,
 	};
 }

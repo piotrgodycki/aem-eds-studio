@@ -41,6 +41,7 @@ const pull = (extra: Partial<Card>): Card => ({
 	updatedAt: "2026-11-05T12:00:00Z",
 	body: "",
 	manual: false,
+	paused: false,
 	time: NO_TIME,
 	...extra,
 });

@@ -7,6 +7,7 @@ import { isOn } from "./settings.js";
 import {
 	type ManualStatus,
 	NO_TIME,
+	PAUSED_LABEL,
 	readTime,
 	STATUS_LABELS,
 	type TicketTime,
@@ -395,6 +396,41 @@ export async function setStatusLabel(
 		await api(token, `${at}/labels/${encodeURIComponent(name)}`, undefined, "DELETE");
 	// GitHub makes the label the first time it is used.
 	if (wanted && !has.includes(wanted)) await api(token, `${at}/labels`, { labels: [wanted] });
+}
+
+/** The names of a card's labels, in small letters. */
+async function cardLabels(token: string, repo: string, number: number): Promise<string[]> {
+	const card = await api<{ labels: Array<{ name: string }> }>(
+		token,
+		`/repos/${repo}/issues/${number}`,
+	);
+	return card.labels.map((l) => l.name.toLowerCase());
+}
+
+/** Pause a card or resume it: the label the whole team sees. */
+export async function setPausedLabel(repo: string, number: number, paused: boolean): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	if ((await cardLabels(token, repo, number)).includes(PAUSED_LABEL) === paused) return;
+	const at = `/repos/${repo}/issues/${number}/labels`;
+	if (paused) await api(token, at, { labels: [PAUSED_LABEL] });
+	else await api(token, `${at}/${PAUSED_LABEL}`, undefined, "DELETE");
+}
+
+/** The first of these cards that is paused, if any. */
+export async function firstPaused(repo: string, numbers: number[]): Promise<number | undefined> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	const labels = await Promise.all(numbers.map((n) => cardLabels(token, repo, n)));
+	return numbers.find((_, i) => labels[i].includes(PAUSED_LABEL));
+}
+
+/** Work on an issue was stopped: one set to In progress by hand goes back to the board's sorting, To do. */
+export async function leaveProgress(repo: string, number: number): Promise<void> {
+	const token = await githubToken();
+	if (!token) throw new Error("Connect GitHub first.");
+	if ((await cardLabels(token, repo, number)).includes(STATUS_LABELS.progress))
+		await setStatusLabel(repo, number, null);
 }
 
 /** Done, set by hand on an issue: it is closed as completed. */
