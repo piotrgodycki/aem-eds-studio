@@ -686,7 +686,7 @@ function Builder(props: {
 }
 
 /** The width a page is laid out at, whatever room the panel has. */
-const LAYOUT = { desktop: 1280, tablet: 768, phone: 390 };
+const LAYOUT = { desktop: 1920, tablet: 768, phone: 390 };
 type Width = keyof typeof LAYOUT;
 
 /** The page in a frame, laid out at its device's width and scaled down to fit, so a narrow panel never changes the layout. */

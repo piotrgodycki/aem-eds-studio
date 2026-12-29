@@ -6,7 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- The studio works only inside the project's folder. A project with a link that leads out of it can't be added or opened, and the message names the link. Links in `node_modules`, `.git`, `.env` files and the settings of editors and agents don't count, since the studio leaves those alone. When another link in the project opens one of those folders, its links count too. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
+- A project's id in an address can't be a path. With one, a paired phone could read a chat file from another folder (STUDIO-550)
+- A GitHub repository's name can't be a path such as `../..`, which reached folders outside the studio's own (STUDIO-550)
+
 ### Added
+- The team's settings in the repository: Project settings, Share adds `.studio.json` by pull request, and once it is merged everyone who opens the project has the same default agent, ticket key, tracker, issue templates, content link, RUM domain, linked repositories and migration hours. From then on Save changes is Open pull request for these settings: the change works on your computer at once, for the team after the merge. What you changed yourself is never replaced, and Back to the team's drops it. Tokens, keys, your Jira email, linked folders and the project's name in the studio stay on your computer (STUDIO-558)
+- The site has a How to page: a table of what you can do in the studio, where to open it and who usually does it, then short steps for each task. Connecting Figma is spelled out: the personal access token and its one scope, where to paste it, and what to do when Figma's read limit is reached (STUDIO-556)
 - Connect Figma, in Settings under Connections: sign in on Figma's own page instead of pasting a personal token, and access renews by itself. It goes through your team's own private Figma app: one person creates it once, with the redirect URL and scope shown there, and everyone enters its client ID and secret, which stay in the system keychain. A personal token still works. Needs aem-eds-kit 0.4.167 (STUDIO-549)
 - Migration, a new screen under Site: link the AEM 6.5 or AEM as a Cloud Service project's repository and the studio reads what it holds, with no agent. Every component is sorted into the agent ports it, a standard block, nothing to build or needs a decision, with how often the content uses it. The estimate counts your team's hours for one component, kept on the project, and Copy as an estimate gives it as text. Migrate in chat and Ask in chat start the request for one component. Needs aem-eds-kit 0.4.166 (STUDIO-539)
 - Comments in a review: Select an element, say what is wrong, add pictures and press Comment. It stays pinned there with a number and no agent starts. The list beside the preview has Fix with the agent, for one comment or all of them, and Resolve. For QA, Enter leaves a comment. Comments still open when the pull request is opened go into its description, with their pictures (STUDIO-527)
@@ -24,6 +31,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - The Migration screen works with the aem-eds-kit the studio bundles: 0.4.167 has the `eds migrate scan` it runs, and an older CLI is refused with one message for every screen (STUDIO-543)
+- Export and import carry all of the settings a team shares, not only the agent and the content link. Import is also in Project settings, Share, and shows what the file changes before anything is saved (STUDIO-558)
+- Full HD (1920px) is the desktop width everywhere: previews of blocks and drafts start at it instead of 1440, a template's preview is laid out at it instead of 1280, and so is an element's picture when no width is given. The phone stays at 390px. The laptops are still in the device list, and a device you picked for drafts is kept (STUDIO-545)
+- Setup's rows lost the grey line that repeated them: Content, Blocks, Design tokens, Fonts and Icons show only their name and value. Universal Editor keeps its line (STUDIO-541)
 - On the site the tabs over the app window are five columns with an icon and a short line each, and the screens change by themselves until a tab is clicked. The closing call shows a block being built as three sheets, in place of the cube (STUDIO-537)
 - On the site the five steps light up one after another when they come into view (STUDIO-535)
 - The site's roles section is a switcher: pick a role to see its Home and a question the agent answers (STUDIO-528)
@@ -33,6 +43,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+- On macOS the studio's window and its Dock icon no longer vanish right after the app starts. The agents palette still shows on every desktop and above full screen apps while the studio is minimized (STUDIO-559)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
 - The site no longer scrolls sideways on a phone where the cube's orbit is wider than the screen (STUDIO-533)

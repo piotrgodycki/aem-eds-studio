@@ -43,9 +43,9 @@ export const DEVICES: Record<DeviceKind, Device[]> = {
 	],
 };
 
-/** The widths the review used before there was a choice. */
+/** Where a preview starts, until another device is picked. */
 export const DEFAULT_DEVICE: Record<DeviceKind, string> = {
-	desktop: "Laptop with HiDPI screen",
+	desktop: "Full HD",
 	tablet: "iPad Mini",
 	mobile: "iPhone 12 Pro",
 };

@@ -95,6 +95,7 @@ import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
 import { listIcons, readIcon } from "./icons.js";
+import { insideDir, refuseLinksOut } from "./inside.js";
 import { fetchJiraBoard, jiraLine } from "./jira-board.js";
 import {
 	followJob,
@@ -141,11 +142,8 @@ import { aemToken, daToken, rumKey, slackWebhook } from "./project-secrets.js";
 import {
 	addGithubProject,
 	addLocalProject,
-	exportSettings,
 	getProject,
-	importSettings,
 	type Project,
-	parseSettings,
 	readProjects,
 	removeProject,
 	updateProject,
@@ -168,15 +166,23 @@ import { type CheckedPage, listReleases, releaseUnderWay, startRelease } from ".
 import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
-import { setTailscaleServe, tailscaleState } from "./tailscale.js";
 import {
-	freshTeam,
+	applySettings,
+	exportSettings,
+	importPreview,
+	importSettings,
+	parseExport,
+	sharedFields,
+} from "./shared-settings.js";
+import { setTailscaleServe, tailscaleState } from "./tailscale.js";
+import { freshTeam, teamQueue } from "./team-files.js";
+import { revertSettings, shareSettings, syncSettings } from "./team-settings.js";
+import {
 	revertTemplate,
 	shareOf,
 	sharePulls,
 	shareTemplate,
 	syncTeam,
-	templateQueue,
 	unshareTemplate,
 } from "./team-templates.js";
 import {
@@ -454,6 +460,12 @@ export function createApp(opts: {
 		await next();
 	});
 
+	// The id names files in the studio's folder (chats, comments, releases), so it can't be a path.
+	app.use("/api/projects/:id/*", async (c, next) => {
+		if (!/^[\w-]+$/.test(c.req.param("id"))) throw new v.InputError("No such project.");
+		await next();
+	});
+
 	// A browser trades its one-time link for the key. A used link still opens the
 	// page, which says where to find a new one.
 	app.get("/open/:code", (c) => {
@@ -505,6 +517,7 @@ export function createApp(opts: {
 	const project = async (id: string) => {
 		const p = await getProject(id);
 		if (!p) throw new v.InputError("No such project.");
+		await refuseLinksOut(p.path);
 		return p;
 	};
 
@@ -657,7 +670,8 @@ export function createApp(opts: {
 	app.post("/api/projects", async (c) => {
 		const b = await body(c);
 		const p = b.repo ? await addGithubProject(v.repo(b.repo)) : await addLocalProject(b.path);
-		return c.json(p, 201);
+		// With the team's settings from the start, when the repository has them.
+		return c.json((await teamSettings(p.id)).project, 201);
 	});
 	app.get("/api/projects/:id", async (c) => c.json(await project(c.req.param("id"))));
 	app.patch("/api/projects/:id", async (c) => {
@@ -721,10 +735,43 @@ export function createApp(opts: {
 	});
 	app.post("/api/projects/import", async (c) => {
 		const { project: p, created } = await importSettings(
-			parseSettings((await body(c)).settings),
+			parseExport((await body(c)).settings),
 			repoOf,
 		);
 		return c.json({ project: p, created }, created ? 201 : 200);
+	});
+	// The settings the team keeps in .studio.json (team-settings.ts): the page asks when a project opens.
+	const teamSettings = async (id: string) => {
+		const p = await project(id);
+		const repo = await repoOf(p);
+		return teamQueue(p.path, () => syncSettings(id, repo));
+	};
+	app.get("/api/projects/:id/team-settings", async (c) => {
+		const p = await project(c.req.param("id"));
+		await freshTeam(p.path);
+		return c.json(await teamSettings(p.id));
+	});
+	app.post("/api/projects/:id/team-settings/share", async (c) => {
+		const p = await project(c.req.param("id"));
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
+		const fields = sharedFields((await body(c)).fields);
+		const { warning } = await teamQueue(p.path, () => shareSettings(p.id, repo, fields));
+		return c.json({ ...(await teamSettings(p.id)), ...(warning ? { warning } : {}) });
+	});
+	app.post("/api/projects/:id/team-settings/revert", async (c) => {
+		const p = await project(c.req.param("id"));
+		await teamQueue(p.path, () => revertSettings(p.id));
+		return c.json(await teamSettings(p.id));
+	});
+	// Settings from a file into this project: what would change, then the change.
+	app.post("/api/projects/:id/import/preview", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json(importPreview(p, parseExport((await body(c)).settings)));
+	});
+	app.post("/api/projects/:id/import", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json(await applySettings(p.id, parseExport((await body(c)).settings).shared));
 	});
 	/** A screen read from the project's GitHub repository: 404 without one, 401 when GitHub isn't connected. */
 	const fromGithub =
@@ -1623,10 +1670,10 @@ export function createApp(opts: {
 	app.get("/api/projects/:id/migration", async (c) => {
 		const p = await project(c.req.param("id"));
 		const linked = p.linked ?? [];
-		await refreshLinked(linked);
+		const readable = await refreshLinked(linked);
 		const sources = [];
 		let error = "";
-		for (const { name, path: dir } of linked) {
+		for (const { name, path: dir } of readable) {
 			const job = await startJob({
 				projectId: p.id,
 				cwd: p.path,
@@ -1862,7 +1909,7 @@ export function createApp(opts: {
 		const p = await project(c.req.param("id"));
 		await freshTeam(p.path);
 		const pulls = await sharePulls(await repoOf(p));
-		const specs = await templateQueue(p.path, async () => {
+		const specs = await teamQueue(p.path, async () => {
 			await syncTeam(p.path).catch((e: Error) =>
 				log.warn(`The team's templates can't be read: ${e.message}`),
 			);
@@ -1877,14 +1924,14 @@ export function createApp(opts: {
 	app.put("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
-		await templateQueue(p.path, () => saveTemplate(p.path, spec));
+		await teamQueue(p.path, () => saveTemplate(p.path, spec));
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, spec.name, pulls) });
 	});
 	app.delete("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
-		return c.json({ removed: await templateQueue(p.path, () => deleteTemplate(p.path, name)) });
+		return c.json({ removed: await teamQueue(p.path, () => deleteTemplate(p.path, name)) });
 	});
 	// The team's templates are in the repository (team-templates.ts): a pull request adds,
 	// changes or, with `remove`, removes one.
@@ -1894,12 +1941,12 @@ export function createApp(opts: {
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
 		const ask = (await body(c)).remove ? unshareTemplate : shareTemplate;
-		return c.json(await templateQueue(p.path, () => ask(p.path, repo, name)));
+		return c.json(await teamQueue(p.path, () => ask(p.path, repo, name)));
 	});
 	app.post("/api/projects/:id/templates/:name/revert", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
-		const spec = await templateQueue(p.path, () => revertTemplate(p.path, name));
+		const spec = await teamQueue(p.path, () => revertTemplate(p.path, name));
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
 	});
@@ -1971,7 +2018,7 @@ export function createApp(opts: {
 	type ElementOn = { kind: "drafts" | "blocks"; name: string; variant?: string };
 	/** One element as Select shows it, its box and values drawn on (eds draft shot, eds block shot). */
 	const shootElement = async (p: Project, on: ElementOn, selector: string, width: unknown) => {
-		const px = Math.min(3840, Math.max(320, Math.round(Number(width) || 1280)));
+		const px = Math.min(3840, Math.max(320, Math.round(Number(width) || 1920)));
 		const port = await freePort();
 		const job = await startJob({
 			projectId: p.id,
@@ -2662,7 +2709,6 @@ const MIME: Record<string, string> = {
 	".ttf": "font/ttf",
 };
 
-/** `file` is `dir` itself or under it (a sibling such as `web-other/` is not). */
 function isExport(source: unknown): boolean {
 	return !!source && typeof source === "object" && (source as { read?: unknown }).read === "export";
 }
@@ -2685,11 +2731,6 @@ async function figmaEnv(): Promise<Record<string, string>> {
 	const access = await figmaAccess();
 	if (!access) return {};
 	return access.oauth ? { FIGMA_OAUTH_TOKEN: access.token } : { FIGMA_TOKEN: access.token };
-}
-
-export function insideDir(dir: string, file: string): boolean {
-	const rel = path.relative(path.resolve(dir), path.resolve(file));
-	return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
 /**

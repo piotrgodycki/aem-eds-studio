@@ -510,7 +510,7 @@ export function NewIssue(props: { project: Project }) {
 			)}
 			{editingTemplates && templates && (
 				<IssueTemplatesDialog
-					projectId={project.id}
+					project={project}
 					templates={templates}
 					kind={kind}
 					onSaved={setTemplates}

@@ -27,13 +27,31 @@ const RULE_SYNTAX = /[(){}[\]*?!,]/;
 const FRESH_MS = 5 * 60_000;
 const freshAt = new Map<string, number>();
 
+/** A link to a GitHub repository. Its copy is made when it is first read (refreshLinked). */
+export const githubLink = (fullName: string): LinkedRepo => ({
+	name: fullName,
+	path: path.join(linkedDir(), ...fullName.split("/")),
+	repo: fullName,
+});
+
+const copying = new Map<string, Promise<void>>();
+/** Makes or updates a copy. Whoever asks meanwhile waits for the same one, so none reads half of it. */
+function copy(repo: string, dir: string): Promise<void> {
+	const under = copying.get(dir);
+	if (under) return under;
+	const work = mkdir(path.dirname(dir), { recursive: true })
+		.then(() => copyRepo(repo, dir))
+		.finally(() => copying.delete(dir));
+	copying.set(dir, work);
+	return work;
+}
+
 /** The studio's own copy of a GitHub repository, apart from the projects' working folders. */
 export async function linkGithub(fullName: string): Promise<LinkedRepo> {
-	const dir = path.join(linkedDir(), ...fullName.split("/"));
-	await mkdir(path.dirname(dir), { recursive: true });
-	await copyRepo(fullName, dir);
-	freshAt.set(dir, Date.now());
-	return { name: fullName, path: dir, repo: fullName };
+	const link = githubLink(fullName);
+	await copy(fullName, link.path);
+	freshAt.set(link.path, Date.now());
+	return link;
 }
 
 /** A repository already on this computer, read where it is. */
@@ -61,15 +79,20 @@ export function editLinked(current: LinkedRepo[], raw: unknown): LinkedRepo[] {
 		});
 }
 
-/** Bring the copies from GitHub up to date. One that can't be reached is read as it is. */
-export async function refreshLinked(linked: LinkedRepo[]): Promise<void> {
+/**
+ * Brings the copies from GitHub up to date and answers the repositories that can be
+ * read. One that can't be reached is read as it is, or left out when it has no copy yet.
+ */
+export async function refreshLinked(linked: LinkedRepo[]): Promise<LinkedRepo[]> {
 	await Promise.all(
 		linked.map(async ({ repo, path: dir }) => {
-			if (!repo || Date.now() - (freshAt.get(dir) ?? 0) < FRESH_MS) return;
+			const fresh = Date.now() - (freshAt.get(dir) ?? 0) < FRESH_MS;
+			if (!repo || (fresh && !copying.has(dir) && existsSync(dir))) return;
 			freshAt.set(dir, Date.now());
-			await copyRepo(repo, dir).catch((e: Error) =>
+			await copy(repo, dir).catch((e: Error) =>
 				log.warn(`Couldn't update the linked repository ${repo}: ${e.message}`),
 			);
 		}),
 	);
+	return linked.filter((l) => existsSync(l.path));
 }
