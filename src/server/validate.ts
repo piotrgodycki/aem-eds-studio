@@ -320,11 +320,12 @@ export function blockAbout(v: unknown): string {
 	return text;
 }
 
-/** The branch an open documentation pull request is on, to add to it; only one the studio made for this block. */
+/** The branch of an earlier save, to add to it; only one the studio made for this block's documentation. */
 export function docsBranch(v: unknown, name: string): string | undefined {
 	if (v === undefined) return undefined;
 	const given = branch(v);
-	if (!given.startsWith(`docs/${name}-`))
+	const stamp = given.startsWith(`docs/${name}-`) ? given.slice(`docs/${name}-`.length) : "";
+	if (!/^[a-z0-9]+$/.test(stamp))
 		throw new InputError("That isn't this block's documentation branch.");
 	return given;
 }

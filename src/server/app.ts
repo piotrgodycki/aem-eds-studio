@@ -31,12 +31,14 @@ import {
 	codeState,
 	commitCode,
 	commitRequest,
+	currentBranch,
 	FileChanged,
 	fetchCode,
 	makeFolder,
 	moveCode,
 	pushCode,
 	readCode,
+	readGit,
 	switchBranch,
 	writeCode,
 } from "./code.js";
@@ -82,6 +84,7 @@ import {
 	openIssue,
 	openPull,
 	pullForBranch,
+	pullsFrom,
 	repoFromGit,
 	repoRole,
 	saveGithubToken,
@@ -1132,7 +1135,7 @@ export function createApp(opts: {
 		return c.json(job, 202);
 	});
 
-	/** Runs `eds block docs` (kit 0.4.176+) on one block and answers its documentation. */
+	/** Runs `eds block docs` (kit 0.4.178+) on one block; `pushed` says whether it put a commit on GitHub. */
 	const runBlockDocs = async (p: Project, name: string, args: string[] = []) => {
 		const job = await startJob({
 			projectId: p.id,
@@ -1145,24 +1148,40 @@ export function createApp(opts: {
 		const result = done.events.find((e) => e.type === "block-docs");
 		const docs = (result?.blocks as unknown[] | undefined)?.[0];
 		if (!docs) throw new Error(jobError(done));
-		return docs;
+		return { docs, pushed: done.events.some((e) => e.type === "pushed" && e.pushed) };
 	};
-	app.get("/api/projects/:id/blocks/:name/docs", async (c) =>
-		c.json(await runBlockDocs(await project(c.req.param("id")), v.blockName(c.req.param("name")))),
-	);
+	app.get("/api/projects/:id/blocks/:name/docs", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json((await runBlockDocs(p, v.blockName(c.req.param("name")))).docs);
+	});
 	// The block's README, on a branch with a pull request; in a project without GitHub, in its folder.
 	app.put("/api/projects/:id/blocks/:name/docs", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
 		const b = await body(c);
 		const about = b.about === undefined ? [] : ["--about", v.blockAbout(b.about)];
+		const inFolder = async () => (await runBlockDocs(p, name, ["--write", ...about])).docs;
 		const repo = await repoOf(p);
-		if (!repo) return c.json({ docs: await runBlockDocs(p, name, ["--write", ...about]) });
+		if (!repo) return c.json({ docs: await inFolder() });
 		const branch =
 			v.ticketBranch(b.ticket, p.ticketKey) ??
 			v.docsBranch(b.branch, name) ??
+			(await openDocsBranch(repo, name)) ??
 			`docs/${name}-${Date.now().toString(36)}`;
-		const docs = await runBlockDocs(p, name, ["--branch", branch, ...about]);
+		// eds leaves the branch you are on alone, as your own changes are on it.
+		if ((await currentBranch(p.path)) === branch)
+			return c.json({
+				docs: await inFolder(),
+				note: `Written in your folder, as you are on ${branch}. Commit it in Code.`,
+			});
+		const { docs, pushed } = await runBlockDocs(p, name, ["--branch", branch, ...about]);
+		const onGithub = () =>
+			readGit(p.path, ["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`]).then(
+				() => true,
+				() => false,
+			);
+		if (!pushed && !(await onGithub()))
+			return c.json({ docs, note: "The repository already says this. Pull it in Code." });
 		try {
 			const pull = await openPullWithScope(
 				p,
@@ -1177,6 +1196,11 @@ export function createApp(opts: {
 			return c.json({ docs, branch, error: (err as Error).message });
 		}
 	});
+	/** The branch of the block's open documentation pull request, so a second save doesn't start another. */
+	const openDocsBranch = async (repo: string, name: string) =>
+		(await pullsFrom(repo, `docs/${name}-`)).find((pull) =>
+			/^[a-z0-9]+$/.test(pull.branch.slice(`docs/${name}-`.length)),
+		)?.branch;
 
 	// The project's own events (.edsrc.json) and the blocks that push each one.
 	app.get("/api/projects/:id/events", async (c) => {

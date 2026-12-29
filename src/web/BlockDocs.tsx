@@ -8,13 +8,29 @@ import { TicketField, usesTickets } from "./TicketField.js";
 const day = (iso: string) =>
 	new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+/** Saves waiting in a pull request, by project and block, as the project's folder doesn't have them yet. */
+const waiting = new Map<string, SavedDocs>();
+
+/** The block's docs with what waits in a pull request on top. */
+async function readDocs(projectId: string, name: string): Promise<Docs> {
+	const docs = await api.blockDocs(projectId, name);
+	const saved = waiting.get(`${projectId}/${name}`);
+	if (!saved) return docs;
+	const { about, readme } = saved.docs;
+	if (docs.readme === "current" && docs.about === about) {
+		waiting.delete(`${projectId}/${name}`);
+		return docs;
+	}
+	return { ...docs, about, readme };
+}
+
 /** A block's documentation. Everything but the first sentence is read from its code. */
 export function BlockDocs(props: { project: Project; name: string }) {
 	const { project, name } = props;
 	const [docs, setDocs] = useState<Docs | null>(null);
 	const [error, setError] = useState("");
 	useEffect(() => {
-		api.blockDocs(project.id, name).then(setDocs, (e: Error) => setError(e.message));
+		readDocs(project.id, name).then(setDocs, (e: Error) => setError(e.message));
 	}, [project.id, name]);
 	return (
 		<div className="block-stage">
@@ -43,23 +59,25 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 	const [draft, setDraft] = useState<string | null>(null);
 	const [askTicket, setAskTicket] = useState(false);
 	const [ticket, setTicket] = useState<Ticket>({ type: "feature", number: "" });
-	const [saved, setSaved] = useState<Omit<SavedDocs, "docs"> | null>(null);
+	const key = `${project.id}/${docs.name}`;
+	const [saved, setSaved] = useState<SavedDocs | null>(waiting.get(key) ?? null);
 	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState("");
+	const [error, setError] = useState(saved?.error ?? "");
 
 	const editing = draft !== null;
-	const needsTicket = usesTickets(project) && (editing || askTicket);
+	const needsTicket = askTicket || (usesTickets(project) && editing);
 	const save = async () => {
 		setBusy(true);
 		setError("");
 		try {
-			const { docs, ...rest } = await api.saveBlockDocs(project.id, props.docs.name, {
+			const result = await api.saveBlockDocs(project.id, docs.name, {
 				...(editing ? { about: draft } : {}),
 				...(needsTicket ? { ticket } : saved?.branch ? { branch: saved.branch } : {}),
 			});
-			props.onSaved(docs);
-			setSaved(rest);
-			setError(rest.error ?? "");
+			if (result.branch) waiting.set(key, result);
+			props.onSaved(result.docs);
+			setSaved(result);
+			setError(result.error ?? "");
 			setDraft(null);
 			setAskTicket(false);
 		} catch (e) {
@@ -90,6 +108,7 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 					maxLength={500}
 					aria-label="What the block is for"
 					placeholder="What the block is for, and when to use each style"
+					disabled={busy}
 					value={draft}
 					onChange={(e) => setDraft(e.target.value)}
 				/>
@@ -115,7 +134,16 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 			{editing && (
 				<div className="block-docs-actions">
 					{saveButton(github ? "Open pull request" : "Save", !draft.trim())}
-					<button type="button" className="btn btn-ghost btn-sm" onClick={() => setDraft(null)}>
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm"
+						disabled={busy}
+						onClick={() => {
+							setDraft(null);
+							setAskTicket(false);
+							setError("");
+						}}
+					>
 						Cancel
 					</button>
 				</div>
@@ -128,6 +156,10 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 					{onComputer && saveButton(docs.readme === "missing" ? "Add README" : "Update README")}
 				</div>
 			)}
+			{!editing && onComputer && saved?.error && (
+				<div className="block-docs-actions">{saveButton("Open pull request")}</div>
+			)}
+			{saved?.note && <p className="muted small">{saved.note}</p>}
 			{saved?.pull && (
 				<p className="small">
 					<PullLink pull={saved.pull} />

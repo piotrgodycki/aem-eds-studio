@@ -92,7 +92,7 @@ export const readGit = async (cwd: string, args: string[]) =>
 
 const lines = (out: string) => out.split("\0").filter(Boolean);
 
-async function currentBranch(root: string): Promise<string | null> {
+export async function currentBranch(root: string): Promise<string | null> {
 	return readGit(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]).then(
 		(b) => b.trim(),
 		() => null,

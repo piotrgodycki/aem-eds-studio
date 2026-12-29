@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.176");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.178");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.176" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.178" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -392,6 +392,9 @@ if (cmd === "agents") {
 		out({ type: "log", level: "error", message: 'There is no block "ghost" in blocks/.' });
 		end(false);
 	}
+	// FAKE_EDS_DOCS_SAME: the branch already has the README, so nothing is pushed.
+	if (rest.includes("--branch") && !process.env.FAKE_EDS_DOCS_SAME)
+		out({ type: "pushed", name: rest[2], version: 0, commit: "abc1234", pushed: true });
 	const written = rest.includes("--write") || rest.includes("--branch");
 	const about = rest.includes("--about") ? rest[rest.indexOf("--about") + 1] : null;
 	out({

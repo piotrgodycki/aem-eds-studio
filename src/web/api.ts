@@ -499,7 +499,7 @@ export interface BlockUsageResult {
 	}>;
 }
 
-/** A block's documentation, read from its code (`eds block docs`, kit 0.4.176+). */
+/** A block's documentation, read from its code (`eds block docs`, kit 0.4.178+). */
 export interface BlockDocs {
 	name: string;
 	/** What the block is for; the only part a person or the agent writes. */
@@ -533,6 +533,8 @@ export interface SavedDocs {
 	pull?: OpenedPull;
 	/** Why the pull request couldn't be opened; the branch is pushed. */
 	error?: string;
+	/** Why there is no pull request to open. */
+	note?: string;
 }
 
 /** The running preview of the project's blocks (`eds block preview`, kit 0.4.148+). */

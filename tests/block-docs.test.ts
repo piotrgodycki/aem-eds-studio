@@ -67,6 +67,11 @@ describe("a block's docs", () => {
 		expect(r.json.error).toContain('There is no block "ghost"');
 	});
 
+	it("are refused for a block name that is a path", async () => {
+		expect((await req("GET", `/api/projects/${id}/blocks/..%2Fscripts/docs`)).status).toBe(400);
+		expect(await docsCalls()).toEqual([]);
+	});
+
 	it("are written in the folder of a project without GitHub", async () => {
 		const r = await save({ about: "  The top\nof a page. " });
 		expect(r.json).toEqual({
@@ -90,17 +95,27 @@ describe("a block's docs", () => {
 describe("a block's docs in a GitHub project", () => {
 	let opened: Array<{ head: string; title: string; body: string }> = [];
 	let refuse = false;
+	/** The branches with an open pull request. */
+	let open: string[] = [];
+	const git = (...args: string[]) => execFileSync("git", ["-C", site, ...args]);
 
 	beforeEach(() => {
+		open = [];
 		opened = [];
 		refuse = false;
-		const git = (...args: string[]) => execFileSync("git", ["-C", site, ...args]);
 		git("init", "-q");
 		git("remote", "add", "origin", "https://github.com/acme/site.git");
 		process.env.GITHUB_TOKEN = "test";
 		vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
 			const at = String(url);
-			if (at.includes("/pulls?")) return Response.json([]);
+			if (at.includes("/pulls?"))
+				return Response.json(
+					open.map((ref, i) => ({
+						number: i + 1,
+						html_url: `https://github.com/acme/site/pull/${i + 1}`,
+						head: { ref, repo: { full_name: "acme/site" } },
+					})),
+				);
 			if (at.endsWith("/pulls") && init?.method === "POST") {
 				if (refuse) return Response.json({ message: "Server Error" }, { status: 500 });
 				opened.push(JSON.parse(String(init.body)));
@@ -112,6 +127,7 @@ describe("a block's docs in a GitHub project", () => {
 	afterEach(async () => {
 		vi.unstubAllGlobals();
 		process.env.GITHUB_TOKEN = "";
+		delete process.env.FAKE_EDS_DOCS_SAME;
 		await req("PATCH", `/api/projects/${id}`, { ticketKey: "" });
 		await rm(path.join(site, ".git"), { recursive: true, force: true });
 	});
@@ -141,6 +157,54 @@ describe("a block's docs in a GitHub project", () => {
 		expect(opened).toMatchObject([{ head: "feature/STUDIO-7" }]);
 	});
 
+	it("add to the block's open pull request, not to another block's", async () => {
+		open = ["docs/hero-large-abc", "docs/hero-abc"];
+		const r = await save({});
+		expect(r.json).toMatchObject({ branch: "docs/hero-abc", pull: { number: 2 } });
+		expect(opened).toEqual([]);
+	});
+
+	it("open no pull request when the repository already says the same", async () => {
+		process.env.FAKE_EDS_DOCS_SAME = "1";
+		const r = await save({});
+		expect(r.json).toMatchObject({ note: expect.stringContaining("already says this") });
+		expect(r.json).not.toHaveProperty("branch");
+		expect(opened).toEqual([]);
+	});
+
+	it("open the pull request a pushed branch still lacks", async () => {
+		process.env.FAKE_EDS_DOCS_SAME = "1";
+		git(
+			"-c",
+			"user.name=T",
+			"-c",
+			"user.email=t@example.com",
+			"commit",
+			"-qm",
+			"x",
+			"--allow-empty",
+		);
+		git("update-ref", "refs/remotes/origin/docs/hero-abc", "HEAD");
+		const r = await save({ branch: "docs/hero-abc" });
+		expect(r.json).toMatchObject({ branch: "docs/hero-abc", pull: { number: 9 } });
+	});
+
+	it("are written in the folder when you are on the branch yourself", async () => {
+		await req("PATCH", `/api/projects/${id}`, { ticketKey: "STUDIO" });
+		git("symbolic-ref", "HEAD", "refs/heads/bug/STUDIO-7");
+		const r = await save({ ticket: { type: "bug", number: "7" } });
+		expect(r.json.note).toContain("bug/STUDIO-7");
+		expect(await docsCalls()).toEqual([["hero", "--write"]]);
+		expect(opened).toEqual([]);
+	});
+
+	it("open no pull request when eds fails", async () => {
+		const r = await save({}, "ghost");
+		expect(r.status).toBe(500);
+		expect(r.json.error).toContain('There is no block "ghost"');
+		expect(opened).toEqual([]);
+	});
+
 	it("keep the branch when the pull request can't be opened", async () => {
 		refuse = true;
 		const r = await save({});
@@ -151,7 +215,13 @@ describe("a block's docs in a GitHub project", () => {
 	});
 
 	it("never go on a branch that isn't this block's", async () => {
-		for (const branch of ["main", "docs/cards-1", "docs/hero", "docs/hero-1 --force"])
+		for (const branch of [
+			"main",
+			"docs/cards-1",
+			"docs/hero",
+			"docs/hero-large-abc",
+			"docs/hero-1 --force",
+		])
 			expect((await save({ branch })).status).toBe(400);
 		expect(await docsCalls()).toEqual([]);
 	});
