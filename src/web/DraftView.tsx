@@ -249,8 +249,13 @@ function NotesTray(props: { notes: DraftNote[]; after: number; onRemove: (id: st
 }
 
 /** A change at work: what the agent does right now, and a link to its whole log. */
-function RunningChange(props: { projectId: string; job: Job; onEnd: () => void }) {
-	const { lines, status } = useJobLines(props.job, () => props.onEnd());
+function RunningChange(props: {
+	projectId: string;
+	job: Job;
+	onEnd: (ended: Job) => void;
+	onGone: () => void;
+}) {
+	const { lines, status } = useJobLines(props.job, props.onEnd, props.onGone);
 	// Applied: the preview above shows it, so the running line goes (so does a run the
 	// studio no longer knows: whatever it made is above too).
 	if (status === "done" || status === "issues" || status === "gone") return null;
@@ -369,12 +374,23 @@ export function DraftView(props: { id: string; name: string }) {
 		setNotes(r.notes);
 		if (!busy) await startWaiting();
 	};
-	const changeEnded = useCallback(async () => {
+	// The job as it ended replaces the one that was started, or the review would stay busy.
+	const changeEnded = useCallback(
+		async (ended: Job) => {
+			setJob(ended);
+			setRunning(false);
+			await load();
+			const waiting = await api.notes(id, name).catch(() => []);
+			if (waiting.length) await startWaiting().catch((e: Error) => setError(e.message));
+		},
+		[id, name, load, startWaiting],
+	);
+	// A run the studio forgot (it restarted since) can't end: whatever it made is in the draft.
+	const changeGone = useCallback(() => {
+		setJob(null);
 		setRunning(false);
-		await load();
-		const waiting = await api.notes(id, name).catch(() => []);
-		if (waiting.length) await startWaiting().catch((e: Error) => setError(e.message));
-	}, [id, name, load, startWaiting]);
+		void load();
+	}, [load]);
 
 	// A change started in the chat ends without this page's log: reload the preview then too.
 	const liveChange = change && isLive(change) ? change.id : null;
@@ -577,7 +593,8 @@ export function DraftView(props: { id: string; name: string }) {
 								key={change.id}
 								projectId={id}
 								job={change}
-								onEnd={() => void changeEnded()}
+								onEnd={(ended) => void changeEnded(ended)}
+								onGone={changeGone}
 							/>
 						</div>
 					)}

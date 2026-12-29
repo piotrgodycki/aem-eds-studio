@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type Project } from "./api.js";
+import { api, type ImportPreview, type Project, type SharedField } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentRows, useContent } from "./ContentLink.js";
 import { Icon } from "./Icon.js";
@@ -14,26 +14,45 @@ import {
 	draftOf,
 	type ProjectDraft,
 	rebase,
+	sharedParts,
 	trackerOf,
 } from "./projectDraft.js";
 import { RepoCheckSetting } from "./RepoCheck.js";
 import { RumRows } from "./RumSettings.js";
 import { href } from "./router.js";
 import { Group, PaneHead, Row, type SettingsSection, SettingsShell } from "./SettingsShell.js";
+import {
+	goesByPull,
+	ImportPane,
+	pullLabel,
+	SharePane,
+	TeamNote,
+	type TeamState,
+} from "./TeamSettings.js";
 import { TrackerRows } from "./Tracker.js";
 
 export type SettingsPane =
 	"general" | "content" | "performance" | "repository" | "linked" | "share" | "remove";
 
+/** A chosen file, shown before its settings are saved. */
+interface Incoming {
+	fileName: string;
+	settings: unknown;
+	preview: ImportPreview;
+}
+
 /**
  * The project's settings: its default agent, tickets, content and tokens,
  * sharing and removing it. The agent, ticket key, tracker and content link are
- * edited as one draft and saved together by Save changes in the foot.
+ * edited as one draft and saved together by the button in the foot, which also opens the
+ * pull request when the team keeps its settings in the repository.
  */
 export function ProjectSettings(props: {
 	project: Project;
 	onSaved: (p: Project) => void;
 	onClose: () => void;
+	/** How the project stands against the team's settings. */
+	team: TeamState;
 	/** The pane it opens on. General when not given. */
 	pane?: SettingsPane;
 }) {
@@ -56,7 +75,19 @@ export function ProjectSettings(props: {
 	};
 	const changed = changedParts(draft, base);
 
+	const [incoming, setIncoming] = useState<Incoming | null>(null);
+	/** What waits for the button in the foot: the file's changes while one is being imported. */
+	const waiting = incoming ? incoming.preview.changes.length : changed.length;
+	const forTeam = incoming ? incoming.preview.changes : sharedParts(draft, base);
+	const byPull = goesByPull(props.team.team) && forTeam.length > 0;
+	const working = busy || props.team.busy;
+
 	const discard = () => {
+		if (incoming) {
+			setIncoming(null);
+			setError("");
+			return;
+		}
 		editing.current.clear();
 		setError("");
 		setDraft(base);
@@ -81,11 +112,45 @@ export function ProjectSettings(props: {
 		setBusy(true);
 		setError("");
 		try {
+			const [toTeam, fields] = [byPull, forTeam];
 			for (const part of changed) {
 				onSaved(await savePart(part));
 				editing.current.delete(part);
 				if (part === "tracker") setDraft((d) => ({ ...d, tracker: { ...d.tracker, token: "" } }));
 			}
+			if (toTeam) await shareNow(fields);
+		} catch (e) {
+			setError((e as Error).message);
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	/** The settings are saved here already, so a pull request that fails is told and tried again in Share. */
+	const shareNow = async (fields: SharedField[]) => {
+		setPane("share");
+		await props.team.share(fields);
+	};
+
+	const chooseImport = async (file: File) => {
+		setError("");
+		try {
+			const settings: unknown = JSON.parse(await file.text());
+			const preview = await api.importPreview(project.id, settings);
+			setIncoming({ fileName: file.name, settings, preview });
+			setPane("share");
+		} catch (e) {
+			setError(e instanceof SyntaxError ? "That file isn't JSON." : (e as Error).message);
+		}
+	};
+	const saveImport = async () => {
+		if (!incoming) return;
+		setBusy(true);
+		setError("");
+		try {
+			onSaved(await api.importInto(project.id, incoming.settings));
+			setIncoming(null);
+			if (byPull) await shareNow(incoming.preview.changes);
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
@@ -96,13 +161,13 @@ export function ProjectSettings(props: {
 	// Escape reaches this window too while the question is open: ask once.
 	const asking = useRef(false);
 	const close = async () => {
-		if (changed.length === 0) return props.onClose();
+		if (waiting === 0) return props.onClose();
 		if (asking.current) return;
 		asking.current = true;
 		const ok = await confirmAction({
 			title: "Close without saving?",
 			detail: "The changes you made here are dropped.",
-			item: changesLabel(changed.length),
+			item: changesLabel(waiting, 0),
 			action: "Discard changes",
 			icon: "settings",
 		});
@@ -156,38 +221,44 @@ export function ProjectSettings(props: {
 			title={project.name}
 			sections={sections}
 			active={pane}
-			onSelect={setPane}
+			onSelect={(next) => {
+				// Leaving an import drops it: nothing of it was saved, and it never mixes with edits.
+				if (incoming) discard();
+				setPane(next);
+			}}
 			onClose={() => void close()}
 			foot={
-				(changed.length > 0 || error) && (
+				(waiting > 0 || incoming || error) && (
 					<footer className="set-foot">
 						{error ? (
 							<span className="error small">{error}</span>
 						) : (
-							<span className="set-state warn">
-								<i aria-hidden="true" />
-								{changesLabel(changed.length)}
-							</span>
+							waiting > 0 && (
+								<span className="set-state warn">
+									<i aria-hidden="true" />
+									{changesLabel(waiting, byPull ? forTeam.length : 0)}
+								</span>
+							)
 						)}
-						{changed.length > 0 && (
-							<>
-								<button
-									type="button"
-									className="btn btn-ghost btn-sm push-right"
-									disabled={busy}
-									onClick={discard}
-								>
-									Discard
-								</button>
-								<button
-									type="button"
-									className="btn btn-accent btn-sm"
-									disabled={busy}
-									onClick={() => void save()}
-								>
-									{busy ? "Saving…" : "Save changes"}
-								</button>
-							</>
+						{(waiting > 0 || incoming) && (
+							<button
+								type="button"
+								className="btn btn-ghost btn-sm push-right"
+								disabled={working}
+								onClick={discard}
+							>
+								{waiting > 0 ? "Discard" : "Back"}
+							</button>
+						)}
+						{waiting > 0 && (
+							<button
+								type="button"
+								className="btn btn-accent btn-sm"
+								disabled={working}
+								onClick={() => void (incoming ? saveImport() : save())}
+							>
+								{working ? "Saving…" : byPull ? pullLabel(props.team.team) : "Save changes"}
+							</button>
 						)}
 					</footer>
 				)
@@ -296,20 +367,20 @@ export function ProjectSettings(props: {
 						lead="The chat's agent can read them, but changes only this project."
 					/>
 					<LinkedRepos project={project} onSaved={onSaved} />
+					<TeamNote state={props.team} field="linked" />
 				</>
 			)}
-			{pane === "share" && (
-				<>
-					<PaneHead title="Share" lead="Give a teammate the same setup." />
-					<Group>
-						<Row label="Export settings" hint="A file a teammate can import. It holds no secrets.">
-							<button type="button" className="btn btn-outline btn-sm" onClick={exportSettings}>
-								<Icon name="download" size={14} /> Export
-							</button>
-						</Row>
-					</Group>
-				</>
-			)}
+			{pane === "share" &&
+				(incoming ? (
+					<ImportPane fileName={incoming.fileName} preview={incoming.preview} />
+				) : (
+					<SharePane
+						state={props.team}
+						onExport={() => void exportSettings()}
+						onImport={(file) => void chooseImport(file)}
+						canImport={changed.length === 0}
+					/>
+				))}
 			{pane === "remove" && (
 				<>
 					<PaneHead title="Remove" lead="Take the project out of the studio." />
@@ -326,4 +397,11 @@ export function ProjectSettings(props: {
 	);
 }
 
-const changesLabel = (n: number) => `${n} unsaved change${n === 1 ? "" : "s"}`;
+/** How many changes wait, and how many of them are the whole team's. */
+const changesLabel = (n: number, forTeam: number) => {
+	const s = n === 1 ? "" : "s";
+	if (forTeam === 0) return `${n} unsaved change${s}`;
+	return forTeam === n
+		? `${n} change${s} for the whole team`
+		: `${n} unsaved changes, ${forTeam} for the whole team`;
+};

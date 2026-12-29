@@ -1,10 +1,16 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { defaultRef, fetchCode, git, readGit } from "./code.js";
-import { gitAuthEnv, githubToken, type OpenedPull, openPull, pullsFrom } from "./github.js";
-import { log } from "./log.js";
-import { oneAtATime } from "./one-at-a-time.js";
+import { defaultRef, fetchCode, readGit } from "./code.js";
+import type { OpenedPull } from "./github.js";
+import {
+	fileAt,
+	forgetPulls,
+	freeBranch,
+	openTeamPull,
+	pushFile,
+	type TeamPull,
+	teamPulls,
+} from "./team-files.js";
 import {
 	deleteTemplate,
 	listTemplates,
@@ -34,15 +40,6 @@ export interface TemplateShare {
 	onMain: boolean;
 	pull?: OpenedPull;
 }
-type SharePull = OpenedPull & { branch: string };
-
-const queues = new Map<string, ReturnType<typeof oneAtATime>>();
-/** One change to a project's templates at a time: a sync reads what a save writes. */
-export function templateQueue<T>(root: string, change: () => Promise<T>): Promise<T> {
-	const queue = queues.get(root) ?? oneAtATime();
-	queues.set(root, queue);
-	return queue(change);
-}
 
 /** A spec from a file someone else may have written, checked, or null. */
 function parse(name: string, text: string): TemplateSpec | null {
@@ -55,7 +52,7 @@ function parse(name: string, text: string): TemplateSpec | null {
 
 /** The template at a commit or branch, or null when it isn't there or can't be read. */
 async function specAt(root: string, ref: string, name: string): Promise<TemplateSpec | null> {
-	const text = await readGit(root, ["show", `${ref}:./${teamFile(name)}`]).catch(() => null);
+	const text = await fileAt(root, ref, teamFile(name));
 	return text === null ? null : parse(name, text);
 }
 
@@ -117,37 +114,16 @@ export async function syncTeam(root: string): Promise<void> {
 	}
 }
 
-const FRESH_MS = 5 * 60_000;
-const fetchedAt = new Map<string, number>();
-/** Brings origin up to date now and then. Offline, the last copy will do. */
-export async function freshTeam(root: string): Promise<void> {
-	if (Date.now() - (fetchedAt.get(root) ?? 0) < FRESH_MS) return;
-	fetchedAt.set(root, Date.now());
-	const fetched = fetchCode(root).catch((e: Error) =>
-		log.warn(`The team's templates weren't brought up to date: ${e.message}`),
-	);
-	await Promise.race([fetched, new Promise((done) => setTimeout(done, 5_000))]);
-}
+/** The open pull requests that share a template. */
+export const sharePulls = (repo: string | null) => teamPulls(repo, BRANCHES);
 
-const PULLS_MS = 60_000;
-const pullsRead = new Map<string, { at: number; pulls: Promise<SharePull[]> }>();
-/** The open pull requests that share a template. Kept for a minute: every save asks. */
-export function sharePulls(repo: string | null): Promise<SharePull[]> {
-	if (!repo) return Promise.resolve([]);
-	const kept = pullsRead.get(repo);
-	if (kept && Date.now() - kept.at < PULLS_MS) return kept.pulls;
-	const pulls = pullsFrom(repo, BRANCHES).catch(() => []);
-	pullsRead.set(repo, { at: Date.now(), pulls });
-	return pulls;
-}
-
-const pullOf = (pulls: SharePull[], name: string) =>
+const pullOf = (pulls: TeamPull[], name: string) =>
 	pulls.find((p) => p.branch.startsWith(branchPrefix(name)));
 
 export async function shareOf(
 	root: string,
 	name: string,
-	pulls: SharePull[],
+	pulls: TeamPull[],
 ): Promise<TemplateShare> {
 	const ref = await defaultRef(root);
 	const [here, team] = await Promise.all([textHere(root, name), ref && specAt(root, ref, name)]);
@@ -163,48 +139,10 @@ export async function shareOf(
 	return { ...share, state: pull ? "changed" : "local" };
 }
 
-/** Commits one file on top of `parent` through an index of its own; null removes the file. */
-async function commitFile(
-	root: string,
-	parent: string,
-	file: string,
-	text: string | null,
-	message: string,
-): Promise<string> {
-	const dir = await mkdtemp(path.join(tmpdir(), "studio-template-"));
-	const env = { GIT_INDEX_FILE: path.join(dir, "index") };
-	const run = async (args: string[], input?: string) =>
-		(await git(root, args, { env, input })).toString().trim();
-	try {
-		const prefix = await run(["rev-parse", "--show-prefix"]);
-		await run(["read-tree", parent]);
-		const entry =
-			text === null
-				? `0 ${"0".repeat(40)}`
-				: `100644 ${await run(["hash-object", "-w", "--stdin"], text)}`;
-		await run(["update-index", "--index-info"], `${entry}\t${prefix}${file}\n`);
-		const tree = await run(["write-tree"]);
-		return await run(["commit-tree", tree, "-p", parent], message);
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-}
-
-/** A branch for the template that origin doesn't have, so a merged one is never pushed over. */
-async function freeBranch(root: string, name: string): Promise<string> {
-	const refs = await readGit(root, [
-		"for-each-ref",
-		"--format=%(refname)",
-		`refs/remotes/origin/${branchPrefix(name)}`,
-	]);
-	const taken = refs.split("\n").map((r) => Number(r.split("/").at(-1)) || 0);
-	return `${branchPrefix(name)}${Math.max(0, ...taken) + 1}`;
-}
-
 /** Commits the template, or its removal, to a branch and opens its pull request, or adds to the open one. */
 async function propose(root: string, repo: string, name: string, spec: TemplateSpec | null) {
 	await fetchCode(root);
-	pullsRead.delete(repo);
+	forgetPulls(repo);
 	const base = await defaultRef(root);
 	if (!base) throw new InputError("The repository has no main branch on GitHub yet.");
 	const team = await specAt(root, base, name);
@@ -225,23 +163,16 @@ async function propose(root: string, repo: string, name: string, spec: TemplateS
 		);
 	const what = !spec ? "Remove" : team ? "Update" : "Add";
 	const message = `${what} the ${title} page template`;
-	const branch = open?.branch ?? (await freeBranch(root, name));
-	const commit = await commitFile(
-		root,
-		openRef ?? base,
-		teamFile(name),
-		spec && specText(spec),
+	const branch = open?.branch ?? (await freeBranch(root, branchPrefix(name)));
+	await pushFile(root, {
+		parent: openRef ?? base,
+		branch,
+		file: teamFile(name),
+		text: spec && specText(spec),
 		message,
-	);
-	const token = await githubToken();
-	await git(root, ["push", "origin", `${commit}:refs/heads/${branch}`], {
-		env: token ? gitAuthEnv(token) : {},
-		timeout: 5 * 60_000,
 	});
-	// A clone that follows only the main branch doesn't record the push by itself.
-	await git(root, ["update-ref", `refs/remotes/origin/${branch}`, commit]);
 	const blocks = [...new Set(spec?.sections.flatMap((s) => s.blocks.map((b) => b.name)))];
-	const pull = await openPull(
+	const pull = await openTeamPull(
 		repo,
 		branch,
 		message,
@@ -253,7 +184,6 @@ async function propose(root: string, repo: string, name: string, spec: TemplateS
 			`The template is \`${teamFile(name)}\`. It isn't part of the site, so no page changes.`,
 		].join("\n\n"),
 	);
-	pullsRead.delete(repo);
 	return pull;
 }
 
