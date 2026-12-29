@@ -4,8 +4,8 @@ import type { WorkRole } from "./workRole.js";
 
 export interface Status {
 	eds: { ok: boolean; version?: string; error?: string; min: string };
-	/** A Figma token is set, so Figma designs can be read through REST. */
-	figma?: { token: boolean };
+	/** Figma is connected, so its designs can be read through REST. */
+	figma?: { connected: boolean };
 	github: {
 		connected: boolean;
 		login?: string;
@@ -47,11 +47,19 @@ export interface AgentStatus {
 	signIn: string;
 }
 
-/** The Figma token in Settings: whether one is saved or set; never the token itself. */
-export interface FigmaTokenStatus {
-	saved: boolean;
+/** The person's Figma access in Settings, never the token or the app's secret. */
+export interface FigmaStatus {
+	account: "sign-in" | "token" | null;
+	/** Set through FIGMA_TOKEN. */
 	env: boolean;
 	canSave: boolean;
+	/** The team's Figma app is saved. */
+	app: boolean;
+	redirectUrl: string;
+	scope: string;
+	/** Figma's page of a sign-in that waits for the person. */
+	waiting?: string;
+	error?: string;
 }
 
 /** A commit in the project's history (Settings → History). */
@@ -882,10 +890,12 @@ export const api = {
 		call<Settings>("PATCH", "/api/settings", patch),
 	agents: () => call<AgentStatus[]>("GET", "/api/agents"),
 	setup: () => call<SetupCheck[]>("GET", "/api/setup"),
-	figmaToken: () => call<FigmaTokenStatus>("GET", "/api/settings/figma"),
-	saveFigmaToken: (token: string) =>
-		call<FigmaTokenStatus>("PUT", "/api/settings/figma", { token }),
-	removeFigmaToken: () => call<FigmaTokenStatus>("DELETE", "/api/settings/figma"),
+	figma: () => call<FigmaStatus>("GET", "/api/settings/figma"),
+	saveFigmaApp: (app: { clientId: string; clientSecret: string }) =>
+		call<FigmaStatus>("PUT", "/api/settings/figma/app", app),
+	connectFigma: () => call<FigmaStatus>("POST", "/api/settings/figma/sign-in"),
+	saveFigmaToken: (token: string) => call<FigmaStatus>("PUT", "/api/settings/figma", { token }),
+	disconnectFigma: () => call<FigmaStatus>("DELETE", "/api/settings/figma"),
 	/** The Code screen: the project's own files and what git says about them. */
 	code: (id: string) => call<CodeState>("GET", `${p(id)}/code`),
 	codeSources: (id: string) => call<CodeSource[]>("GET", `${p(id)}/code/sources`),

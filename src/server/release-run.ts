@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { previewUrl } from "./board.js";
 import { defaultBranchFile, mergePull } from "./github.js";
+import { readJson, writeJson } from "./json-file.js";
 import { log } from "./log.js";
+import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 import type { ReleasePage, ReleasePull } from "./releases.js";
 import { InputError } from "./validate.js";
@@ -66,22 +66,14 @@ const running = new Map<string, Release>();
 /** Whether a release is under way in any project: stopping the studio now would cut it off. */
 export const releaseUnderWay = () => running.size > 0;
 
-async function readKept(projectId: string): Promise<Release[]> {
-	if (!existsSync(file(projectId))) return [];
-	try {
-		return JSON.parse(await readFile(file(projectId), "utf-8")) as Release[];
-	} catch {
-		return [];
-	}
-}
+const readKept = (projectId: string) => readJson<Release[]>(file(projectId), []);
 
-async function keep(projectId: string, release: Release): Promise<void> {
-	const others = (await readKept(projectId)).filter((r) => r.id !== release.id);
-	await mkdir(path.dirname(file(projectId)), { recursive: true });
-	const tmp = `${file(projectId)}.${process.pid}.tmp`;
-	await writeFile(tmp, `${JSON.stringify([release, ...others].slice(0, KEPT), null, 2)}\n`);
-	await rename(tmp, file(projectId));
-}
+const inTurn = oneAtATime();
+const keep = (projectId: string, release: Release): Promise<void> =>
+	inTurn(async () => {
+		const others = (await readKept(projectId)).filter((r) => r.id !== release.id);
+		await writeJson(file(projectId), [release, ...others].slice(0, KEPT));
+	});
 
 /** A release that was running when the studio closed: its record says where it stopped. */
 function interrupted(release: Release): Release {
