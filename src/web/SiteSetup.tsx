@@ -27,7 +27,6 @@ export function SiteSetup(props: { project: Project }) {
 				<dl className="setup-rows">
 					<Row
 						label="Content"
-						hint="Where the pages are kept."
 						action={
 							content?.link && (
 								<a
@@ -48,7 +47,6 @@ export function SiteSetup(props: { project: Project }) {
 					</Row>
 					<Row
 						label="Blocks"
-						hint="The folders in blocks/."
 						action={
 							<a className="btn btn-ghost btn-sm" href={href.blocks(id)}>
 								Blocks <Icon name="forward" size={13} />
@@ -71,7 +69,6 @@ export function SiteSetup(props: { project: Project }) {
 					)}
 					<Row
 						label="Design tokens"
-						hint="CSS variables in styles/."
 						action={
 							<a className="btn btn-ghost btn-sm" href={href.code(id, "styles/styles.css")}>
 								styles.css <Icon name="forward" size={13} />
@@ -80,7 +77,7 @@ export function SiteSetup(props: { project: Project }) {
 					>
 						<strong>{inv.styles.tokens}</strong>
 					</Row>
-					<Row label="Fonts" hint="Loaded by the site.">
+					<Row label="Fonts">
 						{fonts.shown.length ? (
 							<span className="setup-chips">
 								{fonts.shown.map((f) => (
@@ -107,7 +104,8 @@ export function SiteSetup(props: { project: Project }) {
 
 function Row(props: {
 	label: string;
-	hint: string;
+	/** Only where the value alone does not say what the row is. */
+	hint?: string;
 	action?: React.ReactNode;
 	children: React.ReactNode;
 }) {
@@ -115,7 +113,7 @@ function Row(props: {
 		<div className="setup-row">
 			<dt>
 				{props.label}
-				<span className="muted small">{props.hint}</span>
+				{props.hint && <span className="muted small">{props.hint}</span>}
 			</dt>
 			<dd>{props.children}</dd>
 			<span className="setup-row-action">{props.action}</span>
@@ -140,7 +138,6 @@ function IconsRow(props: { projectId: string; count: number }) {
 		<>
 			<Row
 				label="Icons"
-				hint="Pictures in icons/."
 				action={
 					count > 0 && (
 						<button

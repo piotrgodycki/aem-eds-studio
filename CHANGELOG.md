@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- Setup's rows lost the grey line that repeated them: Content, Blocks, Design tokens, Fonts and Icons show only their name and value. Universal Editor keeps its line (STUDIO-541)
 - On the site the tabs over the app window are five columns with an icon and a short line each, and the screens change by themselves until a tab is clicked. The closing call shows a block being built as three sheets, in place of the cube (STUDIO-537)
 - On the site the five steps light up one after another when they come into view (STUDIO-535)
 - The site's roles section is a switcher: pick a role to see its Home and a question the agent answers (STUDIO-528)
