@@ -27,7 +27,10 @@ export function ContentChange(props: {
 	const current = useEnvironment(project);
 	/** Where the change was made: it stays there, whatever is picked later. */
 	const [madeFor, setMadeFor] = useState<Environment>();
-	const env = madeFor ?? current;
+	// As it is now: another one may have become the live one in Project settings meanwhile.
+	const env = madeFor
+		? (project.environments?.find((e) => e.name === madeFor.name) ?? madeFor)
+		: current;
 	const on = env ? ` on ${env.name}` : "";
 	const [step, setStep] = useState<"" | "proposing" | "saving" | "publishing" | "asking">("");
 	const [proposal, setProposal] = useState<ContentProposal | null>(null);

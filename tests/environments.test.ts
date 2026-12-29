@@ -121,6 +121,11 @@ describe("a page change in a project with environments", () => {
 		await mkdir(site);
 		await writeFile(path.join(site, "component-models.json"), "[]");
 		await writeFile(path.join(site, "head.html"), "");
+		// The repository names another author: what the environment says comes first.
+		await writeFile(
+			path.join(site, "fstab.yaml"),
+			"mountpoints:\n  /: https://author-p1-e9.adobeaemcloud.com/bin/franklin.delivery/acme/site/main\n",
+		);
 		execFileSync("git", ["init", "-q"], { cwd: site });
 		execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
 			cwd: site,
@@ -128,6 +133,8 @@ describe("a page change in a project with environments", () => {
 		vi.stubEnv("AEM_EDS_STUDIO_HOME", path.join(tmp, "home"));
 		vi.stubEnv("EDS_BIN", path.join(here, "fixtures", "fake-eds.mjs"));
 		vi.stubEnv("FAKE_EDS_LOG", log);
+		vi.stubEnv("GITHUB_TOKEN", "");
+		vi.stubEnv("GH_TOKEN", "");
 		resetEds();
 		const { json } = await req("POST", "/api/projects", { path: site });
 		url = `/api/projects/${json.id}`;
@@ -143,18 +150,21 @@ describe("a page change in a project with environments", () => {
 		expect((await req("PATCH", url, { environments: [prod, stage] })).status).toBe(200);
 	});
 
-	it("goes to the AEM author and the site of the environment it names", async () => {
+	it.each([
+		["Stage", "author-p1-e1.adobeaemcloud.com"],
+		["Production", "author-p1-e2.adobeaemcloud.com"],
+	])("is made on the AEM author of %s", async (environment, author) => {
 		const made = await req("POST", `${url}/content/propose`, {
 			path: "/quiz",
 			change: "Shorter",
-			environment: "Stage",
+			environment,
 		});
 		expect(made.status).toBe(200);
-		expect(flag((await calls("content propose"))[0], "--author")).toBe(
-			"author-p1-e1.adobeaemcloud.com",
-		);
-		expect(flag((await calls("ue open"))[0], "--author")).toBe("author-p1-e1.adobeaemcloud.com");
+		expect(flag((await calls("content propose"))[0], "--author")).toBe(author);
+		expect(flag((await calls("ue open"))[0], "--author")).toBe(author);
+	});
 
+	it("is saved and published on the author and the site of the environment it names", async () => {
 		const file = "tmp/eds-cli/content/quiz-1700000000.html";
 		await req("POST", `${url}/content/put`, { path: "/quiz", file, environment: "Production" });
 		const [put] = await calls("content put");
@@ -199,7 +209,65 @@ describe("a page change in a project with environments", () => {
 		expect(r.json.error).toContain("Stage");
 	});
 
+	it("is released on the live environment only", async () => {
+		// Stage first, so "the first one" is never right by luck.
+		await req("PATCH", url, { environments: [stage, prod] });
+		vi.stubEnv("GITHUB_TOKEN", "test-token");
+		const asked: string[] = [];
+		const issue = {
+			number: 7,
+			title: "Publish /quiz",
+			url: "https://github.com/acme/site/issues/7",
+			body: "",
+			author: { login: "maria" },
+			labels: { nodes: [{ name: "publish-request" }] },
+		};
+		vi.stubGlobal("fetch", async (at: string) => {
+			asked.push(at);
+			if (at.endsWith("/graphql"))
+				return Response.json({
+					data: {
+						repository: {
+							defaultBranchRef: { name: "main" },
+							pullRequests: { nodes: [] },
+							issues: { nodes: [issue] },
+						},
+					},
+				});
+			if (at.endsWith("/analytics.json"))
+				return Response.json({ data: [{ Key: "gtm-id", Value: "GTM-1" }] });
+			return Response.json({ login: "maria" });
+		});
+		try {
+			const { json } = await req("GET", `${url}/releases`);
+			expect(json.pages).toMatchObject([
+				{ preview: "https://main--site-prod--acme.aem.page/quiz" },
+			]);
+			expect((await req("GET", `${url}/gtm?sheet=/analytics`)).json).toMatchObject({
+				url: "https://main--site-prod--acme.aem.live/analytics.json",
+				id: "GTM-1",
+			});
+
+			expect((await req("POST", `${url}/releases`, { pages: [7] })).status).toBe(201);
+			await vi.waitFor(async () => {
+				const latest = await req("GET", `${url}/releases/latest`);
+				expect(latest.json.status).toBe("done");
+			}, 5000);
+			expect(flag((await calls("content publish"))[0], "--author")).toBe(
+				"author-p1-e2.adobeaemcloud.com",
+			);
+			for (const check of await calls("audit live"))
+				expect(flag(check, "--domain")).toBe("main--site-prod--acme.aem.live");
+			expect(await calls("audit live")).toHaveLength(2);
+			expect(asked.filter((a) => a.includes("main--site--acme"))).toEqual([]);
+		} finally {
+			vi.unstubAllGlobals();
+			vi.stubEnv("GITHUB_TOKEN", "");
+		}
+	});
+
 	it("reads the live site of the live environment", async () => {
+		await req("PATCH", url, { environments: [stage, prod] });
 		await req("POST", `${url}/page-meta/check`, {});
 		expect(flag((await calls("track page-check"))[0], "--base")).toBe(
 			"https://main--site-prod--acme.aem.page/",
