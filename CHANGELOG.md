@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Security
+- Known vulnerabilities in the libraries the studio ships are patched: DOMPurify, which cleans the hints in the code editor, hono, the studio's local server, and semver, used by the updater. The editor came with its own old copy of DOMPurify, so the build now takes the patched one (STUDIO-578)
 - The studio works only inside the project's folder. A project with a link that leads out of it can't be added or opened, and the message names the link. Links in `node_modules`, `.git`, `.env` files and the settings of editors and agents don't count, since the studio leaves those alone. When another link in the project opens one of those folders, its links count too. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
 - Ships aem-eds-kit 0.4.177, the first whose `eds` works only inside the project's folder, and needs it when you use your own `eds`. Before, `eds draft discard ../../../x` deleted a folder outside the project (STUDIO-568)
 - A project's id in an address can't be a path. With one, a paired phone could read a chat file from another folder (STUDIO-550)
