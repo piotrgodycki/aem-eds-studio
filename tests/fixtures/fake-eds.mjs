@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.181");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.186");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.181" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.186" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -70,6 +70,33 @@ if (cmd === "agents") {
 			},
 		],
 	});
+	end();
+} else if (cmd === "cdn" && process.env.FAKE_EDS_CDN_FAIL) {
+	out({ type: "log", level: "error", message: `eds cdn ${sub} went wrong` });
+	end(false);
+} else if (cmd === "cdn" && sub === "show") {
+	// A folder's own fake-cdn.json says what is in it. Without one there is nothing.
+	const file = `${rest[2]}/fake-cdn.json`;
+	const found = existsSync(file) ? JSON.parse(readFileSync(file, "utf-8")) : {};
+	out({
+		type: "cdn-config",
+		config: {
+			files: [],
+			origin: null,
+			redirects: [],
+			origins: [],
+			traffic: [],
+			changes: [],
+			problems: [],
+			setups: [],
+			...found,
+		},
+	});
+	end();
+} else if (cmd === "cdn" && sub === "setup") {
+	const host = rest[rest.indexOf("--host") + 1];
+	writeFileSync("fake-cdn.json", JSON.stringify({ setups: [{ type: rest[2], host }] }));
+	out({ type: "cdn-setup", cdn: rest[2], host, origin: "main--site--acme.aem.live", files: [] });
 	end();
 } else if (cmd === "migrate" && sub === "scan") {
 	// Only a folder named like an AEM project is one, as a linked repository can be anything.

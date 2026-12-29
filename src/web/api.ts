@@ -724,6 +724,34 @@ export interface RumSite {
 	from: string;
 }
 
+/** One rule of the CDN, in words, and where it is written (eds cdn show). */
+export interface CdnRule {
+	name: string;
+	when: string;
+	does: string;
+	file: string;
+	line: number;
+	env?: string[];
+}
+
+/** The CDN's settings and the repository they are in. */
+export interface CdnSource {
+	/** The linked repository's name. The project itself has none. */
+	linked?: string;
+	/** owner/name, for a link to GitHub. */
+	repo?: string;
+	config: {
+		files: string[];
+		origin: string | null;
+		redirects: CdnRule[];
+		origins: CdnRule[];
+		traffic: CdnRule[];
+		changes: CdnRule[];
+		problems: Array<{ file: string; message: string }>;
+		setups: Array<{ type: string; host: string | null }>;
+	};
+}
+
 /** One finding of the go-live check of the site's domain (eds cdn check). */
 export interface CdnCheck {
 	id: string;
@@ -1110,6 +1138,8 @@ export const api = {
 	metrics: (id: string, days: number) =>
 		call<ProjectMetrics>("GET", `${p(id)}/metrics?days=${days}`),
 	today: () => call<AgentTotals>("GET", "/api/metrics/today"),
+	cdn: (id: string) => call<{ source: CdnSource | null }>("GET", `${p(id)}/cdn`),
+	setUpCdn: (id: string, type: string) => call<object>("POST", `${p(id)}/cdn`, { type }),
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),

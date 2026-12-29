@@ -8,6 +8,7 @@ export type ProjectTab =
 	| "setup"
 	| "migration"
 	| "performance"
+	| "cdn"
 	| "sites"
 	| "code"
 	| "blocks"
@@ -23,6 +24,7 @@ const TABS: ProjectTab[] = [
 	"setup",
 	"migration",
 	"performance",
+	"cdn",
 	"sites",
 	"code",
 	"blocks",
@@ -103,6 +105,7 @@ export const href = {
 	setup: (id: string) => `#/p/${encodeURIComponent(id)}/setup`,
 	migration: (id: string) => `#/p/${encodeURIComponent(id)}/migration`,
 	performance: (id: string) => `#/p/${encodeURIComponent(id)}/performance`,
+	cdn: (id: string) => `#/p/${encodeURIComponent(id)}/cdn`,
 	blocks: (id: string) => `#/p/${encodeURIComponent(id)}/blocks`,
 	newBlock: (id: string) => `#/p/${encodeURIComponent(id)}/blocks/new`,
 	block: (id: string, name: string) =>
