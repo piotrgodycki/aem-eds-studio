@@ -61,5 +61,6 @@ describe("the site's tree", () => {
 		expect(pageUrl("https://x.aem.page", "/index")).toBe("https://x.aem.page/");
 		expect(pageUrl("https://x.aem.page", "/es/index")).toBe("https://x.aem.page/es/");
 		expect(pageUrl("https://x.aem.page", "/site-index")).toBe("https://x.aem.page/site-index");
+		expect(pageUrl("https://x.aem.page", "/indexes/tea")).toBe("https://x.aem.page/indexes/tea");
 	});
 });

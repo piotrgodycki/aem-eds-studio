@@ -1582,7 +1582,7 @@ export function createApp(opts: {
 		const path = v.pagePath(c.req.query("path"));
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ found: false });
-		const res = await fetch(`${previewOf(repo, env)}${path}`, {
+		const res = await fetch(`${previewOf(repo, env)}${path.replace(/\/index$/, "/")}`, {
 			method: "HEAD",
 			signal: AbortSignal.timeout(10_000),
 		}).catch(() => null);

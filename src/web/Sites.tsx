@@ -296,7 +296,14 @@ function PageDetails(props: {
 			<button type="button" className="btn btn-ghost btn-sm sites-back" onClick={props.onClose}>
 				<Icon name="back" size={14} /> All pages
 			</button>
-			<PagePicture project={project} env={env} path={path} url={preview} />
+			<PagePicture
+				// Publishing or a change makes the picture old.
+				key={`${page.modified} ${page.published}`}
+				project={project}
+				env={env}
+				path={path}
+				url={preview}
+			/>
 			<div>
 				<h3>{pageName(page)}</h3>
 				<span className="mono muted small">{path ?? page.at}</span>
@@ -438,7 +445,7 @@ function Publish(props: {
 			await what();
 		} catch (e) {
 			setError((e as Error).message);
-			setRefused(!!(e as { refused?: boolean }).refused);
+			if ((e as { refused?: boolean }).refused) setRefused(true);
 			setSignIn(!!(e as { signIn?: boolean }).signIn);
 		} finally {
 			setBusy(false);

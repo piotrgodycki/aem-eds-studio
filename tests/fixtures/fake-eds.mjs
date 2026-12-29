@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for the eds CLI: answers like `eds --json …` would, without an agent.
 // Every call's arguments are appended to $FAKE_EDS_LOG (one JSON array per line).
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 
 const args = process.argv.slice(2);
@@ -150,6 +150,9 @@ if (cmd === "agents") {
 		out({ type: "log", level: "error", message: process.env.FAKE_EDS_LIST_ERROR });
 		end(false);
 	}
+	// FAKE_EDS_LIST_GATE: the list is read, but isn't given until this file is there.
+	const gate = process.env.FAKE_EDS_LIST_GATE;
+	while (gate && !existsSync(gate)) await new Promise((r) => setTimeout(r, 20));
 	const page = (path, state, modified, published) => ({
 		at: path,
 		path,

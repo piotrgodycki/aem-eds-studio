@@ -32,24 +32,39 @@ export interface SitePages {
 	readAt: string;
 }
 
+/** Something the studio itself did to a page. */
+interface Note {
+	path: string;
+	did: "saved" | "published";
+	at: string;
+}
+
 const file = (projectId: string) => path.join(studioHome(), "pages", `${projectId}.json`);
 const inTurn = oneAtATime();
-const reading = new Map<string, Promise<SitePages>>();
+/** The readings under way, with what was done to the pages meanwhile: a reading may have missed it. */
+const reading = new Map<string, { list: Promise<SitePages>; notes: Note[] }>();
 
 /** The lists are kept by the link they were read through, so another author's never shows for this one. */
 const whereOf = (p: Project, env: Environment | undefined) =>
 	(env?.content ?? p.content)?.url ?? "repository";
+const readingKey = (p: Project, where: string) => `${p.id} ${where}`;
 
 const keptPages = (projectId: string) => readJson<Record<string, SitePages>>(file(projectId), {});
+const keepPages = (projectId: string, all: Record<string, SitePages>) =>
+	writeJson(file(projectId), all, { compact: true });
 
-function keep(projectId: string, where: string, list: SitePages): Promise<void> {
-	return inTurn(async () =>
-		writeJson(
-			file(projectId),
-			{ ...(await keptPages(projectId)), [where]: list },
-			{ compact: true },
-		),
-	);
+function applyNote(list: SitePages, note: Note): void {
+	const page = list.pages.find((p) => p.path === note.path);
+	if (!page) return;
+	if (note.did === "published") {
+		page.state = "live";
+		page.published = note.at;
+		return;
+	}
+	if (page.state === "live") page.state = "changed";
+	page.modified = note.at;
+	// Who the person is in AEM or DA isn't known here.
+	page.modifiedBy = null;
 }
 
 /**
@@ -65,18 +80,23 @@ export async function sitePages(
 	const where = whereOf(p, env);
 	const kept = fresh ? undefined : (await keptPages(p.id))[where];
 	if (kept) return kept;
-	const key = `${p.id} ${where}`;
+	const key = readingKey(p, where);
 	const underWay = reading.get(key);
-	if (underWay) return underWay;
-	const started = read()
-		.then(async ({ source, pages, more }) => {
+	if (underWay) return underWay.list;
+	const notes: Note[] = [];
+	const readAndKeep = async () => {
+		const { source, pages, more } = await read();
+		return inTurn(async () => {
 			const list = { source, pages, more, readAt: new Date().toISOString() };
-			await keep(p.id, where, list);
+			for (const note of notes) applyNote(list, note);
+			reading.delete(key);
+			await keepPages(p.id, { ...(await keptPages(p.id)), [where]: list });
 			return list;
-		})
-		.finally(() => reading.delete(key));
-	reading.set(key, started);
-	return started;
+		});
+	};
+	const list = readAndKeep().finally(() => reading.delete(key));
+	reading.set(key, { list, notes });
+	return list;
 }
 
 /** What the studio itself did to a page goes into the kept list, so it is right without reading it all again. */
@@ -84,22 +104,15 @@ export function notePage(
 	p: Project,
 	env: Environment | undefined,
 	pagePath: string,
-	did: "saved" | "published",
+	did: Note["did"],
 ): Promise<void> {
+	const where = whereOf(p, env);
+	const note = { path: pagePath, did, at: new Date().toISOString() };
 	return inTurn(async () => {
+		reading.get(readingKey(p, where))?.notes.push(note);
 		const all = await keptPages(p.id);
-		const page = all[whereOf(p, env)]?.pages.find((x) => x.path === pagePath);
-		if (!page) return;
-		const now = new Date().toISOString();
-		if (did === "published") {
-			page.state = "live";
-			page.published = now;
-		} else {
-			if (page.state === "live") page.state = "changed";
-			page.modified = now;
-			// Who the person is in AEM or DA isn't known here.
-			page.modifiedBy = null;
-		}
-		await writeJson(file(p.id), all, { compact: true });
+		if (!all[where]) return;
+		applyNote(all[where], note);
+		await keepPages(p.id, all);
 	});
 }

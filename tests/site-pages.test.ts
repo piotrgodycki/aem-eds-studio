@@ -75,6 +75,7 @@ beforeEach(() => rm(log, { force: true }));
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.stubEnv("FAKE_EDS_LIST_ERROR", "");
+	vi.stubEnv("FAKE_EDS_LIST_GATE", "");
 	vi.stubEnv("FAKE_EDS_PREVIEW_STATUS", "");
 });
 
@@ -134,12 +135,29 @@ describe("the pages of a site in DA", () => {
 		await req("POST", `${url}/content/publish`, { path: "/quiz", latest: true });
 		const now = await pages(url);
 		expect(stateOf(now, "/index")).toBe("changed");
+		const home = now.pages.find((p) => p.at === "/index");
+		expect(Date.now() - Date.parse(home?.modified ?? "")).toBeLessThan(60_000);
+		expect(home?.modifiedBy).toBeNull();
 		// Never published, so a save doesn't make it changed.
 		expect(stateOf(now, "/blog/post")).toBe("new");
 		expect(stateOf(now, "/quiz")).toBe("live");
 		const quiz = now.pages.find((p) => p.at === "/quiz");
 		expect(Date.now() - Date.parse(quiz?.published ?? "")).toBeLessThan(60_000);
 		expect(await lists()).toHaveLength(1);
+	});
+
+	it("keep a page published while the list was being read", async () => {
+		const url = await da();
+		const gate = path.join(tmp, "gate");
+		vi.stubEnv("FAKE_EDS_LIST_GATE", gate);
+		const reading = pages(url);
+		await vi.waitFor(async () => expect(await lists()).toHaveLength(1));
+		await req("POST", `${url}/content/publish`, { path: "/quiz" });
+		await writeFile(gate, "");
+		expect(stateOf(await reading, "/quiz")).toBe("live");
+		expect(stateOf(await pages(url), "/quiz")).toBe("live");
+		// The next reading is the site's own word again.
+		expect(stateOf(await pages(url, "?fresh=1"), "/quiz")).toBe("changed");
 	});
 
 	it("are previewed as they are now before one is published from Sites, and only there", async () => {
@@ -176,13 +194,15 @@ describe("the pages of a site in DA", () => {
 		});
 		expect((await req("GET", `${url}/pages/preview?path=/quiz`)).json).toEqual({ found: true });
 		expect((await req("GET", `${url}/pages/preview?path=/gone`)).json).toEqual({ found: false });
+		await req("GET", `${url}/pages/preview?path=/es/index`);
 		expect(asked).toEqual([
 			"https://main--site--acme.aem.page/quiz",
 			"https://main--site--acme.aem.page/gone",
+			"https://main--site--acme.aem.page/es/",
 		]);
 		const outside = await req("GET", `${url}/pages/preview?path=.evil.example/x`);
 		expect(outside.status).toBe(400);
-		expect(asked).toHaveLength(2);
+		expect(asked).toHaveLength(3);
 	});
 });
 
@@ -222,6 +242,13 @@ describe("the pages of a site in AEM", () => {
 		// AEM publishes the page as it is, so nothing is previewed first.
 		expect((await calls()).some((a) => a[0] === "preview")).toBe(false);
 		expect((await req("GET", `${url}/pages`)).status).toBe(400);
+		const asked: string[] = [];
+		vi.stubGlobal("fetch", async (at: string) => {
+			asked.push(at);
+			return new Response(null);
+		});
+		await req("GET", `${url}/pages/preview?path=/quiz&environment=Production`);
+		expect(asked).toEqual(["https://main--site-prod--acme.aem.page/quiz"]);
 	});
 
 	it("are listed, saved and published without the agent's model, which only a proposal takes", async () => {
