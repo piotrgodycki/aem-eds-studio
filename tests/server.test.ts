@@ -782,6 +782,20 @@ describe("studio API", () => {
 			settings: { ...ex.json, path: "/nowhere/on/this/machine" },
 		});
 		expect(elsewhere.json.error).toMatch(/local folder on another machine/);
+		// Into this project: what would change first, and nothing is saved until the second call.
+		const file = { ...ex.json, ticketKey: "SHOP" };
+		const preview = await req("POST", `/api/projects/${id}/import/preview`, { settings: file });
+		expect(preview.json.changes).toEqual(["model", "ticketKey"]);
+		expect((await req("GET", `/api/projects/${id}`)).json.ticketKey).toBe("STUDIO");
+		const into = await req("POST", `/api/projects/${id}/import`, { settings: file });
+		expect(into.json).toMatchObject({ ticketKey: "SHOP", model: { agent: "claude" } });
+		await req("PATCH", `/api/projects/${id}`, { ticketKey: "STUDIO" });
+
+		const team = await req("GET", `/api/projects/${id}/team-settings`);
+		expect(team.json).toMatchObject({ canShare: false, onMain: false, changed: [] });
+		const share = await req("POST", `/api/projects/${id}/team-settings/share`, { fields: [] });
+		expect(share.status).toBe(400);
+
 		const evil = await req("POST", "/api/projects/import", {
 			settings: { ...ex.json, model: { agent: "rm -rf" } },
 		});

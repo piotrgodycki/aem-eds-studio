@@ -4,11 +4,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/server/app.js";
 import { resetEds } from "../src/server/eds.js";
 import { stopAll } from "../src/server/jobs.js";
-import { editLinked, linkFolder } from "../src/server/linked.js";
+import { editLinked, githubLink, linkFolder, refreshLinked } from "../src/server/linked.js";
 import type { Project } from "../src/server/projects.js";
 import type { Migration } from "../src/web/api.js";
 
@@ -99,6 +99,26 @@ describe("linked repositories", () => {
 		await expect
 			.poll(async () => (await req("GET", `/api/projects/${id}/chats`)).json, { timeout: 5000 })
 			.toMatchObject([{ working: false, answeredAt: expect.any(String) }]);
+	});
+
+	it("makes a copy of a linked GitHub repository when it is first read", async () => {
+		// GitHub is a folder here, with one of the two repositories.
+		const github = path.join(tmp, "github");
+		await mkdir(path.join(github, "acme"), { recursive: true });
+		git(tmp, "clone", "-q", "--bare", blocks, path.join(github, "acme/blocks.git"));
+		vi.stubEnv("GIT_CONFIG_COUNT", "1");
+		vi.stubEnv("GIT_CONFIG_KEY_0", `url.file://${github}/.insteadOf`);
+		vi.stubEnv("GIT_CONFIG_VALUE_0", "https://github.com/");
+		try {
+			const [there, gone] = [githubLink("acme/blocks"), githubLink("acme/gone")];
+			expect(existsSync(there.path)).toBe(false);
+			// The second turn waits for the copy the first one is making.
+			const turns = await Promise.all([refreshLinked([there, gone]), refreshLinked([there])]);
+			expect(turns).toEqual([[there], [there]]);
+			expect(existsSync(there.path)).toBe(true);
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 
 	it("unlinks what the page leaves out", async () => {

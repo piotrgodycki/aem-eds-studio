@@ -8797,3 +8797,72 @@ label.release-pick {
 		width: 320px;
 	}
 }
+
+/* Project settings, Share: the settings the team keeps in .studio.json. */
+.team-note {
+	margin: 0;
+}
+.team-note > .small:first-child {
+	flex: 1;
+}
+.issue-tpl > .team-note {
+	margin: 0 20px 12px;
+}
+.team-file {
+	margin: 0;
+	padding: 14px 16px;
+	max-height: 320px;
+	overflow: auto;
+	border-block: 1px solid var(--line);
+	background: var(--ink);
+	color: var(--text-2);
+	font-size: 12.5px;
+	line-height: 1.6;
+}
+.team-file:last-child {
+	border-bottom: 0;
+	border-radius: 0 0 11px 11px;
+}
+.team-file + .set-row {
+	border-top: 0;
+}
+.team-list {
+	margin: 0;
+	padding: 6px 0;
+	list-style: none;
+}
+.team-list li {
+	display: grid;
+	grid-template-columns: 15px 160px minmax(0, 1fr);
+	align-items: center;
+	gap: 12px;
+	padding: 8px 16px;
+	font-size: 14px;
+}
+.team-list svg {
+	color: var(--muted);
+}
+.team-list strong,
+.team-diff strong {
+	font-weight: 500;
+}
+.team-list span,
+.team-diff span {
+	overflow-wrap: anywhere;
+}
+.team-diff {
+	display: grid;
+	grid-template-columns: 1.1fr 1fr 1.6fr;
+	gap: 14px 16px;
+	padding: 14px 16px;
+	font-size: 14px;
+}
+@media (max-width: 640px) {
+	.team-list li {
+		grid-template-columns: 15px minmax(0, 1fr);
+		gap: 2px 12px;
+	}
+	.team-list .muted {
+		grid-column: 2;
+	}
+}
