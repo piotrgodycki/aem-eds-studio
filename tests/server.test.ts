@@ -224,15 +224,21 @@ describe("studio API", () => {
 	});
 
 	it("refuses an eds that is too old", async () => {
-		process.env.FAKE_EDS_VERSION = "0.4.48";
+		// The release just below the minimum: a far older one would pass whatever the minimum is.
+		process.env.FAKE_EDS_VERSION = "0.4.166";
 		resetEds();
-		const r = await req("GET", "/api/status");
-		expect(r.json.eds).toMatchObject({
-			ok: false,
-			error: expect.stringMatching(/0\.4\.48 is too old/),
-		});
-		process.env.FAKE_EDS_VERSION = "";
-		resetEds();
+		try {
+			const r = await req("GET", "/api/status");
+			expect(r.json.eds).toMatchObject({
+				ok: false,
+				min: "0.4.167",
+				error: expect.stringMatching(/0\.4\.166 is too old: the studio needs 0\.4\.167 or newer/),
+			});
+		} finally {
+			// A failure here must not leave the old version for the tests that follow.
+			process.env.FAKE_EDS_VERSION = "";
+			resetEds();
+		}
 	});
 
 	it("adds a local Edge Delivery folder, and nothing else", async () => {
@@ -782,6 +788,20 @@ describe("studio API", () => {
 			settings: { ...ex.json, path: "/nowhere/on/this/machine" },
 		});
 		expect(elsewhere.json.error).toMatch(/local folder on another machine/);
+		// Into this project: what would change first, and nothing is saved until the second call.
+		const file = { ...ex.json, ticketKey: "SHOP" };
+		const preview = await req("POST", `/api/projects/${id}/import/preview`, { settings: file });
+		expect(preview.json.changes).toEqual(["model", "ticketKey"]);
+		expect((await req("GET", `/api/projects/${id}`)).json.ticketKey).toBe("STUDIO");
+		const into = await req("POST", `/api/projects/${id}/import`, { settings: file });
+		expect(into.json).toMatchObject({ ticketKey: "SHOP", model: { agent: "claude" } });
+		await req("PATCH", `/api/projects/${id}`, { ticketKey: "STUDIO" });
+
+		const team = await req("GET", `/api/projects/${id}/team-settings`);
+		expect(team.json).toMatchObject({ canShare: false, onMain: false, changed: [] });
+		const share = await req("POST", `/api/projects/${id}/team-settings/share`, { fields: [] });
+		expect(share.status).toBe(400);
+
 		const evil = await req("POST", "/api/projects/import", {
 			settings: { ...ex.json, model: { agent: "rm -rf" } },
 		});

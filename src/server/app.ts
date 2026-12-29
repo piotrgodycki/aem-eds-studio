@@ -146,11 +146,8 @@ import { aemToken, daToken, rumKey, slackWebhook } from "./project-secrets.js";
 import {
 	addGithubProject,
 	addLocalProject,
-	exportSettings,
 	getProject,
-	importSettings,
 	type Project,
-	parseSettings,
 	readProjects,
 	removeProject,
 	updateProject,
@@ -173,15 +170,23 @@ import { type CheckedPage, listReleases, releaseUnderWay, startRelease } from ".
 import { fetchReleasable } from "./releases.js";
 import { isOn, readSettings, updateSettings } from "./settings.js";
 import { type AgentInfo, setupChecks } from "./setup.js";
-import { setTailscaleServe, tailscaleState } from "./tailscale.js";
 import {
-	freshTeam,
+	applySettings,
+	exportSettings,
+	importPreview,
+	importSettings,
+	parseExport,
+	sharedFields,
+} from "./shared-settings.js";
+import { setTailscaleServe, tailscaleState } from "./tailscale.js";
+import { freshTeam, teamQueue } from "./team-files.js";
+import { revertSettings, shareSettings, syncSettings } from "./team-settings.js";
+import {
 	revertTemplate,
 	shareOf,
 	sharePulls,
 	shareTemplate,
 	syncTeam,
-	templateQueue,
 	unshareTemplate,
 } from "./team-templates.js";
 import {
@@ -670,7 +675,8 @@ export function createApp(opts: {
 	app.post("/api/projects", async (c) => {
 		const b = await body(c);
 		const p = b.repo ? await addGithubProject(v.repo(b.repo)) : await addLocalProject(b.path);
-		return c.json(p, 201);
+		// With the team's settings from the start, when the repository has them.
+		return c.json((await teamSettings(p.id)).project, 201);
 	});
 	app.get("/api/projects/:id", async (c) => c.json(await project(c.req.param("id"))));
 	app.patch("/api/projects/:id", async (c) => {
@@ -734,10 +740,43 @@ export function createApp(opts: {
 	});
 	app.post("/api/projects/import", async (c) => {
 		const { project: p, created } = await importSettings(
-			parseSettings((await body(c)).settings),
+			parseExport((await body(c)).settings),
 			repoOf,
 		);
 		return c.json({ project: p, created }, created ? 201 : 200);
+	});
+	// The settings the team keeps in .studio.json (team-settings.ts): the page asks when a project opens.
+	const teamSettings = async (id: string) => {
+		const p = await project(id);
+		const repo = await repoOf(p);
+		return teamQueue(p.path, () => syncSettings(id, repo));
+	};
+	app.get("/api/projects/:id/team-settings", async (c) => {
+		const p = await project(c.req.param("id"));
+		await freshTeam(p.path);
+		return c.json(await teamSettings(p.id));
+	});
+	app.post("/api/projects/:id/team-settings/share", async (c) => {
+		const p = await project(c.req.param("id"));
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
+		const fields = sharedFields((await body(c)).fields);
+		const { warning } = await teamQueue(p.path, () => shareSettings(p.id, repo, fields));
+		return c.json({ ...(await teamSettings(p.id)), ...(warning ? { warning } : {}) });
+	});
+	app.post("/api/projects/:id/team-settings/revert", async (c) => {
+		const p = await project(c.req.param("id"));
+		await teamQueue(p.path, () => revertSettings(p.id));
+		return c.json(await teamSettings(p.id));
+	});
+	// Settings from a file into this project: what would change, then the change.
+	app.post("/api/projects/:id/import/preview", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json(importPreview(p, parseExport((await body(c)).settings)));
+	});
+	app.post("/api/projects/:id/import", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json(await applySettings(p.id, parseExport((await body(c)).settings).shared));
 	});
 	/** A screen read from the project's GitHub repository: 404 without one, 401 when GitHub isn't connected. */
 	const fromGithub =
@@ -1707,10 +1746,10 @@ export function createApp(opts: {
 	app.get("/api/projects/:id/migration", async (c) => {
 		const p = await project(c.req.param("id"));
 		const linked = p.linked ?? [];
-		await refreshLinked(linked);
+		const readable = await refreshLinked(linked);
 		const sources = [];
 		let error = "";
-		for (const { name, path: dir } of linked) {
+		for (const { name, path: dir } of readable) {
 			const job = await startJob({
 				projectId: p.id,
 				cwd: p.path,
@@ -1720,10 +1759,7 @@ export function createApp(opts: {
 			const done = await waitForJob(job.id);
 			const scan = done.events.find((e) => e.type === "migration-scan")?.scan;
 			if (scan) sources.push({ name, scan });
-			else
-				error = /unknown command/.test(jobError(done))
-					? "Reading an AEM project needs aem-eds-kit 0.4.166 or newer."
-					: jobError(done);
+			else error = jobError(done);
 		}
 		return c.json({
 			linked: linked.length,
@@ -1949,7 +1985,7 @@ export function createApp(opts: {
 		const p = await project(c.req.param("id"));
 		await freshTeam(p.path);
 		const pulls = await sharePulls(await repoOf(p));
-		const specs = await templateQueue(p.path, async () => {
+		const specs = await teamQueue(p.path, async () => {
 			await syncTeam(p.path).catch((e: Error) =>
 				log.warn(`The team's templates can't be read: ${e.message}`),
 			);
@@ -1964,14 +2000,14 @@ export function createApp(opts: {
 	app.put("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const spec = v.templateSpec({ ...(await body(c)), name: c.req.param("name") });
-		await templateQueue(p.path, () => saveTemplate(p.path, spec));
+		await teamQueue(p.path, () => saveTemplate(p.path, spec));
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, spec.name, pulls) });
 	});
 	app.delete("/api/projects/:id/templates/:name", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
-		return c.json({ removed: await templateQueue(p.path, () => deleteTemplate(p.path, name)) });
+		return c.json({ removed: await teamQueue(p.path, () => deleteTemplate(p.path, name)) });
 	});
 	// The team's templates are in the repository (team-templates.ts): a pull request adds,
 	// changes or, with `remove`, removes one.
@@ -1981,12 +2017,12 @@ export function createApp(opts: {
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "This project has no GitHub repository." }, 400);
 		const ask = (await body(c)).remove ? unshareTemplate : shareTemplate;
-		return c.json(await templateQueue(p.path, () => ask(p.path, repo, name)));
+		return c.json(await teamQueue(p.path, () => ask(p.path, repo, name)));
 	});
 	app.post("/api/projects/:id/templates/:name/revert", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
-		const spec = await templateQueue(p.path, () => revertTemplate(p.path, name));
+		const spec = await teamQueue(p.path, () => revertTemplate(p.path, name));
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
 	});
