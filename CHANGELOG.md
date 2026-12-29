@@ -32,6 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+- On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
 - The site no longer scrolls sideways on a phone where the cube's orbit is wider than the screen (STUDIO-533)
 - A debug screenshot no longer ships among a release's files (STUDIO-506)
 

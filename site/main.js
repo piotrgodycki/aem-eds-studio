@@ -47,8 +47,9 @@
 	// ── The app window ──
 	// Only the first screenshot is in the markup's `src`. The others load when
 	// their tab is first picked, so the page opens with one picture.
+	// The guide has no app window, so it has no tabs either.
 	const tabList = document.querySelector(".screen-tabs");
-	const tabs = [...tabList.querySelectorAll("button")];
+	const tabs = [...(tabList?.querySelectorAll("button") ?? [])];
 	const screens = document.querySelectorAll(".window-screens img");
 	const caption = document.querySelector(".screen-caption");
 	const showScreen = (tab) => {
@@ -69,7 +70,7 @@
 	}
 	// Until then the screens change by themselves. The line over a tab is the
 	// clock: when it has filled, the next screen is shown.
-	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	if (tabList && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		tabList.classList.add("is-playing");
 		tabList.addEventListener("animationend", (event) => {
 			if (event.animationName !== "tab-fill") return;
