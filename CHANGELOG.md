@@ -40,6 +40,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+- A draft's review is free again when a change ends. Before, the first change kept it busy until the draft was opened again, so a later message only waited and never started (STUDIO-564)
 - On macOS the studio's window and its Dock icon no longer vanish right after the app starts. The agents palette still shows on every desktop and above full screen apps while the studio is minimized (STUDIO-559)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
