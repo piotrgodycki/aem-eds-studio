@@ -40,6 +40,18 @@ describe("the Project settings draft", () => {
 		]);
 	});
 
+	it("saves the environments as their own part", () => {
+		const base = draftOf(project, null);
+		expect(base.environments).toEqual([]);
+		const environments = [
+			{ name: "Stage", content: { source: "ue" as const, url: "" }, site: "site", live: true },
+		];
+		expect(changedParts({ ...base, environments }, base)).toEqual(["environments"]);
+		expect(changedParts(base, draftOf({ ...project, environments }, null))).toEqual([
+			"environments",
+		]);
+	});
+
 	it("names each part that changed", () => {
 		const base = draftOf(project, null);
 		const draft = {

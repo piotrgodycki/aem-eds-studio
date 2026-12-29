@@ -82,6 +82,10 @@ async function detect(
 	return { kind: "other", mount };
 }
 
+/** The AEM author a Universal Editor link opens, e.g. author-p1-e2.adobeaemcloud.com. */
+export const authorIn = (url: string | null | undefined): string | null =>
+	url?.match(/author-[a-z0-9-]+\.adobeaemcloud\.com/i)?.[0].toLowerCase() ?? null;
+
 /** The AEM author of a site edited in the Universal Editor, when it is known. Null for any other site. */
 export async function aemSite(
 	root: string,
@@ -89,8 +93,7 @@ export async function aemSite(
 ): Promise<{ author: string | null } | null> {
 	const { kind, mount } = await detect(root);
 	if ((saved?.source ?? kind) !== "ue") return null;
-	const author = /author-[a-z0-9-]+\.adobeaemcloud\.com/i;
-	return { author: saved?.url.match(author)?.[0] ?? mount?.match(author)?.[0] ?? null };
+	return { author: authorIn(saved?.url) ?? authorIn(mount) };
 }
 
 /** The DA editor for a site: from its content.da.live mountpoint, else from its GitHub repository. */

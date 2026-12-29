@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Environments, for a site with a separate AEM author for stage and for production on the same code. Add them in Project settings under Content: a name, the Universal Editor link, the Edge Delivery site and which one visitors see. A switch beside the project's name picks the one you edit, and the studio starts on one visitors don't see. A text change from the chat names its environment and stays with it, and publishing on the live one asks once more. A project with one author looks as before. Needs aem-eds-kit 0.4.173 (STUDIO-561)
 - Connect Figma, in Settings under Connections: sign in on Figma's own page instead of pasting a personal token, and access renews by itself. It goes through your team's own private Figma app: one person creates it once, with the redirect URL and scope shown there, and everyone enters its client ID and secret, which stay in the system keychain. A personal token still works. Needs aem-eds-kit 0.4.167 (STUDIO-549)
 - Migration, a new screen under Site: link the AEM 6.5 or AEM as a Cloud Service project's repository and the studio reads what it holds, with no agent. Every component is sorted into the agent ports it, a standard block, nothing to build or needs a decision, with how often the content uses it. The estimate counts your team's hours for one component, kept on the project, and Copy as an estimate gives it as text. Migrate in chat and Ask in chat start the request for one component. Needs aem-eds-kit 0.4.166 (STUDIO-539)
 - Comments in a review: Select an element, say what is wrong, add pictures and press Comment. It stays pinned there with a number and no agent starts. The list beside the preview has Fix with the agent, for one comment or all of them, and Resolve. For QA, Enter leaves a comment. Comments still open when the pull request is opened go into its description, with their pictures (STUDIO-527)
@@ -33,6 +34,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+- A site whose production has its own Edge Delivery site: the preview after a saved text, the Live link, and the page previews, the wait for the code and the check in Releases use that site once it is set as the live environment. They went to the site named after the repository (STUDIO-561)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
 - The site no longer scrolls sideways on a phone where the cube's orbit is wider than the screen (STUDIO-533)

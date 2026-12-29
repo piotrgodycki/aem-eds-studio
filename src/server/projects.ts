@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
+import { defaultContent, type Environment } from "./environments.js";
 import { cloneRepo } from "./github.js";
 import type { LinkedRepo } from "./linked.js";
 import type { MigrationHours } from "./migration.js";
@@ -31,6 +32,8 @@ export interface Project {
 	ticketKey?: string;
 	/** Where authors edit the site's pages (DA or the Universal Editor), for the studio to link to. */
 	content?: ContentLink;
+	/** Its AEM environments, e.g. Stage and Production, when it has more than one author. */
+	environments?: Environment[];
 	/** The site's domain as RUM records it, e.g. www.example.com, for the Performance tab. */
 	rumDomain?: string;
 	/** The team's tracker when it isn't GitHub Issues: QA reports open Bugs there. */
@@ -149,6 +152,7 @@ type ProjectPatch = Partial<
 		| "model"
 		| "ticketKey"
 		| "content"
+		| "environments"
 		| "rumDomain"
 		| "tracker"
 		| "linked"
@@ -196,6 +200,11 @@ function applyPatch(p: Project, patch: ProjectPatch): void {
 	if ("content" in patch) {
 		if (patch.content) p.content = patch.content;
 		else delete p.content;
+	}
+	if ("environments" in patch) {
+		p.environments = patch.environments;
+		// What reads the one link of a project, like the kind of its content, follows the environments.
+		if (patch.environments) p.content = defaultContent(patch.environments);
 	}
 }
 

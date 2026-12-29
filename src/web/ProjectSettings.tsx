@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type Project } from "./api.js";
+import { api, type Environment, type Project } from "./api.js";
 import { confirmAction } from "./Confirm.js";
 import { ContentRows, useContent } from "./ContentLink.js";
+import { EnvironmentRows } from "./EnvironmentRows.js";
+import { authorOf, firstEnvironments } from "./environments.js";
 import { Icon } from "./Icon.js";
 import { LinkedRepos } from "./LinkedRepos.js";
 import { ModelPicker } from "./ModelPicker.js";
@@ -27,7 +29,7 @@ export type SettingsPane =
 
 /**
  * The project's settings: its default agent, tickets, content and tokens,
- * sharing and removing it. The agent, ticket key, tracker and content link are
+ * sharing and removing it. The agent, ticket key, tracker, content link and environments are
  * edited as one draft and saved together by Save changes in the foot.
  */
 export function ProjectSettings(props: {
@@ -54,6 +56,12 @@ export function ProjectSettings(props: {
 		setError("");
 		setDraft((d) => ({ ...d, [part]: value }));
 	};
+	/** One environment left is a project like any other: its link is the content link again. */
+	const editEnvironments = (list: Environment[]) => {
+		if (list.length > 1) return edit("environments", list);
+		edit("environments", []);
+		if (list[0]) edit("content", list[0].content);
+	};
 	const changed = changedParts(draft, base);
 
 	const discard = () => {
@@ -67,6 +75,7 @@ export function ProjectSettings(props: {
 		if (part === "agent") return api.setModel(project.id, draft.agent);
 		if (part === "ticketKey") return api.setTicketKey(project.id, draft.ticketKey);
 		if (part === "content") return api.setContent(project.id, contentOf(draft.content));
+		if (part === "environments") return api.setEnvironments(project.id, draft.environments);
 		if (part === "rumDomain") return api.setRumDomain(project.id, draft.rumDomain);
 		const tracker = trackerOf(draft.tracker);
 		const saved = await api.setTracker(project.id, tracker);
@@ -254,9 +263,26 @@ export function ProjectSettings(props: {
 						title="Content"
 						lead="Where the site's pages are edited, and the tokens for it."
 					/>
-					<Group title="Authoring">
-						<ContentRows info={info} value={draft.content} onChange={(c) => edit("content", c)} />
-					</Group>
+					{draft.environments.length > 0 ? (
+						<Group title="Environments">
+							<EnvironmentRows value={draft.environments} onChange={editEnvironments} />
+						</Group>
+					) : (
+						<Group title="Authoring">
+							<ContentRows info={info} value={draft.content} onChange={(c) => edit("content", c)} />
+							{draft.content.source === "ue" && authorOf(draft.content) && (
+								<Row label="Environments" hint="For a site with a separate AEM for stage.">
+									<button
+										type="button"
+										className="btn btn-outline btn-sm"
+										onClick={() => editEnvironments(firstEnvironments(project, draft.content))}
+									>
+										<Icon name="plus" size={14} /> Add environment
+									</button>
+								</Row>
+							)}
+						</Group>
+					)}
 					<Group title="Tokens">
 						<ProjectTokenSetting project={project} kind="da" />
 						<ProjectTokenSetting project={project} kind="aem" />

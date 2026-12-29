@@ -48,8 +48,12 @@ const rawPull = (over: Partial<RawPull> = {}): RawPull => ({
 	commits: { nodes: [{ commit: { statusCheckRollup: { state: "SUCCESS" } } }] },
 	...over,
 });
-const sorted = (pulls: RawPull[], issues: RawReleasable["issues"]["nodes"] = []) =>
-	sortReleasable("acme/site", {
+const sorted = (
+	pulls: RawPull[],
+	issues: RawReleasable["issues"]["nodes"] = [],
+	site = "acme/site",
+) =>
+	sortReleasable("acme/site", site, {
 		defaultBranchRef: { name: "main" },
 		pullRequests: { nodes: pulls },
 		issues: { nodes: issues },
@@ -116,6 +120,8 @@ describe("what can be released", () => {
 			author: { login: "maria" },
 			labels: label("publish-request"),
 		};
+		const [onProd] = sorted([], [issue], "acme/site-prod").pages;
+		expect(onProd.preview).toBe("https://main--site-prod--acme.aem.page/pricing");
 		const { pages } = sorted([], [issue, { ...issue, title: "Publish the prices" }]);
 		expect(pages).toEqual([
 			{
@@ -181,6 +187,7 @@ describe("a release", () => {
 	/** What reached GitHub and the tools, in order. */
 	let calls: string[];
 	let refuseMerge: number | null;
+	let codeUrl = "";
 
 	beforeEach(async () => {
 		home = await mkdtemp(path.join(os.tmpdir(), "studio-releases-"));
@@ -200,6 +207,7 @@ describe("a release", () => {
 				return Response.json({ content: Buffer.from("new code").toString("base64") });
 			if (url.includes(".aem.live/")) {
 				calls.push("live code");
+				codeUrl = url;
 				return new Response("new code");
 			}
 			return Response.json({ allow_merge_commit: true });
@@ -235,6 +243,7 @@ describe("a release", () => {
 	const plan = {
 		projectId: "site",
 		repo: "acme/site",
+		site: "acme/site-prod",
 		by: "tom",
 		notes: "",
 		pulls: [pull, second],
@@ -261,6 +270,10 @@ describe("a release", () => {
 		]);
 		expect(r).toMatchObject({ status: "done", by: "tom", pages: ["/pricing"] });
 		expect(new Set(status(r))).toEqual(new Set(["done"]));
+		// The code is looked for on the live environment's site, not on the repository's.
+		expect(codeUrl).toBe(
+			"https://main--site-prod--acme.aem.live/blocks/pricing-table/pricing-table.js",
+		);
 	});
 
 	it("stops at the first step that fails, so no page goes live without its code", async () => {

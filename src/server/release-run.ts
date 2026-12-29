@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { previewUrl } from "./board.js";
 import { defaultBranchFile, mergePull } from "./github.js";
+import { liveSite } from "./gtm-sheet.js";
 import { readJson, writeJson } from "./json-file.js";
 import { log } from "./log.js";
 import { oneAtATime } from "./one-at-a-time.js";
@@ -139,8 +139,8 @@ const LIVE_WITHIN_MS = 3 * 60_000;
  * Waits until the live site serves the merged code, by one of its files. Returns
  * false when the site doesn't let the studio look.
  */
-async function waitForCode(repo: string, codeFile: string): Promise<boolean> {
-	const url = `${previewUrl(repo, "main").replace(".aem.page", ".aem.live")}${codeFile}`;
+async function waitForCode(repo: string, site: string, codeFile: string): Promise<boolean> {
+	const url = `${liveSite(site)}/${codeFile}`;
 	const until = Date.now() + LIVE_WITHIN_MS;
 	while (Date.now() < until) {
 		const res = await fetch(url, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
@@ -164,6 +164,8 @@ export function releaseTitle(pulls: Array<{ title: string }>, pages: string[]): 
 interface ReleasePlan {
 	projectId: string;
 	repo: string;
+	/** The live Edge Delivery site, owner/site: the repository's name unless the project has environments. */
+	site: string;
 	by: string | null;
 	notes: string;
 	pulls: ReleasePull[];
@@ -172,7 +174,7 @@ interface ReleasePlan {
 
 /** Starts a release and answers right away; `listReleases` shows how it goes. */
 export async function startRelease(plan: ReleasePlan, tools: ReleaseTools): Promise<Release> {
-	const { projectId, repo, pulls, pages } = plan;
+	const { projectId, repo, site, pulls, pages } = plan;
 	if (running.has(projectId)) throw new InputError("A release is already under way.");
 	const paths = pages.map((p) => p.path);
 	const blocks = [...new Set(pulls.flatMap((p) => p.blocks))];
@@ -207,7 +209,7 @@ export async function startRelease(plan: ReleasePlan, tools: ReleaseTools): Prom
 					{
 						title: "Wait for the code on the live site",
 						run: async () =>
-							(await waitForCode(repo, codeFile))
+							(await waitForCode(repo, site, codeFile))
 								? undefined
 								: "The live site asks for a sign-in, so this couldn't be checked",
 					},

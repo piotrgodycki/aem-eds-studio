@@ -1,0 +1,224 @@
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "../src/server/app.js";
+import { resetEds } from "../src/server/eds.js";
+import { type Environment, environments } from "../src/server/environments.js";
+import { stopAll } from "../src/server/jobs.js";
+import {
+	currentEnvironment,
+	firstEnvironments,
+	pickEnvironment,
+	withoutEnvironment,
+} from "../src/web/environments.js";
+
+vi.mock("../src/server/aem-connection.js", async (original) => ({
+	...(await original<typeof import("../src/server/aem-connection.js")>()),
+	aemConnections: async () => [{ agent: "claude", name: "Claude Code", status: "signed-in" }],
+}));
+
+const link = (author: string) => ({
+	source: "ue" as const,
+	url: `https://experience.adobe.com/#/@acme/aem/editor/canvas/${author}.adobeaemcloud.com/content/site/index.html`,
+});
+const prod: Environment = {
+	name: "Production",
+	content: link("author-p1-e2"),
+	site: "site-prod",
+	live: true,
+};
+const stage: Environment = {
+	name: "Stage",
+	content: link("author-p1-e1"),
+	site: "site",
+	live: false,
+};
+
+describe("a list of environments", () => {
+	it("is kept as given, trimmed and in lower case where addresses are", () => {
+		expect(environments([prod, { ...stage, name: " Stage ", site: "Site" }])).toEqual([
+			prod,
+			stage,
+		]);
+		expect(environments([])).toBeUndefined();
+		expect(environments(null)).toBeUndefined();
+	});
+
+	it.each([
+		["no name", [prod, { ...stage, name: " " }], /Name each/],
+		["the same name", [prod, { ...stage, name: "production" }], /same name/],
+		["the same author", [prod, { ...stage, content: prod.content }], /same AEM author/],
+		["the same site", [prod, { ...stage, site: "site-prod" }], /same Edge Delivery site/],
+		["no link", [prod, { ...stage, content: { source: "ue", url: "" } }], /link of Stage/],
+		[
+			"a link without an author",
+			[prod, { ...stage, content: { source: "ue", url: "https://experience.adobe.com/#/x" } }],
+			/no AEM author/,
+		],
+		["a site that is an address", [prod, { ...stage, site: "stage.example.com" }], /site of Stage/],
+		["two live ones", [prod, { ...stage, live: true }], /one environment visitors see/],
+		["no live one", [{ ...prod, live: false }, stage], /one environment visitors see/],
+		["something else than a list", "Stage", /list/],
+	])("is refused with %s", (_, list, why) => {
+		expect(() => environments(list)).toThrow(why);
+	});
+});
+
+describe("the environment on show", () => {
+	it("is one visitors don't see until another is picked, in that project only", () => {
+		const project = { id: "one", environments: [prod, stage] };
+		expect(currentEnvironment(project)).toBe(stage);
+		pickEnvironment("one", "Production");
+		expect(currentEnvironment(project)).toBe(prod);
+		expect(currentEnvironment({ ...project, id: "two" })).toBe(stage);
+		// Renamed in Project settings meanwhile.
+		expect(currentEnvironment({ id: "one", environments: [stage] })).toBe(stage);
+		expect(currentEnvironment({ id: "one" })).toBeUndefined();
+	});
+
+	it("starts from the project's one link as the live environment, and always keeps one live", () => {
+		const github = { type: "github" as const, repo: "acme/Site" };
+		const project = { id: "one", name: "site", path: "/site", source: github };
+		const list = firstEnvironments(project, prod.content);
+		expect(list.map((e) => [e.name, e.site, e.live])).toEqual([
+			["Stage", "", false],
+			["Production", "site", true],
+		]);
+		expect(withoutEnvironment([stage, prod], 1)).toEqual([{ ...stage, live: true }]);
+		expect(withoutEnvironment([stage, prod], 0)).toEqual([prod]);
+	});
+});
+
+describe("a page change in a project with environments", () => {
+	const here = path.dirname(fileURLToPath(import.meta.url));
+	const app = createApp({ key: null, webDir: undefined });
+	let tmp: string;
+	let log: string;
+	let url: string;
+	const req = async (method: string, at: string, body?: unknown) => {
+		const res = await app.request(`http://127.0.0.1:4600${at}`, {
+			method,
+			headers: { host: "127.0.0.1:4600", "content-type": "application/json" },
+			body: body === undefined ? undefined : JSON.stringify(body),
+		});
+		return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+	};
+	const calls = async (command: string) =>
+		(await readFile(log, "utf-8").catch(() => ""))
+			.split("\n")
+			.filter(Boolean)
+			.map((l) => (JSON.parse(l) as string[]).filter((a) => !a.startsWith("--no-color")))
+			.filter((a) => a.join(" ").includes(command));
+	const flag = (call: string[], name: string) => call[call.indexOf(name) + 1];
+
+	beforeAll(async () => {
+		tmp = await mkdtemp(path.join(os.tmpdir(), "studio-env-"));
+		log = path.join(tmp, "eds.log");
+		const site = path.join(tmp, "site");
+		await mkdir(site);
+		await writeFile(path.join(site, "component-models.json"), "[]");
+		await writeFile(path.join(site, "head.html"), "");
+		execFileSync("git", ["init", "-q"], { cwd: site });
+		execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
+			cwd: site,
+		});
+		vi.stubEnv("AEM_EDS_STUDIO_HOME", path.join(tmp, "home"));
+		vi.stubEnv("EDS_BIN", path.join(here, "fixtures", "fake-eds.mjs"));
+		vi.stubEnv("FAKE_EDS_LOG", log);
+		resetEds();
+		const { json } = await req("POST", "/api/projects", { path: site });
+		url = `/api/projects/${json.id}`;
+	});
+	afterAll(async () => {
+		stopAll();
+		vi.unstubAllEnvs();
+		resetEds();
+		await rm(tmp, { recursive: true, force: true });
+	});
+	beforeEach(async () => {
+		await rm(log, { force: true });
+		expect((await req("PATCH", url, { environments: [prod, stage] })).status).toBe(200);
+	});
+
+	it("goes to the AEM author and the site of the environment it names", async () => {
+		const made = await req("POST", `${url}/content/propose`, {
+			path: "/quiz",
+			change: "Shorter",
+			environment: "Stage",
+		});
+		expect(made.status).toBe(200);
+		expect(flag((await calls("content propose"))[0], "--author")).toBe(
+			"author-p1-e1.adobeaemcloud.com",
+		);
+		expect(flag((await calls("ue open"))[0], "--author")).toBe("author-p1-e1.adobeaemcloud.com");
+
+		const file = "tmp/eds-cli/content/quiz-1700000000.html";
+		await req("POST", `${url}/content/put`, { path: "/quiz", file, environment: "Production" });
+		const [put] = await calls("content put");
+		expect(flag(put, "--author")).toBe("author-p1-e2.adobeaemcloud.com");
+		expect(flag(put, "--site")).toBe("site-prod");
+
+		const live = await req("POST", `${url}/content/publish`, {
+			path: "/quiz",
+			environment: "Production",
+		});
+		expect(live.json.live).toBe("https://main--site-prod--acme.aem.live/quiz");
+		expect(flag((await calls("content publish"))[0], "--author")).toBe(
+			"author-p1-e2.adobeaemcloud.com",
+		);
+	});
+
+	it("runs nothing when the environment isn't named, or is gone", async () => {
+		const file = "tmp/eds-cli/content/quiz-1700000000.html";
+		for (const environment of [undefined, "Preprod"])
+			for (const [step, body] of [
+				["propose", { change: "Shorter" }],
+				["put", { file }],
+				["publish", {}],
+				["publish-request", {}],
+			] as const) {
+				const r = await req("POST", `${url}/content/${step}`, {
+					path: "/quiz",
+					environment,
+					...body,
+				});
+				expect([step, r.status]).toEqual([step, 400]);
+			}
+		expect(await calls("content")).toEqual([]);
+	});
+
+	it("asks a developer to publish only on the live environment", async () => {
+		const r = await req("POST", `${url}/content/publish-request`, {
+			path: "/quiz",
+			environment: "Stage",
+		});
+		expect(r.status).toBe(400);
+		expect(r.json.error).toContain("Stage");
+	});
+
+	it("reads the live site of the live environment", async () => {
+		await req("POST", `${url}/page-meta/check`, {});
+		expect(flag((await calls("track page-check"))[0], "--base")).toBe(
+			"https://main--site-prod--acme.aem.page/",
+		);
+	});
+
+	it("is a project with one link again once the environments are gone", async () => {
+		const saved = await req("GET", url);
+		expect(saved.json.content).toEqual(stage.content);
+		expect((await req("PATCH", url, { environments: [prod] })).status).toBe(200);
+		const back = await req("PATCH", url, { environments: [] });
+		expect(back.json).not.toHaveProperty("environments");
+		expect(back.json.content).toEqual(prod.content);
+		await req("POST", `${url}/content/put`, {
+			path: "/quiz",
+			file: "tmp/eds-cli/content/quiz-1700000000.html",
+		});
+		const [put] = await calls("content put");
+		expect(flag(put, "--author")).toBe("author-p1-e2.adobeaemcloud.com");
+		expect(put).not.toContain("--site");
+	});
+});

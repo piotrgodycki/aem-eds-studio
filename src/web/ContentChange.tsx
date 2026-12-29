@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AemAccounts } from "./AemAccount.js";
-import { api, type ContentProposal, type Project } from "./api.js";
+import { api, type ContentProposal, type Environment, type Project } from "./api.js";
+import { confirmAction } from "./Confirm.js";
+import { EnvironmentTag } from "./EnvironmentMenu.js";
+import { useEnvironment } from "./environments.js";
 import { Icon } from "./Icon.js";
 
 /**
@@ -8,7 +11,8 @@ import { Icon } from "./Icon.js";
  * change" has the agent make it (nothing is written yet), the sections that
  * differ show before and after, Accept writes the page to DA or AEM and previews it,
  * and Publish puts it live. A page in AEM asks for the Adobe sign-in first. Each step waits for the person. When the person's
- * AEM role doesn't allow publishing, the card asks a developer instead.
+ * AEM role doesn't allow publishing, the card asks a developer instead. In a project
+ * with environments the card names its own, and publishing on the live one asks once more.
  */
 export function ContentChange(props: {
 	project: Project;
@@ -20,6 +24,11 @@ export function ContentChange(props: {
 	confirmed?: boolean;
 }) {
 	const { project, path } = props;
+	const current = useEnvironment(project);
+	/** Where the change was made: it stays there, whatever is picked later. */
+	const [madeFor, setMadeFor] = useState<Environment>();
+	const env = madeFor ?? current;
+	const on = env ? ` on ${env.name}` : "";
 	const [step, setStep] = useState<"" | "proposing" | "saving" | "publishing" | "asking">("");
 	const [proposal, setProposal] = useState<ContentProposal | null>(null);
 	const [preview, setPreview] = useState<string | null | undefined>(undefined);
@@ -45,9 +54,26 @@ export function ContentChange(props: {
 		}
 	};
 	const propose = () =>
-		run("proposing", async () =>
-			setProposal(await api.proposeContent(project.id, path, props.change)),
+		run("proposing", async () => {
+			const made = await api.proposeContent(project.id, path, props.change, env?.name);
+			setMadeFor(env);
+			setProposal(made);
+		});
+	const publish = async () => {
+		const sure =
+			!env?.live ||
+			(await confirmAction({
+				title: `Publish${on}?`,
+				item: path,
+				detail: "Visitors see the new text right away.",
+				action: "Publish",
+				icon: "globe",
+			}));
+		if (!sure) return;
+		await run("publishing", async () =>
+			setLive((await api.publishContent(project.id, path, env?.name)).live),
 		);
+	};
 	// A yes in words shows the change once, as the check would.
 	const shown = useRef(false);
 	useEffect(() => {
@@ -68,6 +94,7 @@ export function ContentChange(props: {
 					</strong>
 					<span className="muted small">“{props.change}”</span>
 				</span>
+				{env && !props.past && <EnvironmentTag env={env} />}
 				{!proposal && !props.past && (
 					<button
 						type="button"
@@ -118,12 +145,18 @@ export function ContentChange(props: {
 								disabled={step !== "" || !proposal.sections.length}
 								onClick={() =>
 									void run("saving", async () =>
-										setPreview((await api.saveContent(project.id, path, proposal.file)).preview),
+										setPreview(
+											(await api.saveContent(project.id, path, proposal.file, env?.name)).preview,
+										),
 									)
 								}
 							>
 								<Icon name="check" size={14} />{" "}
-								{step === "saving" ? "Saving…" : "Accept and preview"}
+								{step === "saving"
+									? "Saving…"
+									: env
+										? `Save${on} and preview`
+										: "Accept and preview"}
 							</button>
 						</div>
 					) : (
@@ -147,14 +180,22 @@ export function ContentChange(props: {
 								<a href={asked.url} target="_blank" rel="noreferrer" className="small push-right">
 									A developer was asked in #{asked.number} ↗
 								</a>
-							) : refused ? (
+							) : refused && (!env || env.live) ? (
 								<button
 									type="button"
 									className="btn btn-accent btn-sm push-right"
 									disabled={step !== ""}
 									onClick={() =>
 										void run("asking", async () => {
-											setAsked(await api.requestPublish(project.id, path, preview, props.change));
+											setAsked(
+												await api.requestPublish(
+													project.id,
+													path,
+													preview,
+													props.change,
+													env?.name,
+												),
+											);
 											setError("");
 										})
 									}
@@ -166,13 +207,9 @@ export function ContentChange(props: {
 									type="button"
 									className="btn btn-outline btn-sm push-right"
 									disabled={step !== ""}
-									onClick={() =>
-										void run("publishing", async () =>
-											setLive((await api.publishContent(project.id, path)).live),
-										)
-									}
+									onClick={() => void publish()}
 								>
-									{step === "publishing" ? "Publishing…" : "Publish"}
+									{step === "publishing" ? "Publishing…" : `Publish${on}`}
 								</button>
 							)}
 						</div>

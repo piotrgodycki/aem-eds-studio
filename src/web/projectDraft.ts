@@ -1,4 +1,11 @@
-import type { ContentInfo, ContentLink, ModelChoice, Project, Tracker } from "./api.js";
+import type {
+	ContentInfo,
+	ContentLink,
+	Environment,
+	ModelChoice,
+	Project,
+	Tracker,
+} from "./api.js";
 
 /** The tracker as Project settings edits it: every field kept while the kind is switched. */
 export interface TrackerDraft {
@@ -19,13 +26,23 @@ export interface ProjectDraft {
 	ticketKey: string;
 	tracker: TrackerDraft;
 	content: ContentLink;
+	/** Empty while the project has a single AEM author, or none. */
+	environments: Environment[];
 	/** The domain Adobe records the site's visits for. */
 	rumDomain: string;
 }
 
 export type DraftPart = keyof ProjectDraft;
 
-const PARTS: DraftPart[] = ["name", "agent", "ticketKey", "tracker", "content", "rumDomain"];
+const PARTS: DraftPart[] = [
+	"name",
+	"agent",
+	"ticketKey",
+	"tracker",
+	"content",
+	"environments",
+	"rumDomain",
+];
 
 /** The name a project has until the user gives it one: its repository, or its folder. */
 export const defaultName = (project: Project): string =>
@@ -49,6 +66,7 @@ export function draftOf(project: Project, content: ContentInfo | null): ProjectD
 			token: "",
 		},
 		content: content?.link ?? { source: content?.detected === "ue" ? "ue" : "da", url: "" },
+		environments: project.environments ?? [],
 		rumDomain: project.rumDomain ?? "",
 	};
 }

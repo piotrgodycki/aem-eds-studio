@@ -1,5 +1,6 @@
 import { aemConnections, SERVER } from "./aem-connection.js";
 import { aemSite } from "./content-link.js";
+import type { Environment } from "./environments.js";
 import type { Project } from "./projects.js";
 import { InputError } from "./validate.js";
 
@@ -8,11 +9,15 @@ export class AemSignInNeeded extends InputError {}
 
 /**
  * What eds content needs for a page in AEM: the author, and an agent signed in
- * with the person's Adobe ID. Null for a site whose pages are in DA. The
+ * with the person's Adobe ID. `env` is the environment to work on, for a project that has
+ * several. Null for a site whose pages are in DA. The
  * project's own agent goes first, with its model, else the other one signed in.
  */
-export async function aemFlags(p: Project): Promise<{ author: string[]; agent: string[] } | null> {
-	const site = await aemSite(p.path, p.content);
+export async function aemFlags(
+	p: Project,
+	env?: Environment,
+): Promise<{ author: string[]; agent: string[] } | null> {
+	const site = await aemSite(p.path, env?.content ?? p.content);
 	if (!site) return null;
 	if (!site.author)
 		throw new InputError(

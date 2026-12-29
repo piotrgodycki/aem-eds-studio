@@ -222,6 +222,15 @@ export type Agent = "claude" | "cursor" | "codex" | "ollama" | "omlx" | "local";
 /** Write access and above accept drafts (a developer); Triage and Read create and review. */
 export type Role = "developer" | "contributor";
 
+/** One place the site's pages live, e.g. Stage: its AEM author and its Edge Delivery site. */
+export interface Environment {
+	name: string;
+	content: ContentLink;
+	site: string;
+	/** Visitors see it. */
+	live: boolean;
+}
+
 export interface Project {
 	id: string;
 	name: string;
@@ -231,6 +240,8 @@ export interface Project {
 	/** The team's ticket key (e.g. STUDIO): drafts start on feature/STUDIO-1 or bug/STUDIO-2. */
 	ticketKey?: string;
 	content?: ContentLink;
+	/** Its AEM environments, when it has more than one author. */
+	environments?: Environment[];
 	rumDomain?: string;
 	tracker?: Tracker;
 	/** Other repositories the project works with, for the chat's agent to read. */
@@ -1115,22 +1126,36 @@ export const api = {
 	suggestTests: (id: string, on: ElementOn, b: PickedElement & { text: string }) =>
 		call<TestCase[]>("POST", `${elementUrl(id, on)}/tests`, { ...b, variant: on.variant }),
 	/** The agent changes a page as asked; nothing is written yet (eds content propose). */
-	proposeContent: (id: string, path: string, change: string) =>
-		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change }),
+	proposeContent: (id: string, path: string, change: string, environment?: string) =>
+		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change, environment }),
 	/** Write the accepted page to DA or AEM and preview it. */
-	saveContent: (id: string, path: string, file: string) =>
-		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
+	saveContent: (id: string, path: string, file: string, environment?: string) =>
+		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, {
+			path,
+			file,
+			environment,
+		}),
 	/** Whether a release is under way in any project. */
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. */
-	publishContent: (id: string, path: string) =>
-		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path }),
+	publishContent: (id: string, path: string, environment?: string) =>
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, {
+			path,
+			environment,
+		}),
 	/** Ask a developer to publish: a labelled GitHub issue. */
-	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
+	requestPublish: (
+		id: string,
+		path: string,
+		preview: string | null,
+		change: string,
+		environment?: string,
+	) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {
 			path,
 			preview,
 			change,
+			environment,
 		}),
 	/** A project token kept in the keychain: `da` (DA) or `aem` (the person's AEM role). */
 	projectToken: (id: string, kind: ProjectTokenKind) =>
@@ -1149,6 +1174,8 @@ export const api = {
 	trackerToken: (id: string) => call<TokenStatus>("GET", `${p(id)}/tracker/token`),
 	saveTrackerToken: (id: string, token: string) =>
 		call<TokenStatus>("PUT", `${p(id)}/tracker/token`, { token }),
+	setEnvironments: (id: string, environments: Environment[]) =>
+		call<Project>("PATCH", p(id), { environments }),
 	setContent: (id: string, content: ContentLink | null) =>
 		call<Project>("PATCH", p(id), { content }),
 	removeProject: (id: string) => call<{ removed: boolean }>("DELETE", p(id)),
