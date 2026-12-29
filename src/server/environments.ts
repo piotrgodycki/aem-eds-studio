@@ -71,12 +71,14 @@ export function environments(v: unknown): Environment[] | undefined {
  * project without environments.
  */
 export function pickEnvironment(p: Project, name: unknown): Environment | undefined {
-	if (!p.environments) return undefined;
-	const found = p.environments.find((e) => e.name === name);
+	const named = typeof name === "string" && name;
+	// A name with no environments left is a change made for one of them: its link may be another author's now.
+	if (!p.environments && !named) return undefined;
+	const found = p.environments?.find((e) => e.name === name);
 	if (!found)
 		throw new InputError(
-			typeof name === "string" && name
-				? `The project has no environment called ${name} any more. Pick another beside the project's name.`
+			named
+				? `The project has no environment called ${name} any more. Ask for the change again.`
 				: "Pick the environment first, beside the project's name.",
 		);
 	return found;

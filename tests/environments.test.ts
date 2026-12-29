@@ -209,6 +209,17 @@ describe("a page change in a project with environments", () => {
 		expect(r.json.error).toContain("Stage");
 	});
 
+	it("is refused once its environment is gone, also when none is left", async () => {
+		const change = { path: "/quiz", environment: "Stage" };
+		for (const left of [[prod], []]) {
+			await req("PATCH", url, { environments: left });
+			const { status, json } = await req("POST", `${url}/content/publish`, change);
+			expect(status).toBe(400);
+			expect(json.error).toMatch(/no environment called Stage any more/);
+		}
+		expect(await calls("content publish")).toEqual([]);
+	});
+
 	it("is released on the live environment only", async () => {
 		// Stage first, so "the first one" is never right by luck.
 		await req("PATCH", url, { environments: [stage, prod] });
@@ -222,14 +233,34 @@ describe("a page change in a project with environments", () => {
 			author: { login: "maria" },
 			labels: { nodes: [{ name: "publish-request" }] },
 		};
+		const pull = {
+			number: 5,
+			title: "Quiz block",
+			url: "https://github.com/acme/site/pull/5",
+			isDraft: false,
+			reviewDecision: "APPROVED",
+			mergeable: "MERGEABLE",
+			headRefName: "feature/quiz",
+			headRefOid: "a".repeat(40),
+			baseRefName: "main",
+			author: { login: "maria" },
+			labels: { nodes: [{ name: "qa-passed" }] },
+			latestOpinionatedReviews: { nodes: [] },
+			files: { nodes: [{ path: "blocks/quiz/quiz.js", changeType: "ADDED" }] },
+			commits: { nodes: [{ commit: { statusCheckRollup: { state: "SUCCESS" } } }] },
+		};
+		const code = "export default () => {};";
 		vi.stubGlobal("fetch", async (at: string) => {
 			asked.push(at);
+			if (at.endsWith("aem.live/blocks/quiz/quiz.js")) return new Response(code);
+			if (at.includes("/contents/"))
+				return Response.json({ content: Buffer.from(code).toString("base64") });
 			if (at.endsWith("/graphql"))
 				return Response.json({
 					data: {
 						repository: {
 							defaultBranchRef: { name: "main" },
-							pullRequests: { nodes: [] },
+							pullRequests: { nodes: [pull] },
 							issues: { nodes: [issue] },
 						},
 					},
@@ -248,7 +279,8 @@ describe("a page change in a project with environments", () => {
 				id: "GTM-1",
 			});
 
-			expect((await req("POST", `${url}/releases`, { pages: [7] })).status).toBe(201);
+			const start = { pulls: [{ number: 5, sha: pull.headRefOid }], pages: [7] };
+			expect((await req("POST", `${url}/releases`, start)).status).toBe(201);
 			await vi.waitFor(async () => {
 				const latest = await req("GET", `${url}/releases/latest`);
 				expect(latest.json.status).toBe("done");
@@ -259,6 +291,7 @@ describe("a page change in a project with environments", () => {
 			for (const check of await calls("audit live"))
 				expect(flag(check, "--domain")).toBe("main--site-prod--acme.aem.live");
 			expect(await calls("audit live")).toHaveLength(2);
+			expect(asked).toContain("https://main--site-prod--acme.aem.live/blocks/quiz/quiz.js");
 			expect(asked.filter((a) => a.includes("main--site--acme"))).toEqual([]);
 		} finally {
 			vi.unstubAllGlobals();

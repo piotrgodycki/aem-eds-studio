@@ -25,11 +25,11 @@ export function ContentChange(props: {
 }) {
 	const { project, path } = props;
 	const current = useEnvironment(project);
-	/** Where the change was made: it stays there, whatever is picked later. */
-	const [madeFor, setMadeFor] = useState<Environment>();
+	/** Where the change was made (nowhere special in a project without environments): it stays there, whatever is picked later. */
+	const [madeFor, setMadeFor] = useState<{ env: Environment | undefined } | null>(null);
 	// As it is now: another one may have become the live one in Project settings meanwhile.
 	const env = madeFor
-		? (project.environments?.find((e) => e.name === madeFor.name) ?? madeFor)
+		? (project.environments?.find((e) => e.name === madeFor.env?.name) ?? madeFor.env)
 		: current;
 	const on = env ? ` on ${env.name}` : "";
 	const [step, setStep] = useState<"" | "proposing" | "saving" | "publishing" | "asking">("");
@@ -58,9 +58,13 @@ export function ContentChange(props: {
 	};
 	const propose = () =>
 		run("proposing", async () => {
-			const made = await api.proposeContent(project.id, path, props.change, env?.name);
-			setMadeFor(env);
-			setProposal(made);
+			setMadeFor({ env });
+			try {
+				setProposal(await api.proposeContent(project.id, path, props.change, env?.name));
+			} catch (e) {
+				setMadeFor(null);
+				throw e;
+			}
 		});
 	const publish = async () => {
 		const sure =
