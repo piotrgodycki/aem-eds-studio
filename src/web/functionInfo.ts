@@ -23,7 +23,7 @@ export interface FunctionDocs {
 
 /** A function's shape, up to the bracket that opens its parameters. */
 const FUNCTION =
-	/^(\((alias|method|local function)\) )?((function |constructor )?[\w.$]+(<.*?>)?|((const|let|var)|\(property\)) [\w.$]+: (new )?(<.*?>)?)\(/;
+	/^(\((alias|method|local function)\) )?((function |constructor )?[\w.$]+(<.*?>[\w.$]*)?|(const|let|var|\((property|local var)\)) [\w.$]+: (new )?(<.*?>)?)\(/;
 const MDN = /\[MDN Reference\]\((https:[^)]+)\)/;
 
 const textOf = (parts: Part[] = []) => parts.map((p) => p.text).join("");

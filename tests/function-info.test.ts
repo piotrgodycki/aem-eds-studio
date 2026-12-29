@@ -51,6 +51,7 @@ describe("functionDocs", () => {
 
 	it.each([
 		["function a(): string", "string"],
+		["constructor Slider(block: any): Slider", "Slider"],
 		["(local function) a(b: any): number", "number"],
 		["(alias) function a(b: any): number", "number"],
 		[
@@ -61,6 +62,12 @@ describe("functionDocs", () => {
 		["(property) api.load: (path: string) => Promise<any>", "Promise<any>"],
 		["function a(done: (x: string) => void): boolean", "boolean"],
 		["function a(): {\n    b: string;\n}", "object"],
+		["(method) Array<any>.push(...items: any[]): number", "number"],
+		["(method) Array<any>.map<U>(callbackfn: (value: any) => U): U[]", "U[]"],
+		["(method) Map<string, () => void>.has(key: string): boolean", "boolean"],
+		["(local var) fn: () => number", "number"],
+		["const a: <T>(x: T) => T", "T"],
+		["function a(): string | number | null", "string or number or null"],
 		["function a(): void", ""],
 		["function a(b: any): any", ""],
 	])("knows %s is a function and what it gives back", (text, type) => {
@@ -72,10 +79,20 @@ describe("functionDocs", () => {
 		"let a: any",
 		"(parameter) block: any",
 		"(property) a.b: number",
+		'const a: typeof import("./a")',
 		"any",
 		"",
 	])("says no to %j, which isn't a function", (text) => {
 		expect(functionDocs(shape(text))).toBeNull();
+	});
+
+	it("takes @return for @returns, and only @param for a parameter", () => {
+		const tags = [
+			{ ...param("T", "A type"), name: "template" },
+			{ name: "return", text: words("The time") },
+		];
+		const docs = functionDocs({ ...shape("function a(): string"), tags });
+		expect(docs).toMatchObject({ params: [], returns: "The time" });
 	});
 
 	it("says no when the editor has nothing to say", () => {
@@ -86,6 +103,7 @@ describe("functionDocs", () => {
 describe("isUntyped", () => {
 	it("is true for any and for nothing at all, not for a known shape", () => {
 		expect(isUntyped(undefined)).toBe(true);
+		expect(isUntyped(shape(""))).toBe(true);
 		expect(isUntyped(shape("any"))).toBe(true);
 		expect(isUntyped(shape("function a(): any"))).toBe(false);
 	});
