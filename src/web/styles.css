@@ -8659,3 +8659,65 @@ label.release-pick {
 		min-width: 200px;
 	}
 }
+
+/* The CDN screen: the settings read from a repository, one rule a line. */
+.cdn-value {
+	overflow-wrap: anywhere;
+}
+.cdn-source {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+.cdn-source > div {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.cdn-rules {
+	margin: 0;
+	padding: 0 14px;
+	list-style: none;
+	border-top: 1px solid var(--line);
+}
+.cdn-rules li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.6fr);
+	gap: 4px 16px;
+	padding: 9px 0;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+.cdn-rules li + li,
+.cdn-choice + .cdn-choice {
+	border-top: 1px solid var(--line);
+}
+.cdn-choice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 24px;
+	padding: 14px 16px;
+}
+.cdn-choice p {
+	margin: 2px 0 0;
+}
+@media (max-width: 600px) {
+	.cdn-rules li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.cdn-source {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+}
+.cdn-choice select {
+	width: 180px;
+}
+@media (min-width: 601px) {
+	.cdn-rules li > :last-child {
+		text-align: right;
+	}
+}

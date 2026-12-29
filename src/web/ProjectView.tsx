@@ -14,6 +14,7 @@ import {
 } from "./api.js";
 import { Blocks } from "./Blocks.js";
 import { Board } from "./Board.js";
+import { Cdn } from "./Cdn.js";
 import { ChatView } from "./ChatView.js";
 import { confirmAction } from "./Confirm.js";
 import { EditContent, useContent } from "./ContentLink.js";
@@ -315,6 +316,7 @@ export function ProjectView(props: {
 					onSettings={() => setSettingsPane("performance")}
 				/>
 			)}
+			{tab === "cdn" && <Cdn project={project} onLink={() => setSettingsPane("linked")} />}
 			{tab === "board" && <Board projectId={project.id} card={props.card} />}
 			{tab === "releases" && <Releases project={project} />}
 			{tab === "agents" && <Agents projectId={project.id} jobs={jobs} job={props.job} />}

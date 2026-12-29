@@ -606,6 +606,19 @@ export interface RumSite {
 	from: string;
 }
 
+/** The CDN's settings, from this repository or a linked one. No source: none were found. */
+export interface CdnSettings {
+	source: { name: string; linked: boolean; url?: string } | null;
+	host: string;
+	name: string;
+	origin: string;
+	groups: Array<{
+		title: string;
+		hint: string;
+		rules: Array<{ name: string; what: string; result: string; file: string; line: number }>;
+	}>;
+}
+
 /** One finding of the go-live check of the site's domain (eds cdn check). */
 export interface CdnCheck {
 	id: string;
@@ -992,6 +1005,7 @@ export const api = {
 	metrics: (id: string, days: number) =>
 		call<ProjectMetrics>("GET", `${p(id)}/metrics?days=${days}`),
 	today: () => call<AgentTotals>("GET", "/api/metrics/today"),
+	cdn: (id: string) => call<CdnSettings>("GET", `${p(id)}/cdn`),
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),

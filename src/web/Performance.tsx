@@ -162,7 +162,6 @@ export function Performance(props: {
 				{inv?.phases && <PhaseColumns projectId={id} phases={inv.phases} link={onComputer} />}
 			</section>
 			{ready && rum && rum.pages.length > 0 && <Pages rum={rum} domain={props.project.rumDomain} />}
-			{props.project.rumDomain && <GoLiveCheck projectId={id} domain={props.project.rumDomain} />}
 		</div>
 	);
 }
@@ -378,7 +377,7 @@ export const MARK = { pass: "✓", fail: "✗", warn: "!" } as const;
 export const TONE = { pass: "good", fail: "poor", warn: "ni" } as const;
 
 /** The site's domain against Adobe's BYO CDN and go-live guides, run when asked. */
-function GoLiveCheck(props: { projectId: string; domain: string }) {
+export function GoLiveCheck(props: { projectId: string; domain: string }) {
 	const [checks, setChecks] = useState<CdnCheck[] | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -408,13 +407,7 @@ function GoLiveCheck(props: { projectId: string; domain: string }) {
 				</button>
 			</h3>
 			{!checks && !error && (
-				<p className="muted small">
-					Checks redirects, headers, robots.txt, the sitemap and more. To set up the CDN, run{" "}
-					<code>
-						eds cdn setup &lt;cloudflare|fastly|akamai|cloudfront&gt; --host {props.domain}
-					</code>
-					.
-				</p>
+				<p className="muted small">Checks redirects, headers, robots.txt, the sitemap and more.</p>
 			)}
 			{checks && (
 				<>
