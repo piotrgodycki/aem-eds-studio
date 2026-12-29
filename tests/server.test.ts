@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.178" },
+			eds: { ok: true, version: "0.4.181" },
 			github: { connected: false },
 		});
 	});

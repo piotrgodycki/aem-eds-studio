@@ -1175,7 +1175,7 @@ export function createApp(opts: {
 		return c.json(job, 202);
 	});
 
-	/** Runs `eds block docs` (kit 0.4.178+) on one block; `pushed` says whether it put a commit on GitHub. */
+	/** Runs `eds block docs` (kit 0.4.181+) on one block; `pushed` says whether it put a commit on GitHub. */
 	const runBlockDocs = async (p: Project, name: string, args: string[] = []) => {
 		const job = await startJob({
 			projectId: p.id,
