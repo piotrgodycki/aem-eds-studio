@@ -1775,10 +1775,7 @@ export function createApp(opts: {
 			const done = await waitForJob(job.id);
 			const scan = done.events.find((e) => e.type === "migration-scan")?.scan;
 			if (scan) sources.push({ name, scan });
-			else
-				error = /unknown command/.test(jobError(done))
-					? "Reading an AEM project needs aem-eds-kit 0.4.166 or newer."
-					: jobError(done);
+			else error = jobError(done);
 		}
 		return c.json({
 			linked: linked.length,

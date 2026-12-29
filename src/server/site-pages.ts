@@ -89,7 +89,6 @@ export async function sitePages(
 		return inTurn(async () => {
 			const list = { source, pages, more, readAt: new Date().toISOString() };
 			for (const note of notes) applyNote(list, note);
-			reading.delete(key);
 			await keepPages(p.id, { ...(await keptPages(p.id)), [where]: list });
 			return list;
 		});

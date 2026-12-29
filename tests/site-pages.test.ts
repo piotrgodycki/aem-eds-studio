@@ -262,6 +262,8 @@ describe("the pages of a site in AEM", () => {
 		});
 		await req("POST", `${url}/content/publish`, on);
 		await req("POST", `${url}/content/propose`, { ...on, change: "Shorter" });
+		const put = (await calls()).find((c) => c[1] === "put") ?? [];
+		expect(flag(put, "--site")).toBe("site");
 		const withModel = (await calls()).filter((c) => c.includes("--model"));
 		expect(withModel.map((c) => c[1])).toEqual(["propose"]);
 		expect(await calls()).toHaveLength(5);

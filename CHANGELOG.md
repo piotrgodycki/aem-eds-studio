@@ -32,6 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- The Migration screen works with the aem-eds-kit the studio bundles: 0.4.167 has the `eds migrate scan` it runs, and an older CLI is refused with one message for every screen (STUDIO-543)
 - Export and import carry all of the settings a team shares, not only the agent and the content link. Import is also in Project settings, Share, and shows what the file changes before anything is saved (STUDIO-558)
 - Full HD (1920px) is the desktop width everywhere: previews of blocks and drafts start at it instead of 1440, a template's preview is laid out at it instead of 1280, and so is an element's picture when no width is given. The phone stays at 390px. The laptops are still in the device list, and a device you picked for drafts is kept (STUDIO-545)
 - Setup's rows lost the grey line that repeated them: Content, Blocks, Design tokens, Fonts and Icons show only their name and value. Universal Editor keeps its line (STUDIO-541)
@@ -46,6 +47,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - Saving or publishing a page in AEM works in a project that has its own model set. Before, eds refused the model and the page wasn't saved (STUDIO-569)
 - A site whose production has its own Edge Delivery site: the preview after a saved text, the Live link, and the page previews, the wait for the code and the check in Releases use that site once it is set as the live environment. They went to the site named after the repository (STUDIO-561)
+- A draft's review is free again when a change ends. Before, the first change kept it busy until the draft was opened again, so a later message only waited and never started (STUDIO-564)
 - On macOS the studio's window and its Dock icon no longer vanish right after the app starts. The agents palette still shows on every desktop and above full screen apps while the studio is minimized (STUDIO-559)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
