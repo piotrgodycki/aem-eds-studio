@@ -1760,7 +1760,6 @@ export function createApp(opts: {
 		return c.json(job, 202);
 	});
 
-	/** One more agent round on a draft (or a block in blocks/): the next version. */
 	/** `--branch feature/STUDIO-1` for a draft that starts, when the project names branches after tickets. */
 	const branchArgs = (p: Project, ticket: unknown) => {
 		const branch = v.ticketBranch(ticket, p.ticketKey);
@@ -1826,6 +1825,7 @@ export function createApp(opts: {
 		});
 	};
 
+	/** One more agent round on a draft (or a block in blocks/): the next version. */
 	app.post("/api/projects/:id/drafts/:name/refine", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -1919,7 +1919,7 @@ export function createApp(opts: {
 		);
 	});
 
-	/** The top of a template's page as a PNG next to its spec (eds template shot, kit 0.4.146+). */
+	/** The top of a template's page as a PNG next to its spec (eds template shot). */
 	const shootTemplate = async (p: Project, spec: string) => {
 		const port = await freePort();
 		const job = await startJob({
@@ -1980,7 +1980,7 @@ export function createApp(opts: {
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
 	});
-	/** A new page in DA that starts as the template (eds template page, kit 0.4.161+). */
+	/** A new page in DA that starts as the template (eds template page). */
 	app.post("/api/projects/:id/templates/:name/page", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -2363,11 +2363,6 @@ export function createApp(opts: {
 
 	// The step after accepting a branch draft: a pull request from draft/<name>, with the
 	// review rounds (from eds draft list) as its description.
-	/**
-	 * The accepted version's screenshots (eds draft shot --push), committed on
-	 * the draft's branch: one image per breakpoint, linked from the pull
-	 * request. Without a browser for them, the pull request opens anyway.
-	 */
 	/** The pull request's title and English description, written by the agent (eds draft describe). */
 	const describeDraft = async (p: Project, name: string, version: number) => {
 		const job = await startJob({
@@ -2383,6 +2378,11 @@ export function createApp(opts: {
 			| undefined;
 	};
 
+	/**
+	 * The accepted version's screenshots (eds draft shot --push), committed on
+	 * the draft's branch: one image per breakpoint, linked from the pull
+	 * request. Without a browser for them, the pull request opens anyway.
+	 */
 	const screenshotsOnBranch = async (
 		p: Project,
 		repo: string,
@@ -2428,7 +2428,7 @@ export function createApp(opts: {
 		return done;
 	};
 
-	/** What a developer would ask before merging (eds draft check, kit 0.4.160+). */
+	/** What a developer would ask before merging (eds draft check). */
 	const checkVersion = async (p: Project, name: string, version: number) => {
 		const done = await inspectVersion(p, "check", name, version);
 		const check = done.events.find((e) => e.type === "draft-check");
