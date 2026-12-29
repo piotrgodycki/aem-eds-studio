@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addNote, listNotes } from "../src/server/notes.js";
 import {
 	addLocalProject,
 	readProjects,
@@ -28,6 +29,11 @@ describe("saves at the same moment", () => {
 		await writeFile(path.join(dir, "fstab.yaml"), "mountpoints: {}\n");
 		return dir;
 	};
+
+	it("keeps every note", async () => {
+		await Promise.all(["a", "b", "c"].map((text) => addNote("p", "hero", text)));
+		expect((await listNotes("p", "hero")).map((n) => n.text)).toEqual(["a", "b", "c"]);
+	});
 
 	it("keeps every setting", async () => {
 		await Promise.all([

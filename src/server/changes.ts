@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { EdsEvent } from "./eds.js";
 import type { OpenedPull } from "./github.js";
 import { getJob, type Job, startJob, waitForJob } from "./jobs.js";
+import { readJson, writeJson } from "./json-file.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 
@@ -28,14 +28,7 @@ interface ChangeRun {
 
 const file = (projectId: string) => path.join(studioHome(), "changes", `${projectId}.json`);
 
-async function readRuns(projectId: string): Promise<ChangeRun[]> {
-	if (!existsSync(file(projectId))) return [];
-	try {
-		return JSON.parse(await readFile(file(projectId), "utf-8")) as ChangeRun[];
-	} catch {
-		return [];
-	}
-}
+const readRuns = (projectId: string) => readJson<ChangeRun[]>(file(projectId), []);
 
 /** One write at a time, so two runs that end together are both kept. */
 const inTurn = oneAtATime();
@@ -43,10 +36,7 @@ function updateRuns(projectId: string, change: (runs: ChangeRun[]) => void): Pro
 	return inTurn(async () => {
 		const runs = await readRuns(projectId);
 		change(runs);
-		await mkdir(path.dirname(file(projectId)), { recursive: true });
-		const tmp = `${file(projectId)}.${process.pid}.tmp`;
-		await writeFile(tmp, `${JSON.stringify(runs, null, 2)}\n`);
-		await rename(tmp, file(projectId));
+		await writeJson(file(projectId), runs);
 	});
 }
 
