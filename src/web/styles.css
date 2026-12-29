@@ -1688,6 +1688,58 @@ label.btn {
 	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
+/* After an update: what is new. A newer version's note takes its place. */
+.whats-new:has(~ .update-note) {
+	display: none;
+}
+.whats-new ul {
+	margin: 0;
+	padding-left: 16px;
+	color: var(--text-2);
+	font-size: 13px;
+}
+.news {
+	width: min(640px, 100%);
+	max-height: calc(100vh - 32px);
+}
+.news-list {
+	width: 100%;
+	min-height: 0;
+	overflow-y: auto;
+}
+.news-list .eyebrow {
+	margin: 18px 0 6px;
+}
+.news-list section:first-child > div:first-child .eyebrow {
+	margin-top: 0;
+}
+.news-list details,
+.news-line {
+	padding: 9px 4px;
+	border-top: 1px solid var(--line);
+	font-size: 14px;
+}
+.news-list summary {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	cursor: pointer;
+	list-style: none;
+}
+.news-list summary svg {
+	flex: none;
+	margin-top: 3px;
+	color: var(--muted);
+}
+.news-list details[open] summary svg {
+	transform: rotate(180deg);
+}
+.news-list details > .md {
+	margin-top: 6px;
+	color: var(--text-2);
+	font-size: 13px;
+}
+
 /* Connect GitHub (STUDIO-28). */
 .pill-action {
 	cursor: pointer;

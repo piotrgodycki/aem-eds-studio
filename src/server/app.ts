@@ -223,6 +223,7 @@ import {
 } from "./tracker.js";
 import { readUsage, summarize } from "./usage.js";
 import * as v from "./validate.js";
+import { whatsNew } from "./whats-new.js";
 
 /** Images from the chat and from comments the page may show. SVG is left out: it can carry scripts. */
 const IMAGE_TYPES: Record<string, string> = {
@@ -552,6 +553,7 @@ export function createApp(opts: {
 
 	// ── app settings and the agents eds can drive (first-run tutorial) ──
 	app.get("/api/settings", async (c) => c.json(await readSettings()));
+	app.get("/api/whats-new", async (c) => c.json(await whatsNew()));
 	// Figma's tokens and the app's secret are write-only from the page: never read back.
 	app.get("/api/settings/figma", async (c) => c.json(await figmaStatus()));
 	app.put("/api/settings/figma", async (c) => {

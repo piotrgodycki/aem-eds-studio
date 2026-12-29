@@ -32,6 +32,7 @@ import { ThreadLinks } from "./ThreadLinks.js";
 import { Tutorial } from "./Tutorial.js";
 import { UpdatePill } from "./UpdatePill.js";
 import { UsageDialog } from "./UsageDialog.js";
+import { WhatsNew } from "./WhatsNew.js";
 
 export function App() {
 	const route = useRoute();
@@ -192,6 +193,7 @@ export function App() {
 						</nav>
 
 						<div className="side-foot">
+							{loaded && !device && <WhatsNew />}
 							<UpdatePill />
 							<div className="side-actions">
 								{!collapsed && <RolePicker projectId={"id" in route ? route.id : undefined} />}

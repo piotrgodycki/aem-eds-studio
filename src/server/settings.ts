@@ -2,6 +2,7 @@ import path from "node:path";
 import { readJson, writeJson } from "./json-file.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
+import { studioVersion } from "./studio-version.js";
 import { previewPort } from "./validate.js";
 
 /**
@@ -11,6 +12,8 @@ import { previewPort } from "./validate.js";
 export interface Settings {
 	/** The first-run tutorial was finished or skipped. */
 	tutorialDone?: boolean;
+	/** The version whose news was read, or the one installed first. */
+	seenVersion?: string;
 	/**
 	 * What the studio remembers about the person at the computer: the role, the roles
 	 * whose tour was shown and the first steps done.
@@ -67,6 +70,10 @@ export const updateSettings = (patch: unknown): Promise<Settings> =>
 async function saveSettings(patch: unknown): Promise<Settings> {
 	const next = { ...(await readSettings()) };
 	const p = (patch && typeof patch === "object" ? patch : {}) as Record<string, unknown>;
+	// A first install starts at the version it has: only later ones are news.
+	if (p.tutorialDone === true && !next.tutorialDone) next.seenVersion = await studioVersion();
+	if (typeof p.seenVersion === "string" && /^\d+\.\d+\.\d+$/.test(p.seenVersion))
+		next.seenVersion = p.seenVersion;
 	for (const key of FLAGS) if (typeof p[key] === "boolean") next[key] = p[key];
 	if (isRole(p.workRole)) next.workRole = p.workRole;
 	next.toursSeen = listOf(p.toursSeen, isRole) ?? next.toursSeen;

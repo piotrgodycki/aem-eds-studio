@@ -11,6 +11,7 @@ import { resetEds } from "../src/server/eds.js";
 import { setFigmaStores } from "../src/server/figma-auth.js";
 import { parseLog, projectHistory } from "../src/server/history.js";
 import { jobEnv, stopAll, waitForJob } from "../src/server/jobs.js";
+import { studioVersion } from "../src/server/studio-version.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let tmp: string;
@@ -141,10 +142,11 @@ describe("studio API", () => {
 
 	it("remembers app settings and lists the agents through eds --json agents", async () => {
 		expect((await req("GET", "/api/settings")).json).toEqual({});
-		expect((await req("PATCH", "/api/settings", { tutorialDone: true, other: 1 })).json).toEqual({
-			tutorialDone: true,
-		});
-		expect((await req("GET", "/api/settings")).json).toEqual({ tutorialDone: true });
+		// The first install's version is kept, so only later ones are told as news.
+		const saved = { tutorialDone: true, seenVersion: await studioVersion() };
+		const patched = await req("PATCH", "/api/settings", { tutorialDone: true, other: 1 });
+		expect(patched.json).toEqual(saved);
+		expect((await req("GET", "/api/settings")).json).toEqual(saved);
 		const r = await req("GET", "/api/agents");
 		expect(r.json).toEqual([
 			expect.objectContaining({ type: "claude", ready: true }),
