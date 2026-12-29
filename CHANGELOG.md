@@ -30,6 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- The Migration screen works with the aem-eds-kit the studio bundles: 0.4.167 has the `eds migrate scan` it runs, and an older CLI is refused with one message for every screen (STUDIO-543)
 - Export and import carry all of the settings a team shares, not only the agent and the content link. Import is also in Project settings, Share, and shows what the file changes before anything is saved (STUDIO-558)
 - Full HD (1920px) is the desktop width everywhere: previews of blocks and drafts start at it instead of 1440, a template's preview is laid out at it instead of 1280, and so is an element's picture when no width is given. The phone stays at 390px. The laptops are still in the device list, and a device you picked for drafts is kept (STUDIO-545)
 - Setup's rows lost the grey line that repeated them: Content, Blocks, Design tokens, Fonts and Icons show only their name and value. Universal Editor keeps its line (STUDIO-541)
