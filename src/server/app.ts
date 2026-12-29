@@ -95,6 +95,7 @@ import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
 import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
 import { listIcons, readIcon } from "./icons.js";
+import { insideDir, refuseLinksOut } from "./inside.js";
 import { fetchJiraBoard, jiraLine } from "./jira-board.js";
 import {
 	followJob,
@@ -454,6 +455,12 @@ export function createApp(opts: {
 		await next();
 	});
 
+	// The id names files in the studio's folder (chats, comments, releases), so it can't be a path.
+	app.use("/api/projects/:id/*", async (c, next) => {
+		if (!/^[\w-]+$/.test(c.req.param("id"))) throw new v.InputError("No such project.");
+		await next();
+	});
+
 	// A browser trades its one-time link for the key. A used link still opens the
 	// page, which says where to find a new one.
 	app.get("/open/:code", (c) => {
@@ -505,6 +512,7 @@ export function createApp(opts: {
 	const project = async (id: string) => {
 		const p = await getProject(id);
 		if (!p) throw new v.InputError("No such project.");
+		await refuseLinksOut(p.path);
 		return p;
 	};
 
@@ -2665,7 +2673,6 @@ const MIME: Record<string, string> = {
 	".ttf": "font/ttf",
 };
 
-/** `file` is `dir` itself or under it (a sibling such as `web-other/` is not). */
 function isExport(source: unknown): boolean {
 	return !!source && typeof source === "object" && (source as { read?: unknown }).read === "export";
 }
@@ -2688,11 +2695,6 @@ async function figmaEnv(): Promise<Record<string, string>> {
 	const access = await figmaAccess();
 	if (!access) return {};
 	return access.oauth ? { FIGMA_OAUTH_TOKEN: access.token } : { FIGMA_TOKEN: access.token };
-}
-
-export function insideDir(dir: string, file: string): boolean {
-	const rel = path.relative(path.resolve(dir), path.resolve(file));
-	return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
 /**
