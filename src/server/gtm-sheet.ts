@@ -12,9 +12,9 @@ export function sheetPath(v: unknown): string {
 	return v;
 }
 
-/** The live site of a GitHub repository's default branch. */
-export function liveSite(repo: string): string {
-	const [owner, name] = repo.toLowerCase().split("/");
+/** The live address of an Edge Delivery site, given as owner/site: a repository's own site has its name. */
+export function liveSite(site: string): string {
+	const [owner, name] = site.split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
 	return `https://main--${name}--${owner}.aem.live`;
 }
 
@@ -28,11 +28,11 @@ export interface GtmSheet {
 
 /** The sheet's gtm-id row, from its Key and Value columns. */
 export async function readGtmSheet(
-	repo: string,
+	site: string,
 	sheet: string,
 	f: typeof fetch = fetch,
 ): Promise<GtmSheet> {
-	const url = `${liveSite(repo)}${sheet}.json`;
+	const url = `${liveSite(site)}${sheet}.json`;
 	try {
 		const res = await f(url, { signal: AbortSignal.timeout(8000) });
 		if (!res.ok) return { url, id: null, error: `The sheet isn't published (${res.status}).` };

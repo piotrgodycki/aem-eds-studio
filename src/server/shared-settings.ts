@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { type ContentLink, contentLink } from "./content-link.js";
+import { type Environment, environments } from "./environments.js";
 import { githubLink } from "./linked.js";
 import { type MigrationHours, migrationHours } from "./migration.js";
 import { ISSUE_KINDS, type IssueTemplates, isDefaultTemplate, issueTemplate } from "./new-issue.js";
@@ -27,6 +28,8 @@ export interface SharedSettings {
 	tracker?: TrackerPlace;
 	issueTemplates?: IssueTemplates;
 	content?: ContentLink;
+	/** In place of `content`: with environments the project's link follows from them. */
+	environments?: Environment[];
 	rumDomain?: string;
 	linked?: Array<{ repo: string; note?: string }>;
 	migrationHours?: MigrationHours;
@@ -53,6 +56,9 @@ function publicLink(v: unknown): ContentLink | undefined {
 	url.password = "";
 	return { source: link.source, url: url.href };
 }
+
+const publicEnvironments = (v: unknown): Environment[] | undefined =>
+	environments(v)?.map((e) => ({ ...e, content: publicLink(e.content) ?? e.content }));
 
 function templates(v: unknown): IssueTemplates | undefined {
 	const given = record(v);
@@ -83,6 +89,7 @@ const CHECKS: { [F in SharedField]-?: (v: unknown) => SharedSettings[F] } = {
 	tracker: trackerPlace,
 	issueTemplates: templates,
 	content: publicLink,
+	environments: publicEnvironments,
 	rumDomain,
 	linked: links,
 	migrationHours,
@@ -95,8 +102,16 @@ export function sharedSettings(from: unknown): SharedSettings {
 	const set = SHARED_FIELDS.filter((f) => given[f] !== undefined && given[f] !== null)
 		.map((f) => [f, CHECKS[f](given[f])] as const)
 		.filter(([, value]) => value !== undefined);
-	return Object.fromEntries(set) as SharedSettings;
+	const settings: SharedSettings = Object.fromEntries(set);
+	if (settings.environments) delete settings.content;
+	return settings;
 }
+
+/** One link or environments: a project has either, so the two are taken, kept and shared together. */
+export const together = (fields: SharedField[]): SharedField[] =>
+	fields.includes("content") || fields.includes("environments")
+		? SHARED_FIELDS.filter((f) => f === "content" || f === "environments" || fields.includes(f))
+		: fields;
 
 /** The names of shared settings the page sent. */
 export const sharedFields = (v: unknown): SharedField[] =>
@@ -116,7 +131,7 @@ export function settingsPatch(
 	fields: SharedField[],
 ): ProjectPatch {
 	const patch: ProjectPatch = {};
-	for (const field of fields) {
+	for (const field of together(fields)) {
 		if (field === "tracker") {
 			const email = p.tracker?.kind === "jira" ? p.tracker.email : "";
 			const place = shared.tracker;
@@ -185,10 +200,11 @@ export function parseExport(raw: unknown): ProjectExport {
 /** What an exported file would change in a project. A setting the file doesn't have isn't a change. */
 export function importPreview(p: Project, { shared }: ProjectExport) {
 	const now = sharedSettings(p);
+	const brought = together(SHARED_FIELDS.filter((f) => shared[f] !== undefined));
 	return {
 		now,
 		next: shared,
-		changes: differing(now, shared).filter((f) => shared[f] !== undefined),
+		changes: differing(now, shared).filter((f) => brought.includes(f)),
 	};
 }
 

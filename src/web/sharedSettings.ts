@@ -10,6 +10,7 @@ export const SHARED: Array<{ field: SharedField; icon: IconName; label: string }
 	{ field: "tracker", icon: "bug", label: "Tracker" },
 	{ field: "issueTemplates", icon: "draft", label: "Issue templates" },
 	{ field: "content", icon: "globe", label: "Content link" },
+	{ field: "environments", icon: "globe", label: "Environments" },
 	{ field: "rumDomain", icon: "gauge", label: "RUM domain" },
 	{ field: "linked", icon: "branch", label: "Linked repositories" },
 	{ field: "migrationHours", icon: "history", label: "Migration hours" },
@@ -42,6 +43,8 @@ function text(s: SharedSettings, field: SharedField): string | undefined {
 		}
 		case "content":
 			return s.content && (s.content.source === "da" ? "Document Authoring" : host(s.content.url));
+		case "environments":
+			return s.environments?.map((e) => e.name).join(", ");
 		case "linked":
 			return s.linked?.map((l) => l.repo).join(", ");
 		case "migrationHours":

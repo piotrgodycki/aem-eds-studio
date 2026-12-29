@@ -179,6 +179,86 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 		expect(fileOn(branch).ticketKey).toBeUndefined();
 	});
 
+	describe("with environments, which stand in place of the content link", () => {
+		const link = (n: number) => ({
+			source: "ue" as const,
+			url: `https://author-p1-e${n}.adobeaemcloud.com/`,
+		});
+		const environments = [
+			{ name: "Production", content: link(2), site: "site-prod", live: true },
+			{ name: "Stage", content: link(1), site: "site-stage", live: false },
+		];
+
+		it("come in from the team, and a link comes back when the team drops them", async () => {
+			await teamHas({ content: link(2) });
+			await sync();
+			await teamHas({ environments });
+			const s = await sync();
+			expect(s.project).toMatchObject({ environments, content: link(1) });
+			expect(s.shared).not.toHaveProperty("content");
+			expect(s.changed).toEqual([]);
+
+			await teamHas({ content: link(3) });
+			const { project, changed } = await sync();
+			expect(project.environments).toBeUndefined();
+			expect(project.content).toEqual(link(3));
+			expect(changed).toEqual([]);
+		});
+
+		it("don't replace the person's own link, nor the other way round", async () => {
+			await updateProject(id, { content: link(9) });
+			await teamHas({ environments });
+			await sync();
+			const mine = (await sync()).project;
+			expect(mine.environments).toBeUndefined();
+			expect(mine.content).toEqual(link(9));
+			await revertSettings(id);
+			expect((await sync()).project).toMatchObject({ environments, content: link(1) });
+
+			const own = [environments[0], { ...environments[1], site: "mine" }];
+			await updateProject(id, { environments: own });
+			await teamHas({ content: link(3) });
+			await sync();
+			expect((await sync()).project.environments).toEqual(own);
+			await revertSettings(id);
+			const { project, changed } = await sync();
+			expect(project.environments).toBeUndefined();
+			expect(project.content).toEqual(link(3));
+			expect(changed).toEqual([]);
+		});
+
+		it("are named among the changes when an imported file brings a link instead", async () => {
+			const p = await updateProject(id, { environments, ticketKey: "ACME" });
+			const file = parseExport({
+				format: "aem-eds-studio/project",
+				version: 1,
+				content: link(3),
+			});
+			expect(importPreview(p, file).changes).toEqual(["content", "environments"]);
+			const { environments: left, content } = await applySettings(id, file.shared);
+			expect([left, content]).toEqual([undefined, link(3)]);
+		});
+
+		it("are shared without the link, and no sign-in in an address", async () => {
+			await teamHas({ content: link(2) });
+			await sync();
+			const signedIn = { ...link(1), url: `${link(1).url}?login-token=abc` };
+			await updateProject(id, {
+				environments: [environments[0], { ...environments[1], content: signedIn }],
+			});
+			await share("environments");
+			const file = fileOn("origin/studio/settings/1");
+			expect(file).not.toHaveProperty("content");
+			expect(file.environments.map((e: { name: string }) => e.name)).toEqual([
+				"Production",
+				"Stage",
+			]);
+			expect(JSON.stringify(file)).not.toContain("abc");
+			team.merge();
+			expect(await sync()).toMatchObject({ changed: [], toShare: [] });
+		});
+	});
+
 	it("say when the site would publish the file", async () => {
 		await updateProject(id, { ticketKey: "ACME" });
 		await share();

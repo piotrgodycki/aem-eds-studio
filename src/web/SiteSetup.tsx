@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Project } from "./api.js";
 import { useContent } from "./ContentLink.js";
+import { useEnvironment } from "./environments.js";
 import { fontNames } from "./fontNames.js";
 import { Icon } from "./Icon.js";
 import { href } from "./router.js";
@@ -10,6 +11,7 @@ import { Refresh, useInventory } from "./useInventory.js";
 export function SiteSetup(props: { project: Project }) {
 	const { inv, error, busy, read } = useInventory(props.project.id);
 	const content = useContent(props.project);
+	const link = useEnvironment(props.project)?.content ?? content?.link;
 	if (!inv) return <p className="muted">{error || "Reading the project…"}</p>;
 	const id = props.project.id;
 	const ue = inv.kind === "universal-editor";
@@ -28,10 +30,10 @@ export function SiteSetup(props: { project: Project }) {
 					<Row
 						label="Content"
 						action={
-							content?.link && (
+							link && (
 								<a
 									className="btn btn-ghost btn-sm"
-									href={content.link.url}
+									href={link.url}
 									target="_blank"
 									rel="noreferrer"
 								>
