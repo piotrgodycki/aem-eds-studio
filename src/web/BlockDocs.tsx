@@ -123,9 +123,7 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 			{!editing && docs.readme !== "current" && (
 				<div className="block-docs-actions small">
 					<span className="muted">
-						{docs.readme === "missing"
-							? "No README yet."
-							: "The README is behind the code."}
+						{docs.readme === "missing" ? "No README yet." : "The README is behind the code."}
 					</span>
 					{onComputer && saveButton(docs.readme === "missing" ? "Add README" : "Update README")}
 				</div>

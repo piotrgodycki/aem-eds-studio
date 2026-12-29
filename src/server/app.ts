@@ -1132,7 +1132,7 @@ export function createApp(opts: {
 		return c.json(job, 202);
 	});
 
-	/** Runs `eds block docs` (kit 0.4.174+) on one block and answers its documentation. */
+	/** Runs `eds block docs` (kit 0.4.176+) on one block and answers its documentation. */
 	const runBlockDocs = async (p: Project, name: string, args: string[] = []) => {
 		const job = await startJob({
 			projectId: p.id,

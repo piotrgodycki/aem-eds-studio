@@ -499,7 +499,7 @@ export interface BlockUsageResult {
 	}>;
 }
 
-/** A block's documentation, read from its code (`eds block docs`, kit 0.4.174+). */
+/** A block's documentation, read from its code (`eds block docs`, kit 0.4.176+). */
 export interface BlockDocs {
 	name: string;
 	/** What the block is for; the only part a person or the agent writes. */
