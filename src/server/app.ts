@@ -1959,7 +1959,7 @@ export function createApp(opts: {
 	type ElementOn = { kind: "drafts" | "blocks"; name: string; variant?: string };
 	/** One element as Select shows it, its box and values drawn on (eds draft shot, eds block shot). */
 	const shootElement = async (p: Project, on: ElementOn, selector: string, width: unknown) => {
-		const px = Math.min(3840, Math.max(320, Math.round(Number(width) || 1280)));
+		const px = Math.min(3840, Math.max(320, Math.round(Number(width) || 1920)));
 		const port = await freePort();
 		const job = await startJob({
 			projectId: p.id,
