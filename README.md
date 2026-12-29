@@ -77,7 +77,7 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 
 ## Install
 
-Download from the [site](https://piotrgodycki.github.io/aem-eds-studio/) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node. The site's [guide for teams](https://piotrgodycki.github.io/aem-eds-studio/guide.html) walks through the setup.
+Download from the [site](https://piotrgodycki.github.io/aem-eds-studio/) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node. The site's [guide for teams](https://piotrgodycki.github.io/aem-eds-studio/guide.html) walks through the setup. [How to use the studio](https://piotrgodycki.github.io/aem-eds-studio/how-to.html) goes task by task, with where to click.
 
 ## Development
 
