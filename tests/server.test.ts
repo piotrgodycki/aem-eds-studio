@@ -225,14 +225,14 @@ describe("studio API", () => {
 
 	it("refuses an eds that is too old", async () => {
 		// The release just below the minimum: a far older one would pass whatever the minimum is.
-		process.env.FAKE_EDS_VERSION = "0.4.176";
+		process.env.FAKE_EDS_VERSION = "0.4.185";
 		resetEds();
 		try {
 			const r = await req("GET", "/api/status");
 			expect(r.json.eds).toMatchObject({
 				ok: false,
 				min: "0.4.186",
-				error: expect.stringMatching(/0\.4\.176 is too old: the studio needs 0\.4\.186 or newer/),
+				error: expect.stringMatching(/0\.4\.185 is too old: the studio needs 0\.4\.186 or newer/),
 			});
 		} finally {
 			// A failure here must not leave the old version for the tests that follow.

@@ -35,6 +35,12 @@ describe("the Blocks screen's routes", () => {
 	});
 });
 
+describe("the Sites screen's route", () => {
+	it("opens the site's pages", () => {
+		expect(parseRoute(href.sites("site"))).toEqual({ page: "project", id: "site", tab: "sites" });
+	});
+});
+
 describe("the Work board's routes", () => {
 	it("opens a card's details by its kind and number", () => {
 		expect(parseRoute(href.boardCard("site", { kind: "pr", number: 57 }))).toEqual({

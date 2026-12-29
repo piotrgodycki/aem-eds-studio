@@ -11,12 +11,13 @@ export class AemSignInNeeded extends InputError {}
  * What eds content needs for a page in AEM: the author, and an agent signed in
  * with the person's Adobe ID. `env` is the environment to work on, for a project that has
  * several. Null for a site whose pages are in DA. The
- * project's own agent goes first, with its model, else the other one signed in.
+ * project's own agent goes first, with its model, else the other one signed in. Only a
+ * command where the agent writes takes the model.
  */
 export async function aemFlags(
 	p: Project,
 	env?: Environment,
-): Promise<{ author: string[]; agent: string[] } | null> {
+): Promise<{ author: string[]; agent: string[]; model: string[] } | null> {
 	const site = await aemSite(p.path, env?.content ?? p.content);
 	if (!site) return null;
 	if (!site.author)
@@ -35,6 +36,7 @@ export async function aemFlags(
 	const model = own && p.model?.model ? ["--model", p.model.model] : [];
 	return {
 		author: ["--author", site.author],
-		agent: ["--connection", SERVER.name, "--agent", own ?? signedIn[0], ...model],
+		agent: ["--connection", SERVER.name, "--agent", own ?? signedIn[0]],
+		model,
 	};
 }
