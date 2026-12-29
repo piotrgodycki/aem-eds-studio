@@ -66,6 +66,8 @@ export function setFigmaStores(stores: { access: TokenStore; app: TokenStore } |
 /** The sign-in that waits for the person, with the server Figma sends them back to. */
 let waiting: { url: string; close: () => void } | null = null;
 let problem: string | undefined;
+/** Counts what the person chose, so an answer from Figma that comes after a newer choice is dropped. */
+let choices = 0;
 let renewing: Promise<SignIn | null> | null = null;
 
 const read = async (store: TokenStore | null) => (store ? store.read().catch(() => null) : null);
@@ -103,8 +105,16 @@ async function askFigma(
 	return { ...answer, access_token: answer.access_token };
 }
 
-/** A renewal brings no refresh token: the first one stays good. */
-async function keep(answer: TokenAnswer & { access_token: string }, refresh: string) {
+/**
+ * Saves what Figma gave, unless the person chose something else meanwhile.
+ * A renewal brings no refresh token: the first one stays good.
+ */
+async function keep(
+	answer: TokenAnswer & { access_token: string },
+	refresh: string,
+	choice: number,
+): Promise<SignIn | null> {
+	if (choice !== choices) return null;
 	const signIn: SignIn = {
 		access: answer.access_token,
 		refresh: answer.refresh_token ?? refresh,
@@ -117,6 +127,7 @@ async function keep(answer: TokenAnswer & { access_token: string }, refresh: str
 /** One renewal at a time: each one ends the access given before it. */
 function renew(old: SignIn): Promise<SignIn | null> {
 	renewing ??= (async () => {
+		const choice = choices;
 		const stillGood = old.expiresAt > Date.now() ? old : null;
 		try {
 			const app = await figmaApp();
@@ -124,8 +135,10 @@ function renew(old: SignIn): Promise<SignIn | null> {
 			return await keep(
 				await askFigma("refresh", app, { refresh_token: old.refresh }),
 				old.refresh,
+				choice,
 			);
 		} catch (err) {
+			if (choice !== choices) return null;
 			log.warn(`Figma: access couldn't be renewed: ${(err as Error).message}`);
 			if (err instanceof FigmaRefused && !stillGood) {
 				await accessStore?.clear();
@@ -192,18 +205,30 @@ export async function disconnectFigma(): Promise<void> {
 	if (!wasWaiting) await accessStore?.clear();
 }
 
+/** The person chose something else: whatever is under way no longer counts. */
 function stopWaiting() {
+	choices++;
 	waiting?.close();
 	waiting = null;
 	problem = undefined;
 }
 
-/** Opens the way back from Figma and gives Figma's page to send the person to. */
-export async function startFigmaSignIn(): Promise<void> {
+let starting: Promise<void> | null = null;
+
+/** Opens the way back from Figma, and its page is in the status. Two clicks start one sign-in. */
+export function startFigmaSignIn(): Promise<void> {
+	starting ??= openSignIn().finally(() => {
+		starting = null;
+	});
+	return starting;
+}
+
+async function openSignIn(): Promise<void> {
 	needKeychain();
 	const app = await figmaApp();
 	if (!app) throw new InputError("Save your team's Figma app first.");
 	stopWaiting();
+	const choice = choices;
 
 	const state = randomBytes(24).toString("base64url");
 	const verifier = randomBytes(48).toString("base64url");
@@ -218,25 +243,33 @@ export async function startFigmaSignIn(): Promise<void> {
 		code_challenge_method: "S256",
 	}).toString();
 
+	/** Trades the code for access. The sign-in still counts as waiting until Figma answers. */
+	const finish = async (query: URLSearchParams) => {
+		const code = query.get("code");
+		if (!code) throw new Error(query.get("error") ?? "Figma sent no code.");
+		const answer = await askFigma("token", app, {
+			redirect_uri: REDIRECT_URL,
+			code,
+			grant_type: "authorization_code",
+			code_verifier: verifier,
+		});
+		if (!(await keep(answer, "", choice))) throw new Error("The sign-in was cancelled.");
+	};
 	const servers = await listenForCallback(async (query) => {
 		if (query.get("state") !== state) return "This link is not from the sign-in that is waiting.";
-		stopWaiting();
+		close();
+		let failed: string | null = null;
 		try {
-			const code = query.get("code");
-			if (!code) throw new Error(query.get("error") ?? "Figma sent no code.");
-			const answer = await askFigma("token", app, {
-				redirect_uri: REDIRECT_URL,
-				code,
-				grant_type: "authorization_code",
-				code_verifier: verifier,
-			});
-			await keep(answer, "");
-			return null;
+			await finish(query);
 		} catch (err) {
-			problem = `Figma didn't connect. ${(err as Error).message}`;
-			log.warn(problem);
-			return problem;
+			failed = `Figma didn't connect. ${(err as Error).message}`;
+			log.warn(failed);
 		}
+		if (choice === choices) {
+			waiting = null;
+			problem = failed ?? undefined;
+		}
+		return failed;
 	});
 	// Figma doesn't call back when the person says no, so a sign-in can't wait forever.
 	const timer = setTimeout(() => {
@@ -244,13 +277,12 @@ export async function startFigmaSignIn(): Promise<void> {
 		problem = "The sign-in took too long. Connect again.";
 	}, SIGN_IN_TTL_MS);
 	timer.unref();
-	waiting = {
-		url: url.href,
-		close: () => {
-			clearTimeout(timer);
-			for (const s of servers) s.close();
-		},
+	const close = () => {
+		clearTimeout(timer);
+		for (const s of servers) s.close();
 	};
+	if (choice === choices) waiting = { url: url.href, close };
+	else close();
 }
 
 type OnCallback = (query: URLSearchParams) => Promise<string | null>;
@@ -268,12 +300,12 @@ async function listenForCallback(onCallback: OnCallback): Promise<Server[]> {
 
 function listen(host: string, onCallback: OnCallback): Promise<Server> {
 	const server = createServer(async (req, res) => {
-		const url = new URL(req.url ?? "/", REDIRECT_URL);
-		if (req.method !== "GET" || url.pathname !== new URL(REDIRECT_URL).pathname) {
+		const [path, query] = (req.url ?? "").split("?", 2);
+		if (req.method !== "GET" || path !== new URL(REDIRECT_URL).pathname) {
 			res.writeHead(404, { connection: "close" }).end();
 			return;
 		}
-		const error = await onCallback(url.searchParams);
+		const error = await onCallback(new URLSearchParams(query));
 		res
 			.writeHead(error ? 400 : 200, {
 				"content-type": "text/plain; charset=utf-8",

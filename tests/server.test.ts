@@ -1465,6 +1465,9 @@ describe("settings: Figma", () => {
 		const saved = await req("PUT", "/api/settings/figma/app", app);
 		expect(saved.json).toMatchObject({ app: true, account: null });
 		expect(JSON.stringify(saved.json)).not.toContain(app.clientSecret);
+		expect(JSON.parse(kept.app ?? "")).toEqual({ id: app.clientId, secret: app.clientSecret });
+		const waiting = await req("POST", "/api/settings/figma/sign-in", {});
+		expect(waiting.json.waiting).toMatch(/^https:\/\/www\.figma\.com\/oauth\?/);
 		const bad = await req("PUT", "/api/settings/figma/app", { ...app, clientSecret: "a b" });
 		expect(bad.status).toBe(400);
 
@@ -1473,6 +1476,8 @@ describe("settings: Figma", () => {
 		expect(connected.json).toMatchObject({ account: "token", app: true });
 		expect(JSON.stringify(connected.json)).not.toContain(token);
 		expect((await req("GET", "/api/status")).json.figma).toEqual({ connected: true });
+		const setup = (await req("GET", "/api/setup")).json as Array<{ id: string; ok: boolean }>;
+		expect(setup.find((c) => c.id === "figma")?.ok).toBe(true);
 		await req("DELETE", "/api/settings/figma", {});
 		expect(kept.access).toBeNull();
 		expect(kept.app).not.toBeNull();
