@@ -200,10 +200,11 @@ export function parseExport(raw: unknown): ProjectExport {
 /** What an exported file would change in a project. A setting the file doesn't have isn't a change. */
 export function importPreview(p: Project, { shared }: ProjectExport) {
 	const now = sharedSettings(p);
+	const brought = together(SHARED_FIELDS.filter((f) => shared[f] !== undefined));
 	return {
 		now,
 		next: shared,
-		changes: differing(now, shared).filter((f) => shared[f] !== undefined),
+		changes: differing(now, shared).filter((f) => brought.includes(f)),
 	};
 }
 

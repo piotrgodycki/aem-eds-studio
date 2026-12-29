@@ -227,6 +227,18 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 			expect(changed).toEqual([]);
 		});
 
+		it("are named among the changes when an imported file brings a link instead", async () => {
+			const p = await updateProject(id, { environments, ticketKey: "ACME" });
+			const file = parseExport({
+				format: "aem-eds-studio/project",
+				version: 1,
+				content: link(3),
+			});
+			expect(importPreview(p, file).changes).toEqual(["content", "environments"]);
+			const { environments: left, content } = await applySettings(id, file.shared);
+			expect([left, content]).toEqual([undefined, link(3)]);
+		});
+
 		it("are shared without the link, and no sign-in in an address", async () => {
 			await teamHas({ content: link(2) });
 			await sync();
