@@ -50,6 +50,12 @@ export function BlockDocs(props: { project: Project; name: string }) {
 	);
 }
 
+/** The ticket a branch is named after, so asking for its pull request again doesn't ask for it. */
+function ticketOf(branch = ""): Ticket {
+	const [, type, number] = branch.match(/^(feature|bug)\/.+-(\d+)$/) ?? [];
+	return { type: type === "bug" ? "bug" : "feature", number: number ?? "" };
+}
+
 /** What the block is for, with the way to change it, and the README when it needs writing. */
 function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => void }) {
 	const { project, docs } = props;
@@ -58,9 +64,9 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 	/** The text being edited, null when none is. */
 	const [draft, setDraft] = useState<string | null>(null);
 	const [askTicket, setAskTicket] = useState(false);
-	const [ticket, setTicket] = useState<Ticket>({ type: "feature", number: "" });
 	const key = `${project.id}/${docs.name}`;
 	const [saved, setSaved] = useState<SavedDocs | null>(waiting.get(key) ?? null);
+	const [ticket, setTicket] = useState<Ticket>(ticketOf(saved?.branch));
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState(saved?.error ?? "");
 
@@ -72,9 +78,10 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 		try {
 			const result = await api.saveBlockDocs(project.id, docs.name, {
 				...(editing ? { about: draft } : {}),
-				...(needsTicket ? { ticket } : saved?.branch ? { branch: saved.branch } : {}),
+				...(ticket.number ? { ticket } : saved?.branch ? { branch: saved.branch } : {}),
 			});
 			if (result.branch) waiting.set(key, result);
+			else waiting.delete(key);
 			props.onSaved(result.docs);
 			setSaved(result);
 			setError(result.error ?? "");

@@ -501,6 +501,18 @@ export async function fetchCode(root: string): Promise<void> {
 	await git(root, ["fetch", "--quiet", "origin"], { env: token ? gitAuthEnv(token) : {} });
 }
 
+/** Brings a local branch up to origin's; false when origin has no such branch, or the two went separate ways. */
+export async function catchUpBranch(root: string, branch: string): Promise<boolean> {
+	const token = await githubToken();
+	const ref = `refs/heads/${branch}`;
+	return git(root, ["fetch", "--quiet", "origin", `${ref}:${ref}`], {
+		env: token ? gitAuthEnv(token) : {},
+	}).then(
+		() => true,
+		() => false,
+	);
+}
+
 /** Where a new branch starts: on origin's copy when the local one is only behind it. */
 async function startOf(root: string, name: string): Promise<string> {
 	const known = (await codeBranches(root)).branches.find((b) => b.name === name);

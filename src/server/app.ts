@@ -25,6 +25,7 @@ import {
 	sendMessage,
 } from "./chat.js";
 import {
+	catchUpBranch,
 	changeStaged,
 	codeBranches,
 	codeSources,
@@ -1148,7 +1149,7 @@ export function createApp(opts: {
 		const result = done.events.find((e) => e.type === "block-docs");
 		const docs = (result?.blocks as unknown[] | undefined)?.[0];
 		if (!docs) throw new Error(jobError(done));
-		return { docs, pushed: done.events.some((e) => e.type === "pushed" && e.pushed) };
+		return { docs, pushed: done.events.some((e) => e.type === "pushed") };
 	};
 	app.get("/api/projects/:id/blocks/:name/docs", async (c) => {
 		const p = await project(c.req.param("id"));
@@ -1165,8 +1166,7 @@ export function createApp(opts: {
 		if (!repo) return c.json({ docs: await inFolder() });
 		const branch =
 			v.ticketBranch(b.ticket, p.ticketKey) ??
-			v.docsBranch(b.branch, name) ??
-			(await openDocsBranch(repo, name)) ??
+			(await earlierDocsBranch(p, repo, name, v.docsBranch(b.branch, name))) ??
 			`docs/${name}-${Date.now().toString(36)}`;
 		// eds leaves the branch you are on alone, as your own changes are on it.
 		if ((await currentBranch(p.path)) === branch)
@@ -1196,11 +1196,16 @@ export function createApp(opts: {
 			return c.json({ docs, branch, error: (err as Error).message });
 		}
 	});
-	/** The branch of the block's open documentation pull request, so a second save doesn't start another. */
-	const openDocsBranch = async (repo: string, name: string) =>
-		(await pullsFrom(repo, `docs/${name}-`)).find((pull) =>
-			/^[a-z0-9]+$/.test(pull.branch.slice(`docs/${name}-`.length)),
-		)?.branch;
+	/** The branch of an earlier save, or of the block's open documentation pull request, while a commit can go on it. */
+	const earlierDocsBranch = async (p: Project, repo: string, name: string, given?: string) => {
+		const prefix = `docs/${name}-`;
+		const branch =
+			given ??
+			(await pullsFrom(repo, prefix)).find((pull) =>
+				/^[a-z0-9]+$/.test(pull.branch.slice(prefix.length)),
+			)?.branch;
+		return branch && (await catchUpBranch(p.path, branch)) ? branch : undefined;
+	};
 
 	// The project's own events (.edsrc.json) and the blocks that push each one.
 	app.get("/api/projects/:id/events", async (c) => {

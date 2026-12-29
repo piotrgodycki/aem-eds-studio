@@ -98,13 +98,25 @@ describe("a block's docs in a GitHub project", () => {
 	/** The branches with an open pull request. */
 	let open: string[] = [];
 	const git = (...args: string[]) => execFileSync("git", ["-C", site, ...args]);
+	const commit = (text: string) => {
+		const who = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
+		git(...who, "commit", "-qm", text, "--allow-empty");
+	};
+	/** Stands in for the repository on GitHub: the studio reads owner/name from the end of origin's address. */
+	const github = () => path.join(tmp, "github.com", "acme", "site.git");
+	/** Puts a branch with one commit on GitHub. */
+	const onGithub = (branch: string) => {
+		commit("on GitHub");
+		git("push", "-q", github(), `HEAD:refs/heads/${branch}`);
+	};
 
 	beforeEach(() => {
 		open = [];
 		opened = [];
 		refuse = false;
 		git("init", "-q");
-		git("remote", "add", "origin", "https://github.com/acme/site.git");
+		execFileSync("git", ["init", "-q", "--bare", github()]);
+		git("remote", "add", "origin", github());
 		process.env.GITHUB_TOKEN = "test";
 		vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
 			const at = String(url);
@@ -130,6 +142,7 @@ describe("a block's docs in a GitHub project", () => {
 		delete process.env.FAKE_EDS_DOCS_SAME;
 		await req("PATCH", `/api/projects/${id}`, { ticketKey: "" });
 		await rm(path.join(site, ".git"), { recursive: true, force: true });
+		await rm(github(), { recursive: true, force: true });
 	});
 
 	it("go on their own branch with a pull request, and the next save adds to it", async () => {
@@ -140,6 +153,7 @@ describe("a block's docs in a GitHub project", () => {
 		expect(opened).toMatchObject([{ head: branch, title: "docs(blocks): hero" }]);
 		expect(opened[0].body).toContain("blocks/hero/README.md");
 
+		onGithub(branch);
 		const second = await save({ branch });
 		expect(second.json.branch).toBe(branch);
 		expect(await docsCalls()).toEqual([
@@ -159,9 +173,22 @@ describe("a block's docs in a GitHub project", () => {
 
 	it("add to the block's open pull request, not to another block's", async () => {
 		open = ["docs/hero-large-abc", "docs/hero-abc"];
+		onGithub("docs/hero-abc");
 		const r = await save({});
 		expect(r.json).toMatchObject({ branch: "docs/hero-abc", pull: { number: 2 } });
 		expect(opened).toEqual([]);
+	});
+
+	it("start a new branch when the earlier one is gone, or can't take a commit", async () => {
+		expect((await save({ branch: "docs/hero-gone" })).json.branch).not.toBe("docs/hero-gone");
+		open = ["docs/hero-abc"];
+		onGithub("docs/hero-abc");
+		git("switch", "-q", "--orphan", "other");
+		commit("another history");
+		git("branch", "docs/hero-abc");
+		const r = await save({});
+		expect(r.json.branch).toMatch(/^docs\/hero-/);
+		expect(r.json.branch).not.toBe("docs/hero-abc");
 	});
 
 	it("open no pull request when the repository already says the same", async () => {
@@ -174,17 +201,7 @@ describe("a block's docs in a GitHub project", () => {
 
 	it("open the pull request a pushed branch still lacks", async () => {
 		process.env.FAKE_EDS_DOCS_SAME = "1";
-		git(
-			"-c",
-			"user.name=T",
-			"-c",
-			"user.email=t@example.com",
-			"commit",
-			"-qm",
-			"x",
-			"--allow-empty",
-		);
-		git("update-ref", "refs/remotes/origin/docs/hero-abc", "HEAD");
+		onGithub("docs/hero-abc");
 		const r = await save({ branch: "docs/hero-abc" });
 		expect(r.json).toMatchObject({ branch: "docs/hero-abc", pull: { number: 9 } });
 	});
