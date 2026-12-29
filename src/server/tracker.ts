@@ -9,9 +9,13 @@ import type { TokenStore } from "./github-auth.js";
 import { log } from "./log.js";
 import { InputError } from "./validate.js";
 
-/** Jira's project key is the project's ticket key (STUDIO in STUDIO-12). */
-export type Tracker =
-	{ kind: "jira"; site: string; email: string } | { kind: "ado"; org: string; project: string };
+type AzureDevOps = { kind: "ado"; org: string; project: string };
+export type TrackerPlace = { kind: "jira"; site: string } | AzureDevOps;
+/**
+ * Jira's project key is the project's ticket key (STUDIO in STUDIO-12). The email is
+ * empty when the tracker came with the team's settings and the person hasn't given theirs.
+ */
+export type Tracker = { kind: "jira"; site: string; email: string } | AzureDevOps;
 
 let storeFor: ((name: string) => TokenStore) | null = null;
 export function setTrackerTokenStores(make: ((name: string) => TokenStore) | null) {
@@ -62,14 +66,21 @@ function serviceUrl(v: unknown, host: RegExp, example: string): string {
 
 /** The tracker settings, checked; empty clears them. */
 export function tracker(v: unknown): Tracker | undefined {
+	const place = trackerPlace(v);
+	if (place?.kind !== "jira") return place;
+	const email = String((v as Record<string, unknown>).email ?? "").trim();
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+		throw new InputError("Jira needs the email of the token's account.");
+	return { ...place, email };
+}
+
+/** Where the tracker is, without whose account signs in: what a team shares. */
+export function trackerPlace(v: unknown): TrackerPlace | undefined {
 	if (v === undefined || v === null || v === "") return undefined;
 	const t = v as Record<string, unknown>;
 	if (t.kind === "jira") {
-		const email = String(t.email ?? "").trim();
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-			throw new InputError("Jira needs the email of the token's account.");
 		const site = serviceUrl(t.site, /^[a-z0-9-]+\.atlassian\.net$/, "https://acme.atlassian.net");
-		return { kind: "jira", site: new URL(site).origin, email };
+		return { kind: "jira", site: new URL(site).origin };
 	}
 	if (t.kind === "ado") {
 		const project = String(t.project ?? "").trim();

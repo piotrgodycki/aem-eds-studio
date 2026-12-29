@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "../src/web/api.js";
-import { changedParts, contentOf, draftOf, rebase, trackerOf } from "../src/web/projectDraft.js";
+import {
+	changedParts,
+	contentOf,
+	draftOf,
+	rebase,
+	sharedParts,
+	trackerOf,
+} from "../src/web/projectDraft.js";
 
 const project: Project = {
 	id: "p1",
@@ -69,6 +76,16 @@ describe("the Project settings draft", () => {
 		const base = draftOf(saved, null);
 		const draft = { ...base, tracker: { ...base.tracker, token: "secret" } };
 		expect(changedParts(draft, base)).toEqual(["tracker"]);
+	});
+
+	it("tells the team's settings from the person's own", () => {
+		const jira = { kind: "jira" as const, site: "https://acme.atlassian.net", email: "a@acme.com" };
+		const base = draftOf({ ...project, tracker: jira }, null);
+		const own = { ...base.tracker, email: "b@acme.com", token: "secret" };
+		expect(sharedParts({ ...base, name: "Coffee Site", tracker: own }, base)).toEqual([]);
+		const moved = { ...own, site: "https://shop.atlassian.net" };
+		const agent = { agent: "claude" as const };
+		expect(sharedParts({ ...base, agent, tracker: moved }, base)).toEqual(["model", "tracker"]);
 	});
 
 	it("doesn't count the editor picked while the link is empty", () => {

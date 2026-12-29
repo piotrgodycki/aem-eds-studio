@@ -626,8 +626,7 @@ async function startTurn(
 		}).finally(() => starting.delete(threadId));
 	let job: Job;
 	try {
-		const linked = (await getProject(projectId))?.linked ?? [];
-		await refreshLinked(linked);
+		const linked = await refreshLinked((await getProject(projectId))?.linked ?? []);
 		await mkdir(path.dirname(input), { recursive: true });
 		await writeFile(
 			input,
