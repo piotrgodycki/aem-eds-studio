@@ -152,8 +152,16 @@ export interface UsageSummary {
 	models: Array<{ model: string; totals: UsageTotals }>;
 }
 
+/** What a version of the studio brought, from its CHANGELOG (src/server/whats-new.ts). */
+export interface StudioRelease {
+	version: string;
+	groups: Array<{ name: string; changes: Array<{ title: string; details: string }> }>;
+}
+
 export interface Settings {
 	tutorialDone?: boolean;
+	/** The version whose news was read. */
+	seenVersion?: string;
 	/** The role, the tours taken and the first steps done on the computer (kept.ts). */
 	workRole?: string;
 	toursSeen?: string[];
@@ -1032,6 +1040,8 @@ const d = (id: string, name: string) => `${p(id)}/drafts/${encodeURIComponent(na
 export const api = {
 	status: () => call<Status>("GET", "/api/status"),
 	settings: () => call<Settings>("GET", "/api/settings"),
+	/** What the last updates brought; no releases when it was already read. */
+	whatsNew: () => call<{ version: string; releases: StudioRelease[] }>("GET", "/api/whats-new"),
 	updateSettings: (patch: Omit<Settings, "previewPort"> & { previewPort?: number | null }) =>
 		call<Settings>("PATCH", "/api/settings", patch),
 	agents: () => call<AgentStatus[]>("GET", "/api/agents"),
