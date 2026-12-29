@@ -224,7 +224,7 @@ describe("studio API", () => {
 	});
 
 	it("refuses an eds that is too old", async () => {
-		process.env.FAKE_EDS_VERSION = "0.4.48";
+		process.env.FAKE_EDS_VERSION = "0.4.176";
 		resetEds();
 		const r = await req("GET", "/api/status");
 		expect(r.json.eds).toMatchObject({
