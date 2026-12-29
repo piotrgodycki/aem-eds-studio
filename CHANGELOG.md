@@ -8,11 +8,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 - The studio works only inside the project's folder. A project with a link that leads out of it can't be added or opened, and the message names the link. Links in `node_modules`, `.git`, `.env` files and the settings of editors and agents don't count, since the studio leaves those alone. When another link in the project opens one of those folders, its links count too. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
+- Ships aem-eds-kit 0.4.177, the first whose `eds` works only inside the project's folder, and needs it when you use your own `eds`. Before, `eds draft discard ../../../x` deleted a folder outside the project (STUDIO-568)
 - A project's id in an address can't be a path. With one, a paired phone could read a chat file from another folder (STUDIO-550)
 - A GitHub repository's name can't be a path such as `../..`, which reached folders outside the studio's own (STUDIO-550)
 
 ### Added
-- Environments, for a site with a separate AEM author for stage and for production on the same code. Add them in Project settings under Content: a name, the Universal Editor link, the Edge Delivery site and which one visitors see. A switch beside the project's name picks the one you edit, and the studio starts on one visitors don't see. A text change from the chat names its environment and stays with it, and publishing on the live one asks once more. A project with one author looks as before. Needs aem-eds-kit 0.4.173 (STUDIO-561)
+- Environments, for a site with a separate AEM author for stage and for production on the same code. Add them in Project settings under Content: a name, the Universal Editor link, the Edge Delivery site and which one visitors see. A switch beside the project's name picks the one you edit, and the studio starts on one visitors don't see. A text change from the chat names its environment and stays with it, and publishing on the live one asks once more. A project with one author looks as before. (STUDIO-561)
 - The team's settings in the repository: Project settings, Share adds `.studio.json` by pull request, and once it is merged everyone who opens the project has the same default agent, ticket key, tracker, issue templates, content link or environments, RUM domain, linked repositories and migration hours. From then on Save changes is Open pull request for these settings: the change works on your computer at once, for the team after the merge. What you changed yourself is never replaced, and Back to the team's drops it. Tokens, keys, your Jira email, linked folders and the project's name in the studio stay on your computer (STUDIO-558)
 - The site has a How to page: a table of what you can do in the studio, where to open it and who usually does it, then short steps for each task. Connecting Figma is spelled out: the personal access token and its one scope, where to paste it, and what to do when Figma's read limit is reached (STUDIO-556)
 - Connect Figma, in Settings under Connections: sign in on Figma's own page instead of pasting a personal token, and access renews by itself. It goes through your team's own private Figma app: one person creates it once, with the redirect URL and scope shown there, and everyone enters its client ID and secret, which stay in the system keychain. A personal token still works. Needs aem-eds-kit 0.4.167 (STUDIO-549)
@@ -31,6 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
 
 ### Changed
+- The Migration screen works with the aem-eds-kit the studio bundles: 0.4.167 has the `eds migrate scan` it runs, and an older CLI is refused with one message for every screen (STUDIO-543)
 - Export and import carry all of the settings a team shares, not only the agent and the content link. Import is also in Project settings, Share, and shows what the file changes before anything is saved (STUDIO-558)
 - Full HD (1920px) is the desktop width everywhere: previews of blocks and drafts start at it instead of 1440, a template's preview is laid out at it instead of 1280, and so is an element's picture when no width is given. The phone stays at 390px. The laptops are still in the device list, and a device you picked for drafts is kept (STUDIO-545)
 - Setup's rows lost the grey line that repeated them: Content, Blocks, Design tokens, Fonts and Icons show only their name and value. Universal Editor keeps its line (STUDIO-541)
@@ -43,7 +45,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The variants of a block on the Blocks screen are picked from a dropdown, one line however many there are (STUDIO-511)
 
 ### Fixed
+<<<<<<< HEAD
 - A site whose production has its own Edge Delivery site: the preview after a saved text, the Live link, and the page previews, the wait for the code and the check in Releases use that site once it is set as the live environment. They went to the site named after the repository (STUDIO-561)
+=======
+- A draft's review is free again when a change ends. Before, the first change kept it busy until the draft was opened again, so a later message only waited and never started (STUDIO-564)
+>>>>>>> origin/main
 - On macOS the studio's window and its Dock icon no longer vanish right after the app starts. The agents palette still shows on every desktop and above full screen apps while the studio is minimized (STUDIO-559)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
