@@ -33,16 +33,27 @@ function toChange(entry: string): Change {
 const GROUP_ORDER = ["Added", "Changed", "Fixed", "Security", "Removed"];
 const place = (name: string) => GROUP_ORDER.indexOf(name) + 1 || GROUP_ORDER.length + 1;
 
+/** The version's group by this name: a merge can leave the CHANGELOG with the same one twice. */
+function groupOf(release: Release, name: string) {
+	const found = release.groups.find((g) => g.name === name);
+	if (found) return found;
+	const group = { name, changes: [] };
+	release.groups.push(group);
+	return group;
+}
+
 /** The CHANGELOG's released versions, in its order: the newest first. */
 export function parseChangelog(text: string): Release[] {
 	const releases: Release[] = [];
+	let group: Release["groups"][number] | undefined;
 	for (const line of text.split(/\r?\n/)) {
 		const release = releases.at(-1);
 		const version = line.match(/^## \[(\d+\.\d+\.\d+)\]/)?.[1];
-		if (version) releases.push({ version, groups: [] });
-		else if (release && line.startsWith("### "))
-			release.groups.push({ name: line.slice(4).trim(), changes: [] });
-		else if (line.startsWith("- ")) release?.groups.at(-1)?.changes.push(toChange(line.slice(2)));
+		if (version) {
+			releases.push({ version, groups: [] });
+			group = undefined;
+		} else if (release && line.startsWith("### ")) group = groupOf(release, line.slice(4).trim());
+		else if (line.startsWith("- ")) group?.changes.push(toChange(line.slice(2)));
 	}
 	for (const r of releases) r.groups.sort((a, b) => place(a.name) - place(b.name));
 	return releases;

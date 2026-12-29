@@ -28,15 +28,20 @@ export function WhatsNew() {
 	}, []);
 	if (!news?.releases.length) return null;
 
+	const read = () => void api.updateSettings({ seenVersion: news.version }).catch(() => {});
 	const close = () => {
 		setNews(undefined);
-		void api.updateSettings({ seenVersion: news.version }).catch(() => {});
+		read();
+	};
+	const openList = () => {
+		setOpen(true);
+		read();
 	};
 	const changes = highlights(news.releases);
 	const all = news.releases.flatMap((r) => r.groups).flatMap((g) => g.changes).length;
 	const more = all - Math.min(changes.length, HIGHLIGHTS);
 
-	if (open) return <WhatsNewDialog {...news} onClose={close} />;
+	if (open) return <WhatsNewDialog {...news} onClose={() => setNews(undefined)} />;
 	return (
 		<div className="update-note whats-new" role="status">
 			<button
@@ -57,7 +62,7 @@ export function WhatsNew() {
 				))}
 			</ul>
 			<div className="update-note-foot">
-				<button type="button" className="btn btn-accent btn-sm" onClick={() => setOpen(true)}>
+				<button type="button" className="btn btn-accent btn-sm" onClick={openList}>
 					See what's new
 				</button>
 				{more > 0 && <span className="muted small">{more} more</span>}
