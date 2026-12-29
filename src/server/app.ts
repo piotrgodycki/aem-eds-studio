@@ -60,7 +60,14 @@ import {
 	revokeDevice,
 } from "./devices.js";
 import { type EdsEvent, MIN_EDS_VERSION, resolveEds } from "./eds.js";
-import { clearFigmaToken, figmaToken, figmaTokenStatus, saveFigmaToken } from "./figma-token.js";
+import {
+	disconnectFigma,
+	figmaAccess,
+	figmaStatus,
+	saveFigmaApp,
+	saveFigmaToken,
+	startFigmaSignIn,
+} from "./figma-auth.js";
 import {
 	closeAsDone,
 	closeIssue,
@@ -512,21 +519,29 @@ export function createApp(opts: {
 		return c.json({
 			eds: { ...eds, min: MIN_EDS_VERSION },
 			github,
-			figma: { token: !!(await figmaToken()) },
+			figma: { connected: !!(await figmaAccess()) },
 		});
 	});
 
 	// ── app settings and the agents eds can drive (first-run tutorial) ──
 	app.get("/api/settings", async (c) => c.json(await readSettings()));
-	// The Figma token is write-only from the page: it can be saved or removed, never read back.
-	app.get("/api/settings/figma", async (c) => c.json(await figmaTokenStatus()));
+	// Figma's tokens and the app's secret are write-only from the page: never read back.
+	app.get("/api/settings/figma", async (c) => c.json(await figmaStatus()));
 	app.put("/api/settings/figma", async (c) => {
 		await saveFigmaToken(v.figmaToken((await body(c)).token));
-		return c.json(await figmaTokenStatus());
+		return c.json(await figmaStatus());
+	});
+	app.put("/api/settings/figma/app", async (c) => {
+		await saveFigmaApp(v.figmaApp(await body(c)));
+		return c.json(await figmaStatus());
+	});
+	app.post("/api/settings/figma/sign-in", async (c) => {
+		await startFigmaSignIn();
+		return c.json(await figmaStatus());
 	});
 	app.delete("/api/settings/figma", async (c) => {
-		await clearFigmaToken();
-		return c.json(await figmaTokenStatus());
+		await disconnectFigma();
+		return c.json(await figmaStatus());
 	});
 	app.patch("/api/settings", async (c) => {
 		const before = (await readSettings()).networkAccess === true;
@@ -1656,7 +1671,7 @@ export function createApp(opts: {
 			// A GitHub project keeps each version on the draft's branch, with its aem.page preview:
 			// the ticket's (feature/STUDIO-1) when the project names branches after tickets.
 			...((await repoOf(p)) ? branchArgs(p, b.ticket) : []),
-			...v.sourceArgs(design, b.source, !!figma.FIGMA_TOKEN),
+			...v.sourceArgs(design, b.source, Object.keys(figma).length > 0),
 			...modelArgs(p, b),
 		];
 		const job = await startJob({
@@ -2668,10 +2683,11 @@ async function saveExport(projectPath: string, block: string, raw: unknown): Pro
 	return file;
 }
 
-/** The Figma token from Settings for a job that may read Figma, if there is one. */
+/** The person's Figma access for a job that may read Figma, if there is any. */
 async function figmaEnv(): Promise<Record<string, string>> {
-	const token = await figmaToken();
-	return token ? { FIGMA_TOKEN: token } : {};
+	const access = await figmaAccess();
+	if (!access) return {};
+	return access.oauth ? { FIGMA_OAUTH_TOKEN: access.token } : { FIGMA_TOKEN: access.token };
 }
 
 export function insideDir(dir: string, file: string): boolean {

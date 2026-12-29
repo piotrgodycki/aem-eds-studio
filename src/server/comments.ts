@@ -7,9 +7,9 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readJson, writeJson } from "./json-file.js";
 import type { PickedElement } from "./notes.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
@@ -37,10 +37,7 @@ export const commentFilesDir = (draft: string) => path.join("tmp", "eds-cli", "c
 
 const file = (projectId: string) => path.join(studioHome(), "comments", `${projectId}.json`);
 
-async function read(projectId: string): Promise<Comments> {
-	if (!existsSync(file(projectId))) return {};
-	return JSON.parse(await readFile(file(projectId), "utf-8")) as Comments;
-}
+const read = (projectId: string) => readJson<Comments>(file(projectId), {});
 
 const inTurn = oneAtATime();
 
@@ -55,10 +52,7 @@ const change = (
 		const comments = next(all[draft] ?? []);
 		if (comments.length) all[draft] = comments;
 		else delete all[draft];
-		await mkdir(path.dirname(file(projectId)), { recursive: true });
-		const tmp = `${file(projectId)}.${process.pid}.tmp`;
-		await writeFile(tmp, `${JSON.stringify(all, null, 2)}\n`);
-		await rename(tmp, file(projectId));
+		await writeJson(file(projectId), all);
 		return comments;
 	});
 
