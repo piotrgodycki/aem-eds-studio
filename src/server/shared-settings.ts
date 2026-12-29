@@ -43,7 +43,8 @@ function modelChoice(v: unknown): SharedSettings["model"] {
 }
 
 /** An address can carry a sign-in, and this one goes to everyone who can read the repository. */
-const SECRET_IN_URL = /([?&])[^=&?#]*(?:token|secret|password|key)[^=&?#]*=[^&#]*/gi;
+const SECRET_IN_URL =
+	/([?&#])(?:[^=&?#]*(?:token|secret|passw|key|jwt|session|credential)[^=&?#]*|auth|sig|signature|code)=[^&#]*/gi;
 function publicLink(v: unknown): ContentLink | undefined {
 	const link = contentLink(v);
 	if (!link) return undefined;

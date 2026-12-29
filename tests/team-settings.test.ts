@@ -1,6 +1,7 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/server/app.js";
 import { addLocalProject, type Project, updateProject } from "../src/server/projects.js";
 import {
 	applySettings,
@@ -48,6 +49,22 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 		const second = await sync();
 		expect(second.project.ticketKey).toBe("SHOP");
 		expect(second.project.issueTemplates).toBeUndefined();
+
+		// Without the file the settings stay, and they still follow the team when it comes back.
+		await team.onMain(() => rm(path.join(team.mate, FILE)));
+		expect(await sync()).toMatchObject({ onMain: false, project: { ticketKey: "SHOP" } });
+		await teamHas({ ticketKey: "NEW" });
+		expect((await sync()).project.ticketKey).toBe("NEW");
+	});
+
+	it("follow the team again once the person sets the old value back", async () => {
+		await teamHas({ ticketKey: "ACME" });
+		await sync();
+		await updateProject(id, { ticketKey: "MINE" });
+		await teamHas({ ticketKey: "SHOP" });
+		await sync();
+		await updateProject(id, { ticketKey: "ACME" });
+		expect((await sync()).project.ticketKey).toBe("SHOP");
 	});
 
 	it("never replace what the person changed, or removed", async () => {
@@ -73,6 +90,18 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 		const s = await sync();
 		expect(s.project).toMatchObject({ ticketKey: "MINE", rumDomain: "www.acme.com" });
 		expect(s.changed).toEqual(["ticketKey"]);
+	});
+
+	it("leave a setting only the person has when they go back to the team's", async () => {
+		await updateProject(id, { ticketKey: "MINE", rumDomain: "www.mine.com" });
+		await teamHas({ ticketKey: "ACME" });
+		expect(await sync()).toMatchObject({
+			changed: ["ticketKey", "rumDomain"],
+			toRevert: ["ticketKey"],
+		});
+		await revertSettings(id);
+		const { project } = await sync();
+		expect(project).toMatchObject({ ticketKey: "ACME", rumDomain: "www.mine.com" });
 	});
 
 	it("leave the person's own Jira email and linked folders alone", async () => {
@@ -117,7 +146,7 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 		await writeFile(path.join(team.root, "work.css"), "a {}\n");
 		git(team.root, "add", "work.css");
 
-		expect((await share()).number).toBe(41);
+		expect((await share("ticketKey")).number).toBe(41);
 		expect(git(team.root, "status", "--short")).toBe("A  work.css");
 		const branch = "origin/studio/settings/1";
 		expect(git(team.root, "diff", "--name-only", "origin/main", branch)).toBe(FILE);
@@ -163,6 +192,40 @@ describe("the team's settings", { timeout: 30_000 }, () => {
 	});
 });
 
+describe("the team settings routes", { timeout: 30_000 }, () => {
+	const app = createApp({ key: null, webDir: undefined });
+	const req = async (method: string, url: string, body?: unknown) => {
+		const res = await app.request(`http://127.0.0.1:4600/api/projects${url}`, {
+			method,
+			headers: { host: "127.0.0.1:4600", "content-type": "application/json" },
+			body: body === undefined ? undefined : JSON.stringify(body),
+		});
+		return res.json();
+	};
+
+	it("give a project the team's settings when it is added", async () => {
+		await teamHas({ ticketKey: "ACME" });
+		expect((await req("POST", "", { path: team.root })).ticketKey).toBe("ACME");
+	});
+
+	it("share the named settings and go back to the team's", async () => {
+		// The clone's origin is a folder here, so the project says which GitHub repository it is.
+		const projects = path.join(process.env.AEM_EDS_STUDIO_HOME ?? "", "projects.json");
+		const [p] = JSON.parse(await readFile(projects, "utf-8"));
+		const source = { type: "github", repo: team.repo };
+		await writeFile(projects, JSON.stringify([{ ...p, source }]));
+		await teamHas({ ticketKey: "ACME" });
+		await req("GET", `/${id}/team-settings`);
+		await req("PATCH", `/${id}`, { ticketKey: "SHOP", rumDomain: "www.shop.com" });
+		const shared = await req("POST", `/${id}/team-settings/share`, { fields: ["ticketKey"] });
+		expect(shared).toMatchObject({ toShare: ["rumDomain"], pull: { number: 41 } });
+		expect(fileOn("origin/studio/settings/1")).toEqual({ version: 1, ticketKey: "SHOP" });
+
+		const back = await req("POST", `/${id}/team-settings/revert`, {});
+		expect(back.project).toMatchObject({ ticketKey: "ACME", rumDomain: "www.shop.com" });
+	});
+});
+
 describe("an exported file", () => {
 	const full: Partial<Project> = {
 		model: { agent: "claude", model: "sonnet" },
@@ -171,7 +234,7 @@ describe("an exported file", () => {
 		issueTemplates: { bug },
 		content: {
 			source: "ue",
-			url: "https://user:pass@author-p1-e2.adobeaemcloud.com/ui?login-token=abc123&page=1",
+			url: "https://someone:pass@author-p1-e2.adobeaemcloud.com/ui?login-token=abc123&sig=abc124&page=1#access_token=abc125",
 		},
 		rumDomain: "www.acme.com",
 		linked: [
@@ -192,12 +255,15 @@ describe("an exported file", () => {
 	});
 
 	it("holds nothing secret or personal", async () => {
-		const project = { ...(await sync()).project, ...full };
-		const text = JSON.stringify(exportSettings(project, "acme/site").tracker);
-		expect(text).toBe('{"kind":"jira","site":"https://acme.atlassian.net"}');
-		const all = JSON.stringify(sharedSettings(project));
-		for (const own of ["ola@acme.com", "/home/ola", "private", "abc123", "pass"])
-			expect(all).not.toContain(own);
+		const project: Project = {
+			...(await sync()).project,
+			...full,
+			name: "Coffee Site",
+			source: { type: "github", repo: "acme/site" },
+		};
+		const all = JSON.stringify(exportSettings(project, "acme/site"));
+		const own = ["ola@acme.com", "/home/ola", "private", "Coffee", "someone", "pass", "abc12"];
+		for (const secret of own) expect(all).not.toContain(secret);
 		expect(all).toContain("page=1");
 	});
 

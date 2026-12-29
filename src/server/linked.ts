@@ -34,9 +34,16 @@ export const githubLink = (fullName: string): LinkedRepo => ({
 	repo: fullName,
 });
 
-async function copy(repo: string, dir: string) {
-	await mkdir(path.dirname(dir), { recursive: true });
-	await copyRepo(repo, dir);
+const copying = new Map<string, Promise<void>>();
+/** Makes or updates a copy. Whoever asks meanwhile waits for the same one, so none reads half of it. */
+function copy(repo: string, dir: string): Promise<void> {
+	const under = copying.get(dir);
+	if (under) return under;
+	const work = mkdir(path.dirname(dir), { recursive: true })
+		.then(() => copyRepo(repo, dir))
+		.finally(() => copying.delete(dir));
+	copying.set(dir, work);
+	return work;
 }
 
 /** The studio's own copy of a GitHub repository, apart from the projects' working folders. */
@@ -79,7 +86,8 @@ export function editLinked(current: LinkedRepo[], raw: unknown): LinkedRepo[] {
 export async function refreshLinked(linked: LinkedRepo[]): Promise<LinkedRepo[]> {
 	await Promise.all(
 		linked.map(async ({ repo, path: dir }) => {
-			if (!repo || Date.now() - (freshAt.get(dir) ?? 0) < FRESH_MS) return;
+			const fresh = Date.now() - (freshAt.get(dir) ?? 0) < FRESH_MS;
+			if (!repo || (fresh && !copying.has(dir) && existsSync(dir))) return;
 			freshAt.set(dir, Date.now());
 			await copy(repo, dir).catch((e: Error) =>
 				log.warn(`Couldn't update the linked repository ${repo}: ${e.message}`),

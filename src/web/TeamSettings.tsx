@@ -42,8 +42,8 @@ export function useTeamSettings(project: Project | null, onProject: (p: Project)
 		if (!id || now === seen.current) return;
 		seen.current = now;
 		if (running.current) return;
-		// Without an answer the project works on with what is here.
-		ask(api.teamSettings(id)).catch(() => {});
+		// Without an answer the project works on with what is here, and Share says why.
+		ask(api.teamSettings(id)).catch((e: Error) => setError(e.message));
 	}, [id, now, ask]);
 
 	const run = async (question: (id: string) => Promise<Team>) => {
@@ -122,8 +122,10 @@ function FileRows(props: { state: TeamState }) {
 	const back = async () => {
 		const ok = await confirmAction({
 			title: "Back to the team's settings?",
-			item: labels(team.changed),
-			detail: "What you changed here is dropped.",
+			item: labels(team.toRevert),
+			detail: team.pull
+				? `What you changed here is dropped. If it is in pull request #${team.pull.number}, close that on GitHub too.`
+				: "What you changed here is dropped.",
 			action: "Use the team's",
 			icon: "undo",
 		});
@@ -188,7 +190,7 @@ function FileRows(props: { state: TeamState }) {
 					label={waiting ? "Waiting for the merge" : "Changed here"}
 					hint={labels(waiting ? team.changed : team.toShare)}
 				>
-					{team.onMain && (
+					{team.toRevert.length > 0 && (
 						<button
 							type="button"
 							className="btn btn-ghost btn-sm"
@@ -220,7 +222,7 @@ export function SharePane(props: {
 		<>
 			<PaneHead title="Share" lead="One setup for the whole team." />
 			<Group title="In the repository">
-				{!team && <Row label="Reading the repository…" />}
+				{!team && !error && <Row label="Reading the repository…" />}
 				{team && !team.error && team.canShare && <FileRows state={props.state} />}
 				{team && !team.canShare && (
 					<Row

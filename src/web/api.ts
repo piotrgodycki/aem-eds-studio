@@ -262,6 +262,8 @@ export interface TeamSettings {
 	changed: SharedField[];
 	/** What a pull request would still have to bring. */
 	toShare: SharedField[];
+	/** The changed settings the team has a version of. */
+	toRevert: SharedField[];
 	pull?: { number: number; url: string };
 	/** Why the file can't be read. */
 	error?: string;

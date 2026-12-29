@@ -112,7 +112,9 @@ describe("linked repositories", () => {
 		try {
 			const [there, gone] = [githubLink("acme/blocks"), githubLink("acme/gone")];
 			expect(existsSync(there.path)).toBe(false);
-			expect(await refreshLinked([there, gone])).toEqual([there]);
+			// The second turn waits for the copy the first one is making.
+			const turns = await Promise.all([refreshLinked([there, gone]), refreshLinked([there])]);
+			expect(turns).toEqual([[there], [there]]);
 			expect(existsSync(there.path)).toBe(true);
 		} finally {
 			vi.unstubAllEnvs();

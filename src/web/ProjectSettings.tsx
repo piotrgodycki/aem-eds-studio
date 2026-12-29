@@ -220,7 +220,11 @@ export function ProjectSettings(props: {
 			title={project.name}
 			sections={sections}
 			active={pane}
-			onSelect={setPane}
+			onSelect={(next) => {
+				// Leaving an import drops it: nothing of it was saved, and it never mixes with edits.
+				if (incoming) discard();
+				setPane(next);
+			}}
 			onClose={() => void close()}
 			foot={
 				(waiting > 0 || incoming || error) && (

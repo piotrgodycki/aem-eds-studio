@@ -55,6 +55,8 @@ export interface TeamSettings {
 	changed: SharedField[];
 	/** The settings a pull request would still have to bring: not on the branch, nor in the open one. */
 	toShare: SharedField[];
+	/** The changed settings the team has a version of, to go back to. */
+	toRevert: SharedField[];
 	pull?: OpenedPull;
 	/** Why the file on the default branch can't be read. Nothing is copied from it then. */
 	error?: string;
@@ -115,6 +117,10 @@ function takeTeam(p: Project, theirs: SharedSettings): ProjectPatch {
 	return { ...settingsPatch(p, theirs, taken), team };
 }
 
+/** What differs and the team has. A setting only this person has is theirs, not a change to the team's. */
+const revertable = (here: SharedSettings, theirs: SharedSettings) =>
+	differing(here, theirs).filter((f) => theirs[f] !== undefined);
+
 /** Copies the team's settings here and says how the project stands against them. */
 export async function syncSettings(id: string, repo: string | null): Promise<TeamSettings> {
 	const p = await projectOf(id);
@@ -131,11 +137,13 @@ export async function syncSettings(id: string, repo: string | null): Promise<Tea
 			shared: sharedSettings(p),
 			changed: [],
 			toShare: [],
+			toRevert: [],
 			error: (err as Error).message,
 		};
 	}
 	const project = await updateProject(id, (now) =>
-		team ? takeTeam(now, team.shared) : { team: undefined },
+		// Without the file, what was last taken is kept: the file may come back.
+		team ? takeTeam(now, team.shared) : {},
 	);
 	const shared = sharedSettings(project);
 	const [open] = await teamPulls(repo, BRANCHES);
@@ -150,6 +158,7 @@ export async function syncSettings(id: string, repo: string | null): Promise<Tea
 		toShare: team
 			? changed.filter((f) => !asked || !sameSetting(shared, asked.shared, f))
 			: differing(shared, asked?.shared ?? {}),
+		toRevert: team ? revertable(shared, team.shared) : [],
 		...(open ? { pull: { number: open.number, url: open.url } } : {}),
 	};
 }
@@ -229,7 +238,7 @@ export async function revertSettings(id: string): Promise<void> {
 	if (!team) throw new InputError("The team has no settings in this repository yet.");
 	const theirs = team.shared;
 	await updateProject(id, (now) => ({
-		...settingsPatch(now, theirs, differing(sharedSettings(now), theirs)),
+		...settingsPatch(now, theirs, revertable(sharedSettings(now), theirs)),
 		team: theirs,
 	}));
 }
