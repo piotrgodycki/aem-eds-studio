@@ -42,6 +42,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - A site whose production has its own Edge Delivery site: the preview after a saved text, the Live link, and the page previews, the wait for the code and the check in Releases use that site once it is set as the live environment. They went to the site named after the repository (STUDIO-561)
+- On macOS the studio's window and its Dock icon no longer vanish right after the app starts. The agents palette still shows on every desktop and above full screen apps while the studio is minimized (STUDIO-559)
 - A file in the studio's folder that can't be read (chats, notes, comments, changes, releases, paired devices, settings, the agents' history) is kept beside itself as `<name>.unreadable-<time>` and named in the log, instead of being written over by the next save. Releases that end together are both kept (STUDIO-554)
 - On the site's guide page a click on Download goes straight to the installer again. The page's script stopped early there (STUDIO-546)
 - The site no longer scrolls sideways on a phone where the cube's orbit is wider than the screen (STUDIO-533)
