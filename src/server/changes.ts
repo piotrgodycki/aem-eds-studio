@@ -9,7 +9,7 @@ import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 
 /**
- * Changes to any project file from the chat (eds change, kit 0.4.140+). The kit
+ * Changes to any project file from the chat (eds change). The kit
  * keeps the change itself; the studio only remembers which run made it, in which
  * thread, and how it ended. A thread has one open change: the next request in it
  * is another round on the same copy.

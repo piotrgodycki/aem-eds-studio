@@ -13,7 +13,7 @@ import { InputError, type WorkRole } from "./validate.js";
 
 /**
  * The project's chat. The studio keeps the threads; each message is one
- * `eds ask` turn (aem-eds-kit 0.4.81+), which keeps the agent read-only and
+ * `eds ask` turn, which keeps the agent read-only and
  * inside the project. The earlier turns and attachments go in with it, since
  * eds keeps no conversation. An action the agent proposes is only shown: the
  * page runs it after the user says yes.
@@ -384,11 +384,6 @@ async function attachmentsFor(o: SendOptions): Promise<Array<{ title: string; te
 	];
 }
 
-/**
- * Append the user's message and answer it. While the agent is still answering
- * an earlier message, the new one waits: when that turn ends, every waiting
- * message goes to the agent together, in one turn.
- */
 /** Who the agent is talking to, so it answers for that person rather than for a developer. */
 const ROLE_NOTES: Record<WorkRole, string> = {
 	manager:
@@ -405,6 +400,11 @@ function roleNote(role: WorkRole): Attachment {
 	return { title: "Who you are talking to", text: ROLE_NOTES[role] };
 }
 
+/**
+ * Append the user's message and answer it. While the agent is still answering
+ * an earlier message, the new one waits: when that turn ends, every waiting
+ * message goes to the agent together, in one turn.
+ */
 export async function sendMessage(o: SendOptions): Promise<{ thread: Thread; job: Job | null }> {
 	const threadId = o.threadId ?? randomUUID();
 	const saved = await saveFiles(o.cwd, threadId, o.files ?? []);
