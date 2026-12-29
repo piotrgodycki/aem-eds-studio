@@ -20,7 +20,7 @@ const PHONE_SCALE = 0.68;
 const FIRST_HEIGHT = 320;
 const MAX_HEIGHT = 20000;
 /** How high each device's screen is, for a block sized in vh. */
-const SCREEN_HEIGHT: Record<DeviceKind, number> = { desktop: 900, tablet: 1024, mobile: 844 };
+const SCREEN_HEIGHT: Record<DeviceKind, number> = { desktop: 1080, tablet: 1024, mobile: 844 };
 
 /** The dropdown's choice of every variant, which no class name can be. */
 const ALL = "*";
