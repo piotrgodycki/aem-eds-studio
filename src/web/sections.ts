@@ -82,7 +82,14 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				label: "Performance",
 				icon: "trend",
 				link: href.performance,
-				lead: "Speed for real visitors, and the go-live check.",
+				lead: "Speed for real visitors and what to fix first.",
+			},
+			{
+				tab: "cdn",
+				label: "CDN",
+				icon: "globe",
+				link: href.cdn,
+				lead: "What stands between visitors and the site, and whether it is set up right.",
 			},
 			{
 				tab: "analytics",

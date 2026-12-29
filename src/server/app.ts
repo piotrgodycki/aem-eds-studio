@@ -10,6 +10,7 @@ import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
 import { type Board, fetchBoard, finished } from "./board.js";
+import { type CdnConfig, cdnPlaces, pickCdn, setupType } from "./cdn.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
 	type ChatAction,
@@ -240,7 +241,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/(status|settings|agents|setup|usage|projects|jobs|device)$/],
 	[
 		"GET",
-		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|migration|releases))?$/,
+		/^\/api\/projects\/[^/]+(\/(board|blocks|cdn|cdn-check|chats|drafts|history|pulls|jobs|role|inventory|migration|releases))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|comments|content)$/],
@@ -1588,6 +1589,43 @@ export function createApp(opts: {
 		const result = done.events.find((e) => e.type === "cdn-check");
 		if (!result) return c.json({ error: jobError(done) }, 500);
 		return c.json(result);
+	});
+
+	// The CDN's settings (eds cdn show), from the project or else from a linked repository.
+	app.get("/api/projects/:id/cdn", async (c) => {
+		const p = await project(c.req.param("id"));
+		const read = [];
+		for (const place of cdnPlaces(p, await refreshLinked(p.linked ?? []))) {
+			const job = await startJob({
+				projectId: p.id,
+				cwd: p.path,
+				kind: "list",
+				args: ["cdn", "show", place.path],
+			});
+			const done = await waitForJob(job.id);
+			const config = done.events.find((e) => e.type === "cdn-config")?.config;
+			if (!config) return c.json({ error: jobError(done) }, 500);
+			read.push({ linked: place.linked, repo: place.repo, config: config as CdnConfig });
+		}
+		return c.json({ source: pickCdn(read) });
+	});
+
+	// The first settings, written into the project from Adobe's guide for that CDN.
+	app.post("/api/projects/:id/cdn", async (c) => {
+		const p = await project(c.req.param("id"));
+		const type = setupType((await body(c)).type);
+		if (!p.rumDomain) return c.json({ error: "Set the site's domain first." }, 400);
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["cdn", "setup", type, "--host", p.rumDomain],
+			locks: projectLock(p.id),
+		});
+		const done = await waitForJob(job.id);
+		if (!done.events.some((e) => e.type === "cdn-setup"))
+			return c.json({ error: jobError(done) }, 500);
+		return c.json({}, 201);
 	});
 
 	// page_meta: the properties the team added, and which functions the agent has written.
