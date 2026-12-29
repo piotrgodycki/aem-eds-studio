@@ -77,6 +77,13 @@ describe("a link that leads out of the project", () => {
 		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
 	});
 
+	it("is found in a skipped folder further down", async () => {
+		const skipped = path.join(site, "packages", "a", ".claude", "x");
+		await link(other, path.join(skipped, "deep"));
+		await link(skipped, path.join(site, "blocks", "banner"));
+		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
+	});
+
 	it("is refused when it leads to nowhere", async () => {
 		await link(path.join(base, "gone"), path.join(site, "tmp"));
 		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
