@@ -501,16 +501,27 @@ export async function fetchCode(root: string): Promise<void> {
 	await git(root, ["fetch", "--quiet", "origin"], { env: token ? gitAuthEnv(token) : {} });
 }
 
-/** Brings a local branch up to origin's; false when origin has no such branch, or the two went separate ways. */
+/**
+ * Brings a local branch up to origin's. False when a commit on it couldn't be
+ * pushed: origin has no such branch, or the two went separate ways.
+ */
 export async function catchUpBranch(root: string, branch: string): Promise<boolean> {
+	// Git doesn't fetch into the branch you are on, and it is yours to update.
+	if ((await currentBranch(root)) === branch) return true;
 	const token = await githubToken();
-	const ref = `refs/heads/${branch}`;
-	return git(root, ["fetch", "--quiet", "origin", `${ref}:${ref}`], {
-		env: token ? gitAuthEnv(token) : {},
-	}).then(
-		() => true,
-		() => false,
-	);
+	const [here, there] = [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`];
+	const env = token ? gitAuthEnv(token) : {};
+	try {
+		await git(root, ["fetch", "--quiet", "origin", `+${here}:${there}`], { env });
+		const isAhead = await git(root, ["merge-base", "--is-ancestor", there, here]).then(
+			() => true,
+			() => false,
+		);
+		if (!isAhead) await git(root, ["fetch", "--quiet", ".", `${there}:${here}`]);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /** Where a new branch starts: on origin's copy when the local one is only behind it. */

@@ -215,6 +215,18 @@ describe("a block's docs in a GitHub project", () => {
 		expect(opened).toEqual([]);
 	});
 
+	it("stay on their own branch when you are on it, or when its last push failed", async () => {
+		open = ["docs/hero-abc"];
+		commit("first");
+		onGithub("docs/hero-abc");
+		git("switch", "-qc", "docs/hero-abc", "HEAD~1");
+		expect((await save({})).json.note).toContain("docs/hero-abc");
+		git("pull", "-q", "origin", "docs/hero-abc");
+		commit("not pushed");
+		git("switch", "-qc", "other");
+		expect((await save({})).json.branch).toBe("docs/hero-abc");
+	});
+
 	it("open no pull request when eds fails", async () => {
 		const r = await save({}, "ghost");
 		expect(r.status).toBe(500);
