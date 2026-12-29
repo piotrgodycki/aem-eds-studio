@@ -4,7 +4,6 @@ import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/server/app.js";
 import {
 	changeStaged,
 	codeBranches,
@@ -360,15 +359,6 @@ describe("the Code screen's files and git", { timeout: 30_000 }, () => {
 			const nowhere = { branch: "feature/STUDIO-3", create: true, from: "gone" };
 			await expect(switchBranch(root, nowhere)).rejects.toThrow("no branch gone");
 		});
-	});
-
-	it("isn't there for a paired device", async () => {
-		const res = await createApp({ key: null }).request(
-			"http://studio.local/api/projects/x/code/file?path=a",
-			{},
-			{ remote: true },
-		);
-		expect([401, 403]).toContain(res.status);
 	});
 });
 

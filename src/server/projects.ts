@@ -5,6 +5,7 @@ import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
 import { defaultContent, type Environment } from "./environments.js";
 import { cloneRepo } from "./github.js";
+import { refuseLinksOut } from "./inside.js";
 import type { LinkedRepo } from "./linked.js";
 import type { MigrationHours } from "./migration.js";
 import type { IssueTemplates } from "./new-issue.js";
@@ -109,6 +110,7 @@ export async function addLocalProject(dir: unknown): Promise<Project> {
 		throw new InputError(
 			`${abs} doesn't look like an Edge Delivery project (no fstab.yaml, head.html or scripts/aem.js).`,
 		);
+	await refuseLinksOut(abs);
 	return addProject({
 		id: randomUUID(),
 		name: path.basename(abs),
