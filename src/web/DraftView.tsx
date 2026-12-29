@@ -81,7 +81,7 @@ function DeviceFrame(props: {
 	const frame = useRef<HTMLIFrameElement>(null);
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	// The block's height at this width, posted by the CLI's preview frame
-	// (eds-preview-size, aem-eds-kit 0.4.62+); unknown with an older CLI.
+	// (eds-preview-size).
 	const [content, setContent] = useState(0);
 	useEffect(() => {
 		const el = box.current;
