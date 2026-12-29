@@ -64,6 +64,19 @@ describe("a link that leads out of the project", () => {
 		await expect(refuseLinksOut(site)).rejects.toThrow("x.git");
 	});
 
+	it("is refused when its name only starts like a skipped one", async () => {
+		await link(other, path.join(site, "node_modules-x"));
+		await expect(refuseLinksOut(site)).rejects.toThrow("node_modules-x");
+	});
+
+	it("is found in a skipped folder that another link opens", async () => {
+		await link(path.join(site, ".claude"), path.join(site, ".claude", "x", "circle"));
+		await link(path.join(site, ".claude", "x"), path.join(site, "blocks", "banner"));
+		await refuseLinksOut(site);
+		await link(other, path.join(site, ".claude", "x", "deep"));
+		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
+	});
+
 	it("is refused when it leads to nowhere", async () => {
 		await link(path.join(base, "gone"), path.join(site, "tmp"));
 		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
@@ -110,6 +123,7 @@ describe("a name in an address that is a path", () => {
 			["GET", `/api/projects/${up}/chats/1`],
 			["DELETE", `/api/projects/${up}/chats/1`],
 			["GET", `/api/projects/${up}`],
+			["GET", `/api/projects/x${encodeURIComponent("/../../../other/private")}/chats`],
 		])
 			expect(await call(method, url, method === "GET" ? undefined : {})).toEqual({
 				status: 400,

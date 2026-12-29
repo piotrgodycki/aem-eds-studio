@@ -12,7 +12,7 @@ export function insideDir(dir: string, file: string): boolean {
 const NOT_OURS =
 	/^(node_modules|\.git|\.env.*|\.agents|\.claude|\.codex|\.cursor|\.idea|\.vscode)$/;
 
-/** The links in a folder of the project and below it. One is listed, not followed. */
+/** The links in a folder of the project and below it. They are listed, not followed. */
 async function linksIn(folder: string): Promise<string[]> {
 	const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
 	const found = entries
@@ -33,6 +33,7 @@ export async function refuseLinksOut(root: string): Promise<void> {
 	const links = await linksIn(root);
 	if (!links.length) return;
 	const realRoot = await realpath(root);
+	const walked = new Set<string>();
 	for (const link of links) {
 		// A link to nowhere counts: a write would make its target.
 		const target = await realpath(link).catch(() => null);
@@ -40,5 +41,11 @@ export async function refuseLinksOut(root: string): Promise<void> {
 			throw new InputError(
 				`${path.relative(root, link)} is a link that leads outside this project. The studio works only inside it: put the files there instead of the link.`,
 			);
+		// A skipped folder that a link opens is in use after all, so its links count too.
+		const names = path.relative(realRoot, target).split(path.sep);
+		if (names.some((name) => NOT_OURS.test(name)) && !walked.has(target)) {
+			walked.add(target);
+			links.push(...(await linksIn(target)));
+		}
 	}
 }
