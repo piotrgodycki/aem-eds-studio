@@ -8557,3 +8557,105 @@ label.release-pick {
 		display: none;
 	}
 }
+
+/* Migration: the AEM project as eds migrate scan reads it (STUDIO-539). */
+.migration .setup-card {
+	max-width: 1080px;
+	margin-bottom: 16px;
+}
+.mig-source {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.mig-glance {
+	border: 0;
+	border-radius: 0;
+	background: none;
+	gap: 10px 36px;
+	padding: 14px 16px;
+}
+.mig-group + .mig-group {
+	border-top: 1px solid var(--line);
+}
+.mig-group > header {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 16px;
+}
+.mig-fold {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.mig-fold strong {
+	font-weight: 500;
+}
+.mig-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--muted);
+}
+.mig-agent .mig-dot {
+	background: var(--accent);
+}
+.mig-standard .mig-dot {
+	background: #6aa9ff;
+}
+.mig-none .mig-dot {
+	background: var(--ok);
+}
+.mig-decision .mig-dot {
+	background: var(--warn);
+}
+.mig-lead {
+	flex: 1;
+	min-width: 0;
+}
+.mig-hours {
+	white-space: nowrap;
+}
+.mig-hours input {
+	width: 52px;
+	padding: 2px 6px;
+	text-align: right;
+}
+.mig-group .block-table-wrap {
+	padding: 0 8px 8px;
+}
+.mig-group .block-table td {
+	white-space: normal;
+}
+.mig-group .block-table td.num {
+	white-space: nowrap;
+}
+.mig-group .block-table .mig-why {
+	min-width: 280px;
+}
+.mig-unused {
+	margin: 0;
+	padding: 12px 16px;
+	border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+	.mig-group > header {
+		flex-wrap: wrap;
+		gap: 4px 14px;
+	}
+	.mig-lead {
+		flex-basis: 100%;
+		order: 3;
+	}
+	.mig-group .block-table .mig-why {
+		min-width: 200px;
+	}
+}

@@ -5,6 +5,7 @@ import path from "node:path";
 import { type ContentLink, contentLink } from "./content-link.js";
 import { cloneRepo } from "./github.js";
 import type { LinkedRepo } from "./linked.js";
+import type { MigrationHours } from "./migration.js";
 import type { IssueTemplates } from "./new-issue.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { projectsFile, workspacesDir } from "./paths.js";
@@ -36,6 +37,8 @@ export interface Project {
 	tracker?: Tracker;
 	/** Other repositories the project works with, for the chat's agent to read. */
 	linked?: LinkedRepo[];
+	/** The team's hours for one migrated component, when they differ from the studio's. */
+	migrationHours?: MigrationHours;
 	/** The issue templates the Manager changed, so every issue of a kind reads the same. */
 	issueTemplates?: IssueTemplates;
 	addedAt: string;
@@ -150,6 +153,7 @@ type ProjectPatch = Partial<
 		| "tracker"
 		| "linked"
 		| "issueTemplates"
+		| "migrationHours"
 	>
 >;
 
@@ -184,6 +188,7 @@ function applyPatch(p: Project, patch: ProjectPatch): void {
 		if (patch.linked?.length) p.linked = patch.linked;
 		else delete p.linked;
 	}
+	if (patch.migrationHours) p.migrationHours = patch.migrationHours;
 	if ("issueTemplates" in patch) {
 		if (Object.keys(patch.issueTemplates ?? {}).length) p.issueTemplates = patch.issueTemplates;
 		else delete p.issueTemplates;

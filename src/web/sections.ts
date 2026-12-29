@@ -92,6 +92,13 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 				lead: "Tags on the site, what every page sends and the events blocks push.",
 			},
 			{
+				tab: "migration",
+				label: "Migration",
+				icon: "forward",
+				link: href.migration,
+				lead: "What the AEM project holds, what each part becomes and how long it takes.",
+			},
+			{
 				tab: "setup",
 				label: "Setup",
 				icon: "folder",

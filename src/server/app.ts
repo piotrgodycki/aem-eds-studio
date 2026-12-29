@@ -101,10 +101,11 @@ import {
 	waitForEvent,
 	waitForJob,
 } from "./jobs.js";
-import { editLinked, linkFolder, linkGithub } from "./linked.js";
+import { editLinked, linkFolder, linkGithub, refreshLinked } from "./linked.js";
 import { KEY_COOKIE, type LocalKey } from "./local-key.js";
 import { log, recentLog } from "./log.js";
 import { type DraftLike, projectMetrics } from "./metrics.js";
+import { DEFAULT_MIGRATION_HOURS, migrationHours } from "./migration.js";
 import {
 	acceptedIssue,
 	githubBody,
@@ -226,7 +227,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/(status|settings|agents|setup|usage|projects|jobs|device)$/],
 	[
 		"GET",
-		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|releases))?$/,
+		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|migration|releases))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|comments|content)$/],
@@ -658,6 +659,7 @@ export function createApp(opts: {
 				...("rumDomain" in b ? { rumDomain: v.rumDomain(b.rumDomain) } : {}),
 				...("tracker" in b ? { tracker: tracker(b.tracker) } : {}),
 				...("linked" in b ? { linked: editLinked(p.linked ?? [], b.linked) } : {}),
+				...("migrationHours" in b ? { migrationHours: migrationHours(b.migrationHours) } : {}),
 			})),
 		);
 	});
@@ -1600,6 +1602,37 @@ export function createApp(opts: {
 		const inventory = done.events.find((e) => e.type === "inventory")?.inventory;
 		if (!inventory) return c.json({ error: jobError(done) }, 500);
 		return c.json(inventory);
+	});
+
+	// The AEM projects among the linked repositories, each as eds migrate scan reads it.
+	app.get("/api/projects/:id/migration", async (c) => {
+		const p = await project(c.req.param("id"));
+		const linked = p.linked ?? [];
+		await refreshLinked(linked);
+		const sources = [];
+		let error = "";
+		for (const { name, path: dir } of linked) {
+			const job = await startJob({
+				projectId: p.id,
+				cwd: p.path,
+				kind: "list",
+				args: ["migrate", "scan", dir],
+			});
+			const done = await waitForJob(job.id);
+			const scan = done.events.find((e) => e.type === "migration-scan")?.scan;
+			if (scan) sources.push({ name, scan });
+			else
+				error = /unknown command/.test(jobError(done))
+					? "Reading an AEM project needs aem-eds-kit 0.4.166 or newer."
+					: jobError(done);
+		}
+		return c.json({
+			linked: linked.length,
+			sources,
+			hours: p.migrationHours ?? DEFAULT_MIGRATION_HOURS,
+			// A repository that isn't an AEM project fails the same way, so the reason only helps when none is.
+			...(sources.length ? {} : { error }),
+		});
 	});
 
 	app.get("/api/projects/:id/drafts", async (c) => {
