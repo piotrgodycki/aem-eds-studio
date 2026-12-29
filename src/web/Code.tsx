@@ -6,6 +6,7 @@ import { CodeChat } from "./CodeChat.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
 import { FileIcon } from "./FileIcon.js";
+import { FunctionHint } from "./FunctionHint.js";
 import { Icon } from "./Icon.js";
 import { EDITOR_OPTIONS, editor, type IRange, onFollow, setSources } from "./monaco.js";
 
@@ -26,6 +27,8 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 	const [error, setError] = useState("");
 	/** The code selected in the editor, for the chat under it. */
 	const [quote, setQuote] = useState<CodeQuote | null>(null);
+	/** A question about a function, for the chat to start with. */
+	const [question, setQuestion] = useState<{ text: string }>();
 	/** The first selection opens the chat. Closing turns it off, until Ask the chat. */
 	const [chat, setChat] = useState<"unopened" | "open" | "off">("unopened");
 	const select = useCallback((q: CodeQuote) => {
@@ -221,10 +224,17 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 					{active?.model &&
 						(view === "edit" ? (
 							<Editor
+								projectId={project.id}
 								file={active}
 								goTo={goTo}
 								onSave={() => void files.save(active.path)}
 								onSelect={select}
+								onOpen={open}
+								onAsk={(q, text) => {
+									setQuote(q);
+									setQuestion({ text });
+									setChat("open");
+								}}
 							/>
 						) : (
 							<Diff key={active.path} file={active} side={shown} />
@@ -233,6 +243,7 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 						<CodeChat
 							project={project}
 							quote={quote}
+							question={question}
 							hidden={!chatShown}
 							onRemoveQuote={() => setQuote(null)}
 							onClose={() => setChat("off")}
@@ -283,10 +294,13 @@ function SaveState(props: { file: OpenFile }) {
 const viewStates = new WeakMap<editor.ITextModel, editor.ICodeEditorViewState | null>();
 
 function Editor(props: {
+	projectId: string;
 	file: OpenFile;
 	goTo?: IRange;
 	onSave: () => void;
 	onSelect: (q: CodeQuote) => void;
+	onOpen: (path: string, at: IRange) => void;
+	onAsk: (q: CodeQuote, question: string) => void;
 }) {
 	const { goTo, onSelect } = props;
 	const { model, path } = props.file;
@@ -344,17 +358,30 @@ function Editor(props: {
 		view.revealRangeInCenter(goTo);
 	}, [view, goTo]);
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: the editor inside takes the keys, this only hears Save
-		<div
-			className="code-editor"
-			ref={box}
-			onKeyDown={(e) => {
-				if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-					e.preventDefault();
-					props.onSave();
-				}
-			}}
-		/>
+		<>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the editor inside takes the keys, this only hears Save */}
+			<div
+				className="code-editor"
+				ref={box}
+				onKeyDown={(e) => {
+					if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+						e.preventDefault();
+						props.onSave();
+					}
+				}}
+			/>
+			{view && (
+				<FunctionHint
+					projectId={props.projectId}
+					view={view}
+					onOpen={props.onOpen}
+					onAsk={(line, question) => {
+						const text = model?.getLineContent(line) ?? "";
+						props.onAsk({ path, start: line, end: line, text }, question);
+					}}
+				/>
+			)}
+		</>
 	);
 }
 

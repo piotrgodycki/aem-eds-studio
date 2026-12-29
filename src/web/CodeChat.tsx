@@ -20,12 +20,14 @@ const labelOf = (q: CodeQuote) =>
 export function CodeChat(props: {
 	project: Project;
 	quote: CodeQuote | null;
+	/** Put in the message box, unless something is typed there already. */
+	question?: { text: string };
 	/** Kept, with its conversation and what was typed, but out of sight. */
 	hidden: boolean;
 	onRemoveQuote: () => void;
 	onClose: () => void;
 }) {
-	const { project, quote, hidden } = props;
+	const { project, quote, question, hidden } = props;
 	const [workRole] = useWorkRole();
 	const [thread, setThread] = useState<ChatThread | null>(null);
 	const [text, setText] = useState("");
@@ -34,6 +36,11 @@ export function CodeChat(props: {
 	const [error, setError] = useState("");
 
 	const box = useGrowingBox(text);
+	useEffect(() => {
+		if (!question) return;
+		setText((typed) => (typed.trim() ? typed : question.text));
+		box.current?.focus();
+	}, [question, box]);
 	useAnswers(project.id, thread, setThread, !hidden);
 	// The answer lands here, in sight, so the agents palette needn't announce it over the code.
 	const working = thread?.messages.find((m) => m.jobId)?.jobId;

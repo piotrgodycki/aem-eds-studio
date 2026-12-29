@@ -1,6 +1,7 @@
 import {
 	editor,
 	type IDisposable,
+	type IPosition,
 	type IRange,
 	languages,
 	Range,
@@ -22,6 +23,7 @@ import CssWorker from "monaco-editor/languages/features/css/css.worker?worker";
 import HtmlWorker from "monaco-editor/languages/features/html/html.worker?worker";
 import JsonWorker from "monaco-editor/languages/features/json/json.worker?worker";
 import {
+	getJavaScriptWorker,
 	javascriptDefaults,
 	ModuleKind,
 	ModuleResolutionKind,
@@ -30,6 +32,7 @@ import {
 } from "monaco-editor/languages/features/typescript/register";
 import TsWorker from "monaco-editor/languages/features/typescript/ts.worker?worker";
 import type { CodeSource } from "./api.js";
+import { type FunctionDocs, functionDocs, isUntyped } from "./functionInfo.js";
 
 /**
  * VS Code's editor (Monaco), set up for a project's files. It is several
@@ -187,6 +190,112 @@ export function onFollow(
 			return true;
 		},
 	});
+}
+
+export interface FunctionInfo extends FunctionDocs {
+	name: string;
+	/** Its name in the code, where the card goes. */
+	at: IRange;
+	/** Where the project has it. None for a function of the browser. */
+	definition?: { path: string; at: IRange; start: string };
+}
+
+/** Where a method called on something without a type most likely comes from, in this order. */
+const HOLDERS = ["HTMLElement.prototype", "document", "[]", "''", "Promise.prototype"];
+
+/** What the browser's own docs say about a method, found by its name alone. */
+async function builtIn(name: string): Promise<FunctionDocs | null> {
+	const uri = Uri.parse("file:///studio-built-in.js");
+	const probe = editor.getModel(uri) ?? editor.createModel("", "javascript", uri);
+	probe.setValue(HOLDERS.map((holder) => `(${holder}).${name};`).join("\n"));
+	const worker = await (await getJavaScriptWorker())(uri);
+	for (const [i, holder] of HOLDERS.entries()) {
+		const at = probe.getOffsetAt({ lineNumber: i + 1, column: holder.length + 4 });
+		const docs = functionDocs(await worker.getQuickInfoAtPosition(uri.toString(), at));
+		if (docs) return docs;
+	}
+	return null;
+}
+
+/** The function named at a place in the code, or null when it isn't one. */
+export async function functionAt(
+	projectId: string,
+	model: editor.ITextModel,
+	position: IPosition,
+): Promise<FunctionInfo | null> {
+	const word = model.getWordAtPosition(position);
+	if (!word || model.getLanguageId() !== "javascript") return null;
+	const file = model.uri.toString();
+	const offset = model.getOffsetAt(position);
+	const worker = await (await getJavaScriptWorker())(model.uri);
+	const quick = await worker.getQuickInfoAtPosition(file, offset);
+	const line = model.getLineContent(position.lineNumber);
+	const isMethodCall = line[word.startColumn - 2] === "." && line[word.endColumn - 1] === "(";
+	const docs = isUntyped(quick) && isMethodCall ? await builtIn(word.word) : functionDocs(quick);
+	if (!docs) return null;
+	const [found] = (await worker.getDefinitionAtPosition(file, offset)) ?? [];
+	return {
+		...docs,
+		name: word.word,
+		at: new Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn),
+		definition: found && definitionIn(projectId, found),
+	};
+}
+
+interface Span {
+	start: number;
+	length: number;
+}
+
+/** How many lines of a function without a description are shown. */
+const START_LINES = 6;
+
+function definitionIn(
+	projectId: string,
+	found: { fileName: string; textSpan: Span; contextSpan?: Span },
+): FunctionInfo["definition"] {
+	const { fileName, textSpan: name, contextSpan: whole = name } = found;
+	const uri = Uri.parse(fileName);
+	const path = pathOf(projectId, uri);
+	const source =
+		editor.getModel(uri)?.getValue() ?? javascriptDefaults.getExtraLibs()[fileName]?.content;
+	if (!path || source === undefined) return undefined;
+	const before = source.slice(0, name.start).split("\n");
+	const line = before.length;
+	const column = (before.at(-1)?.length ?? 0) + 1;
+	const code = source.slice(name.start - column + 1, whole.start + whole.length);
+	return {
+		path,
+		at: new Range(line, column, line, column + name.length),
+		start: code.split("\n").slice(0, START_LINES).join("\n"),
+	};
+}
+
+/** Monaco's own part that follows a clicked name. It has no public type. */
+interface NameLink {
+	gotoDefinition(at: IPosition, toSide: boolean): Promise<void>;
+}
+
+/**
+ * Hear Cmd (or Ctrl) and a click on a name, in place of going straight to its
+ * definition. Monaco has no event for it, and its own part is worth keeping: it
+ * underlines the name under the pointer.
+ */
+export function onNameClick(
+	view: editor.IStandaloneCodeEditor,
+	heard: (at: IPosition, follow: () => void) => void,
+): IDisposable {
+	const link = view.getContribution(
+		"editor.contrib.gotodefinitionatposition",
+	) as unknown as NameLink | null;
+	if (!link) return { dispose() {} };
+	const follow = link.gotoDefinition.bind(link);
+	link.gotoDefinition = async (at, toSide) => heard(at, () => void follow(at, toSide));
+	return {
+		dispose() {
+			link.gotoDefinition = follow;
+		},
+	};
 }
 
 export { editor, type IRange };
