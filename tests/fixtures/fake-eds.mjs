@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.178");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.181");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.178" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.181" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -421,6 +421,21 @@ if (cmd === "agents") {
 	const file = `${process.cwd()}/shot.png`;
 	writeFileSync(file, "a picture");
 	out({ type: "element-shot", name: rest[2], element: rest[4], file });
+	end();
+} else if (cmd === "block" && sub === "docs") {
+	if (rest[2] === "ghost") {
+		out({ type: "log", level: "error", message: 'There is no block "ghost" in blocks/.' });
+		end(false);
+	}
+	// FAKE_EDS_DOCS_SAME: the branch already has the README, so nothing is pushed.
+	if (rest.includes("--branch") && !process.env.FAKE_EDS_DOCS_SAME)
+		out({ type: "pushed", name: rest[2], version: 0, commit: "abc1234", pushed: true });
+	const written = rest.includes("--write") || rest.includes("--branch");
+	const about = rest.includes("--about") ? rest[rest.indexOf("--about") + 1] : null;
+	out({
+		type: "block-docs",
+		blocks: [{ name: rest[2], about, readme: written ? "current" : "missing", fields: [] }],
+	});
 	end();
 } else if (cmd === "block" && sub === "preview") {
 	const port = Number(rest[rest.indexOf("--port") + 1]);

@@ -5962,6 +5962,74 @@ a.perf-fn:hover .perf-fn-name {
 		background: none;
 	}
 }
+.block-docs {
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 8px 0 24px;
+}
+.block-docs-about,
+.block-docs-actions,
+.block-docs-styles {
+	display: flex;
+	align-items: center;
+	gap: 8px 12px;
+}
+.block-docs-about {
+	align-items: flex-start;
+	justify-content: space-between;
+}
+.block-docs-about p {
+	font-size: 17px;
+}
+.block-docs-actions,
+.block-docs .ticket-field {
+	margin: 10px 0;
+}
+.block-docs-styles {
+	flex-wrap: wrap;
+	margin-top: 12px;
+}
+.block-docs-required {
+	font-size: 12px;
+	color: var(--accent);
+}
+.block-docs h4 {
+	margin: 26px 0 8px;
+	font-size: 15px;
+}
+.block-docs .block-table td {
+	white-space: normal;
+}
+.block-docs .block-table-wrap + .block-table-wrap {
+	margin-top: 16px;
+}
+.block-docs dl {
+	display: grid;
+	grid-template-columns: 150px 1fr;
+	gap: 6px 12px;
+	margin: 0;
+}
+.block-docs dl div {
+	display: contents;
+}
+.block-docs dt {
+	color: var(--muted);
+}
+.block-docs dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+	.block-docs dl {
+		grid-template-columns: 110px 1fr;
+	}
+	/* The help matters more than the kind where both don't fit. */
+	.block-docs .block-table th:nth-child(2):not(:last-child),
+	.block-docs .block-table td.muted {
+		display: none;
+	}
+}
 .block-all > summary {
 	padding: 8px 0;
 	cursor: pointer;
