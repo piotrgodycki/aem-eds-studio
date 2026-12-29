@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { allowPermission } from "../src/desktop/permissions.js";
-import { CSP, createApp, insideDir } from "../src/server/app.js";
+import { CSP, createApp } from "../src/server/app.js";
+import { insideDir } from "../src/server/inside.js";
 
 describe("window permissions", () => {
 	const studio = "http://127.0.0.1:51234";

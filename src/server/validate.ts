@@ -7,7 +7,8 @@ import path from "node:path";
  */
 
 const BLOCK = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+/** Neither half may be only dots: the studio keeps its copy in a folder of this name. */
+const REPO = /^(?!\.+\/)[A-Za-z0-9_.-]+\/(?!\.+$)[A-Za-z0-9_.-]+$/;
 const BRANCH = /^(?!-)(?!.*\.\.)(?!.*\/\/)(?!.*@\{)[A-Za-z0-9._/-]+(?<![./])$/;
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 const AGENTS = ["claude", "cursor", "codex", "ollama", "omlx", "local"] as const;

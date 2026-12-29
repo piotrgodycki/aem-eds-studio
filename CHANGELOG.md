@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- The studio works only inside the project's folder. A project whose `tmp/`, `tmp/eds-cli/`, `blocks/`, `icons/` or `scripts/` is, or holds, a link that leads out of it can't be added or opened, and the message names the link. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
+- A GitHub repository's name can't be a path such as `../..`, which reached folders outside the studio's own (STUDIO-550)
+
 ### Added
 - Migration, a new screen under Site: link the AEM 6.5 or AEM as a Cloud Service project's repository and the studio reads what it holds, with no agent. Every component is sorted into the agent ports it, a standard block, nothing to build or needs a decision, with how often the content uses it. The estimate counts your team's hours for one component, kept on the project, and Copy as an estimate gives it as text. Migrate in chat and Ask in chat start the request for one component. Needs aem-eds-kit 0.4.166 (STUDIO-539)
 - Comments in a review: Select an element, say what is wrong, add pictures and press Comment. It stays pinned there with a number and no agent starts. The list beside the preview has Fix with the agent, for one comment or all of them, and Resolve. For QA, Enter leaves a comment. Comments still open when the pull request is opened go into its description, with their pictures (STUDIO-527)

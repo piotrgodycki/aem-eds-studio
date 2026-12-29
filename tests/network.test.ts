@@ -65,8 +65,61 @@ async function pair(name = "Piotr's phone") {
 beforeAll(async () => {
 	home = await mkdtemp(path.join(os.tmpdir(), "studio-network-"));
 	process.env.AEM_EDS_STUDIO_HOME = home;
+	process.env.EDS_BIN = path.join(import.meta.dirname, "fixtures", "fake-eds.mjs");
 	app = (await import("../src/server/app.js")).createApp({ key: null, webDir: undefined });
 });
+
+/** Read, chat, and start or change a draft. Adding a route here lets every paired phone call it. */
+const DEVICE_MAY_CALL = [
+	"DELETE /api/projects/:id/chats/:thread",
+	"DELETE /api/projects/:id/drafts/:name/notes/:note",
+	"GET /api/agents",
+	"GET /api/device",
+	"GET /api/jobs",
+	"GET /api/jobs/:id",
+	"GET /api/jobs/:id/events",
+	"GET /api/projects",
+	"GET /api/projects/:id",
+	"GET /api/projects/:id/blocks",
+	"GET /api/projects/:id/board",
+	"GET /api/projects/:id/changes/:job",
+	"GET /api/projects/:id/chats",
+	"GET /api/projects/:id/chats/:thread",
+	"GET /api/projects/:id/chats/:thread/files/:file",
+	"GET /api/projects/:id/content",
+	"GET /api/projects/:id/drafts",
+	"GET /api/projects/:id/drafts/:name/comments",
+	"GET /api/projects/:id/drafts/:name/comments/files/:file",
+	"GET /api/projects/:id/drafts/:name/content",
+	"GET /api/projects/:id/drafts/:name/notes",
+	"GET /api/projects/:id/drafts/:name/pull",
+	"GET /api/projects/:id/history",
+	"GET /api/projects/:id/inventory",
+	"GET /api/projects/:id/jobs",
+	"GET /api/projects/:id/migration",
+	"GET /api/projects/:id/pulls",
+	"GET /api/projects/:id/releases",
+	"GET /api/projects/:id/role",
+	"GET /api/settings",
+	"GET /api/setup",
+	"GET /api/status",
+	"GET /api/usage",
+	"PATCH /api/projects/:id/drafts/:name/comments/:comment",
+	"POST /api/jobs/:id/stop",
+	"POST /api/pair",
+	"POST /api/projects/:id/blocks/:name/track",
+	"POST /api/projects/:id/:kind{drafts|blocks}/:name/element-shot",
+	"POST /api/projects/:id/:kind{drafts|blocks}/:name/report",
+	"POST /api/projects/:id/chats",
+	"POST /api/projects/:id/chats/:thread/run",
+	"POST /api/projects/:id/drafts",
+	"POST /api/projects/:id/drafts/:name/comments",
+	"POST /api/projects/:id/drafts/:name/comments/fix",
+	"POST /api/projects/:id/drafts/:name/notes",
+	"POST /api/projects/:id/drafts/:name/preview",
+	"POST /api/projects/:id/drafts/:name/refine",
+	"POST /api/projects/:id/drafts/:name/undo",
+];
 
 describe("network access", () => {
 	it("pairs a device with a one-time code and keeps only the token's hash", async () => {
@@ -119,6 +172,33 @@ describe("network access", () => {
 			["DELETE", "/api/network/devices/x"],
 		])
 			expect([method, url, (await as(method, url, {})).status]).toEqual([method, url, 403]);
+	});
+
+	it("answers a paired device on these routes and no other", async () => {
+		const { cookie } = await pair();
+		const allowed: string[] = [];
+		const seen = new Set<string>();
+		for (const { method, path: route } of app.routes) {
+			if (method === "ALL" || !route.startsWith("/api/") || seen.has(`${method} ${route}`))
+				continue;
+			seen.add(`${method} ${route}`);
+			// A project, a job or a chat that isn't there: an allowed route starts nothing.
+			const r = await call(
+				"network",
+				method,
+				route.replace(":kind{drafts|blocks}", "drafts").replace(/:\w+/g, "x"),
+				{
+					cookie,
+					body: {},
+					origin: `http://${PHONE}`,
+				},
+			);
+			expect(r.status).not.toBe(401);
+			if (r.json.error !== "This works only on the computer running the studio.")
+				allowed.push(`${method} ${route}`);
+		}
+		expect(seen.size).toBeGreaterThan(100);
+		expect(allowed.sort()).toEqual([...DEVICE_MAY_CALL].sort());
 	});
 
 	it("refuses another site's page, even with the device's cookie", async () => {
