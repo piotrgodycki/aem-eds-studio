@@ -103,7 +103,8 @@ export interface RawReleasable {
 
 const unique = (xs: string[]) => [...new Set(xs)];
 
-export function sortReleasable(repo: string, raw: RawReleasable): Releasable {
+/** `site` is the live Edge Delivery site (owner/site) the pages are previewed on. */
+export function sortReleasable(repo: string, site: string, raw: RawReleasable): Releasable {
 	const branch = raw.defaultBranchRef?.name ?? "main";
 	const pulls = raw.pullRequests.nodes
 		.filter((pr) => !pr.isDraft && pr.baseRefName === branch)
@@ -143,7 +144,7 @@ export function sortReleasable(repo: string, raw: RawReleasable): Releasable {
 				url: issue.url,
 				askedBy: issue.author?.login ?? "ghost",
 				change,
-				preview: `${previewUrl(repo, "main").replace(/\/$/, "")}${path}`,
+				preview: `${previewUrl(site, "main").replace(/\/$/, "")}${path}`,
 				uses: [],
 			},
 		];
@@ -170,8 +171,8 @@ async function plainHtml(preview: string): Promise<string> {
 	}
 }
 
-export async function fetchReleasable(repo: string): Promise<Releasable> {
-	const found = sortReleasable(repo, await repoQuery<RawReleasable>(repo, QUERY));
+export async function fetchReleasable(repo: string, site: string): Promise<Releasable> {
+	const found = sortReleasable(repo, site, await repoQuery<RawReleasable>(repo, QUERY));
 	const pages = await Promise.all(
 		found.pages.map(async (page) => ({
 			...page,
