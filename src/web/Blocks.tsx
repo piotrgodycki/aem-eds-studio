@@ -8,8 +8,10 @@ import {
 	type Project,
 } from "./api.js";
 import { BlockAnalytics } from "./BlockAnalytics.js";
+import { BlockDocs } from "./BlockDocs.js";
 import { BlockPreview } from "./BlockPreview.js";
 import { count, notesFor } from "./blockNotes.js";
+import { useStored } from "./DraftView.js";
 import { useProjectEvents } from "./Events.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
@@ -222,6 +224,7 @@ function BlockPane(props: {
 	const phone = usePhone();
 	const onComputer = useOnComputer();
 	const { gallery, error } = props.preview;
+	const [view, setView] = useStored("studio.blockView", "preview", ["preview", "docs"]);
 	const block = gallery?.blocks.find((b) => b.name === name);
 	// Picked while the window was scrolled down a tall block: start at the new one's top.
 	const head = useRef<HTMLElement>(null);
@@ -253,6 +256,20 @@ function BlockPane(props: {
 						A draft waits for review
 					</a>
 				)}
+				<fieldset className="seg">
+					<legend className="sr-only">View</legend>
+					{(["preview", "docs"] as const).map((v) => (
+						<button
+							key={v}
+							type="button"
+							aria-pressed={view === v}
+							className={view === v ? "on" : ""}
+							onClick={() => setView(v)}
+						>
+							{v === "preview" ? "Preview" : "Docs"}
+						</button>
+					))}
+				</fieldset>
 				<div className="block-actions">
 					<button type="button" className="btn btn-ghost btn-sm" onClick={props.onAnalytics}>
 						<Icon name="usage" size={13} />{" "}
@@ -278,7 +295,9 @@ function BlockPane(props: {
 					)}
 				</div>
 			</header>
-			{gallery && block ? (
+			{view === "docs" ? (
+				<BlockDocs project={project} name={name} />
+			) : gallery && block ? (
 				<BlockPreview
 					projectId={project.id}
 					gallery={gallery}

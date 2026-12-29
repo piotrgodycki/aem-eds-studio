@@ -245,6 +245,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/jobs\/[^/]+(\/events)?$/],
 	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts)$/],
 	["POST", /^\/api\/projects\/[^/]+\/chats\/[^/]+\/run$/],
+	["GET", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/docs$/],
 	["POST", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/track$/],
 	[
 		"POST",
@@ -1129,6 +1130,52 @@ export function createApp(opts: {
 			locks: blockLock(p.id, name),
 		});
 		return c.json(job, 202);
+	});
+
+	/** Runs `eds block docs` (kit 0.4.174+) on one block and answers its documentation. */
+	const runBlockDocs = async (p: Project, name: string, args: string[] = []) => {
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["block", "docs", name, ...args],
+			...(args.length ? { locks: projectLock(p.id) } : {}),
+		});
+		const done = await waitForJob(job.id);
+		const result = done.events.find((e) => e.type === "block-docs");
+		const docs = (result?.blocks as unknown[] | undefined)?.[0];
+		if (!docs) throw new Error(jobError(done));
+		return docs;
+	};
+	app.get("/api/projects/:id/blocks/:name/docs", async (c) =>
+		c.json(await runBlockDocs(await project(c.req.param("id")), v.blockName(c.req.param("name")))),
+	);
+	// The block's README, on a branch with a pull request; in a project without GitHub, in its folder.
+	app.put("/api/projects/:id/blocks/:name/docs", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const b = await body(c);
+		const about = b.about === undefined ? [] : ["--about", v.blockAbout(b.about)];
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ docs: await runBlockDocs(p, name, ["--write", ...about]) });
+		const branch =
+			v.ticketBranch(b.ticket, p.ticketKey) ??
+			v.docsBranch(b.branch, name) ??
+			`docs/${name}-${Date.now().toString(36)}`;
+		const docs = await runBlockDocs(p, name, ["--branch", branch, ...about]);
+		try {
+			const pull = await openPullWithScope(
+				p,
+				repo,
+				branch,
+				`docs(blocks): ${name}`,
+				`The documentation of \`${name}\` in \`blocks/${name}/README.md\`, read from its code by \`eds block docs\`.`,
+			);
+			return c.json({ docs, branch, pull });
+		} catch (err) {
+			// The branch is pushed: with its name the page can ask for the pull request again.
+			return c.json({ docs, branch, error: (err as Error).message });
+		}
 	});
 
 	// The project's own events (.edsrc.json) and the blocks that push each one.
