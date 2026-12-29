@@ -1,8 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { readJson, writeJson } from "./json-file.js";
 import { studioHome } from "./paths.js";
 
 /**
@@ -36,23 +35,13 @@ const hash = (token: string) => createHash("sha256").update(token).digest();
 let cache: StoredDevice[] | null = null;
 
 async function load(): Promise<StoredDevice[]> {
-	if (cache) return cache;
-	try {
-		cache = existsSync(file())
-			? (JSON.parse(await readFile(file(), "utf-8")) as StoredDevice[])
-			: [];
-	} catch {
-		cache = [];
-	}
+	cache ??= await readJson<StoredDevice[]>(file(), []);
 	return cache;
 }
 
 async function save(devices: StoredDevice[]) {
 	cache = devices;
-	await mkdir(studioHome(), { recursive: true });
-	const tmp = `${file()}.${process.pid}.tmp`;
-	await writeFile(tmp, `${JSON.stringify(devices, null, 2)}\n`, { mode: 0o600 });
-	await rename(tmp, file());
+	await writeJson(file(), devices, { mode: 0o600 });
 }
 
 export async function listDevices(): Promise<Device[]> {

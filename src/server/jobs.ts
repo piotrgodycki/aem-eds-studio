@@ -1,11 +1,11 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { type EdsEvent, resolveEds } from "./eds.js";
 import { endProcess } from "./end-process.js";
+import { readJson, writeJson } from "./json-file.js";
 import { log } from "./log.js";
 import { studioHome } from "./paths.js";
 import { recordUsage } from "./usage.js";
@@ -74,7 +74,7 @@ export interface StartOptions {
 	locks?: string[];
 	/** Long-running jobs (preview) are not timed out. */
 	timeoutMs?: number | null;
-	/** Extra environment for this job only, e.g. the Figma token from Settings. */
+	/** Extra environment for this job only, e.g. the Figma access from Settings. */
 	env?: Record<string, string>;
 }
 
@@ -224,23 +224,16 @@ let saving = Promise.resolve();
 
 /** Read the runs kept from before (once, when the studio starts), so the Agents tab outlives a restart. */
 export async function loadHistory(): Promise<void> {
-	try {
-		const saved = JSON.parse(await readFile(historyFile(), "utf-8")) as {
-			next?: number;
-			jobs?: Job[];
-		};
-		nextNumber = Math.max(nextNumber, saved.next ?? 1);
-		for (const job of saved.jobs ?? [])
-			if (!jobs.has(job.id))
-				jobs.set(job.id, {
-					job,
-					bus: new EventEmitter(),
-					opts: { projectId: job.projectId, cwd: "", kind: job.kind, args: job.args },
-					locks: [],
-				});
-	} catch {
-		// No history yet, or unreadable: start a fresh one.
-	}
+	const saved = await readJson<{ next?: number; jobs?: Job[] }>(historyFile(), {});
+	nextNumber = Math.max(nextNumber, saved.next ?? 1);
+	for (const job of saved.jobs ?? [])
+		if (!jobs.has(job.id))
+			jobs.set(job.id, {
+				job,
+				bus: new EventEmitter(),
+				opts: { projectId: job.projectId, cwd: "", kind: job.kind, args: job.args },
+				locks: [],
+			});
 }
 
 /** Keep the next number and the latest finished runs, here and on disk; one write at a time. */
@@ -252,12 +245,12 @@ function saveHistory(): Promise<void> {
 			.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 		for (const old of ended.splice(HISTORY_SIZE)) jobs.delete(old.id);
 		const kept = ended.map((j) => ({ ...j, events: j.events.slice(-HISTORY_EVENTS) }));
-		const file = historyFile();
-		const tmp = `${file}.tmp`;
 		try {
-			await mkdir(path.dirname(file), { recursive: true });
-			await writeFile(tmp, JSON.stringify({ next: nextNumber, jobs: kept }), { mode: 0o600 });
-			await rename(tmp, file);
+			await writeJson(
+				historyFile(),
+				{ next: nextNumber, jobs: kept },
+				{ mode: 0o600, compact: true },
+			);
 		} catch (e) {
 			log.warn(`Couldn't keep the agents' history: ${(e as Error).message}`);
 		}

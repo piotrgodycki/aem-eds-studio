@@ -66,7 +66,8 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 - From your phone: pair with a QR code (Wi-Fi or Tailscale), and the project is its chat, see [docs/remote.md](docs/remote.md)
 - Logs in Settings → Logs
 - A new version of the studio is announced by a note at the bottom of the side menu. Restart now updates the app and asks first when an agent is working. Closing the note leaves a small button for later
-- Settings and Project settings each open with a menu on the left and one pane at a time. Settings: General (You work as, the preview port, the agents palette, updates), Connections (GitHub, the Adobe sign-in for AEM, the Figma token), Network access, Setup, Logs and About. Project settings: General (the project's name in the studio, the default agent, the ticket key and tracker), Content (where pages are edited, the DA and AEM tokens), Repository (Who can merge), Linked repositories, Share and Remove. Project settings keeps your edits until Save changes, which says how many wait
+- Settings and Project settings each open with a menu on the left and one pane at a time. Settings: General (You work as, the preview port, the agents palette, updates), Connections (GitHub, the Adobe sign-in for AEM, Figma), Network access, Setup, Logs and About. Project settings: General (the project's name in the studio, the default agent, the ticket key and tracker), Content (where pages are edited, the DA and AEM tokens), Repository (Who can merge), Linked repositories, Share and Remove. Project settings keeps your edits until Save changes, which says how many wait
+- Connect Figma signs you in on Figma's own page, and access renews by itself. Your team needs one private app in Figma: one person creates it with the redirect URL and scope from Settings → Connections, and everyone enters its client ID and secret there. Share the secret through a password manager. A personal access token works too
 - Safe by default: agents stay in the project, tokens in the system keychain
 
 <p>
@@ -90,7 +91,7 @@ pnpm run dev:web                                  # UI with hot reload; open the
 pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 ```
 
-`pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
+`pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). CI also runs the test review gate: a pull request that changes `tests/` names who wrote the tests, who reviewed them (a different model or a person) and where the code was broken to see a test fail. The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
 
 Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [the site](docs/site.md), [changelog](CHANGELOG.md).
 

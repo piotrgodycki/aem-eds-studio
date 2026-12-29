@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { openChangeContext } from "./changes.js";
 import { aemSite } from "./content-link.js";
 import { firstPaused, issueForChat, pullForChat } from "./github.js";
 import { getJob, type Job, liveJobsOn, startJob, stopJob, waitForJob } from "./jobs.js";
+import { readJson, writeJson } from "./json-file.js";
 import { refreshLinked } from "./linked.js";
 import { studioHome } from "./paths.js";
 import { getProject } from "./projects.js";
@@ -77,22 +77,12 @@ export interface Thread {
 const file = (projectId: string) => path.join(studioHome(), "chats", `${projectId}.json`);
 
 async function readThreads(projectId: string): Promise<Thread[]> {
-	if (!existsSync(file(projectId))) return [];
-	try {
-		const threads = JSON.parse(await readFile(file(projectId), "utf-8")) as Thread[];
-		for (const t of threads) dropLostTurns(t);
-		return threads;
-	} catch {
-		return [];
-	}
+	const threads = await readJson<Thread[]>(file(projectId), []);
+	for (const t of threads) dropLostTurns(t);
+	return threads;
 }
 
-async function writeThreads(projectId: string, threads: Thread[]) {
-	await mkdir(path.dirname(file(projectId)), { recursive: true });
-	const tmp = `${file(projectId)}.${process.pid}.tmp`;
-	await writeFile(tmp, `${JSON.stringify(threads, null, 2)}\n`);
-	await rename(tmp, file(projectId));
-}
+const writeThreads = (projectId: string, threads: Thread[]) => writeJson(file(projectId), threads);
 
 /** Writes to one project's threads one at a time, so two answers never overwrite each other. */
 const queues = new Map<string, Promise<unknown>>();

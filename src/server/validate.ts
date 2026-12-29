@@ -53,6 +53,19 @@ export function figmaToken(v: unknown): string {
 	return t;
 }
 
+/** The team's Figma app, as Figma shows it: a client ID and its secret. */
+export function figmaApp(o: { clientId?: unknown; clientSecret?: unknown }) {
+	const part = (v: unknown, what: string) => {
+		const t = typeof v === "string" ? v.trim() : "";
+		if (!/^[A-Za-z0-9._-]{8,200}$/.test(t))
+			throw new InputError(
+				`That doesn't look like a Figma ${what}. Copy it again from the app in Figma.`,
+			);
+		return t;
+	};
+	return { id: part(o.clientId, "client ID"), secret: part(o.clientSecret, "client secret") };
+}
+
 export function repo(v: unknown): string {
 	if (typeof v !== "string" || !REPO.test(v))
 		throw new InputError("Use owner/name, e.g. acme/site.");
@@ -427,7 +440,7 @@ export function designExport(v: unknown): { extension: string; bytes: Buffer } {
 }
 
 /** How to read the design, checked against where it points; returns the `eds` flags. */
-export function sourceArgs(design: string, raw: unknown, hasFigmaToken: boolean): string[] {
+export function sourceArgs(design: string, raw: unknown, figmaConnected: boolean): string[] {
 	const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 	const bool = (k: string) => o[k] === true;
 	const args: string[] = [];
@@ -436,8 +449,10 @@ export function sourceArgs(design: string, raw: unknown, hasFigmaToken: boolean)
 			throw new InputError("Read a Figma design through REST, MCP or an export.");
 		// An export is read from disk: no API call, so nothing to screenshot or re-fetch.
 		if (o.read === "export") return [];
-		if (o.read === "rest" && !hasFigmaToken)
-			throw new InputError("Figma REST needs a Figma token. Add one, or read through MCP.");
+		if (o.read === "rest" && !figmaConnected)
+			throw new InputError(
+				"Figma REST needs Figma connected in Settings. Connect it, or read through MCP.",
+			);
 		if (o.read === "mcp") args.push("--mcp");
 	} else if (design !== "sample" && bool("signedIn")) {
 		args.push("--auth");

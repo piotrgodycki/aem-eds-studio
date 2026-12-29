@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readJson, writeJson } from "./json-file.js";
 import { oneAtATime } from "./one-at-a-time.js";
 import { studioHome } from "./paths.js";
 import { previewPort } from "./validate.js";
@@ -58,14 +57,7 @@ const FLAGS = [
 
 const file = () => path.join(studioHome(), "settings.json");
 
-export async function readSettings(): Promise<Settings> {
-	if (!existsSync(file())) return {};
-	try {
-		return JSON.parse(await readFile(file(), "utf-8")) as Settings;
-	} catch {
-		return {};
-	}
-}
+export const readSettings = () => readJson<Settings>(file(), {});
 
 const inTurn = oneAtATime();
 
@@ -86,10 +78,7 @@ async function saveSettings(patch: unknown): Promise<Settings> {
 		if (port) next.previewPort = port;
 		else delete next.previewPort;
 	}
-	await mkdir(studioHome(), { recursive: true });
-	const tmp = `${file()}.${process.pid}.tmp`;
-	await writeFile(tmp, `${JSON.stringify(next, null, 2)}\n`);
-	await rename(tmp, file());
+	await writeJson(file(), next);
 	return next;
 }
 

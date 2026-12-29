@@ -4,13 +4,13 @@ import {
 	api,
 	type Device,
 	desktop,
-	type FigmaTokenStatus,
 	PALETTE_CORNERS,
 	type PaletteCorner,
 	type Settings,
 	type SetupCheck,
 	type Status,
 } from "./api.js";
+import { FigmaAccount } from "./FigmaAccount.js";
 import { ChooseRepos, ConnectGitHubButton } from "./GitHubConnect.js";
 import { Icon } from "./Icon.js";
 import { NetworkSection } from "./Pairing.js";
@@ -149,90 +149,6 @@ function PreviewPort(props: { port?: number; onSaved: (s: Settings) => void }) {
 					onBlur={() => void save()}
 				/>
 			</form>
-		</Row>
-	);
-}
-
-/** The Figma token: saved to the system keychain, never shown again. */
-function FigmaToken() {
-	const [status, setStatus] = useState<FigmaTokenStatus | null>(null);
-	const [token, setToken] = useState("");
-	const [error, setError] = useState("");
-	useEffect(() => {
-		api.figmaToken().then(setStatus, (e: Error) => setError(e.message));
-	}, []);
-
-	const run = async (action: () => Promise<FigmaTokenStatus>) => {
-		setError("");
-		try {
-			setStatus(await action());
-			setToken("");
-		} catch (e) {
-			setError((e as Error).message);
-		}
-	};
-
-	if (!status) return <Row label="Figma token" hint={error || "Checking…"} />;
-	const set = status.saved || status.env;
-	return (
-		<Row
-			label="Figma token"
-			stacked
-			hint={
-				<>
-					<State ok={set}>
-						{status.saved
-							? "Saved in the system keychain"
-							: status.env
-								? "Set through FIGMA_TOKEN"
-								: "None yet"}
-					</State>
-					{set
-						? "Figma designs are read through REST."
-						: "Figma is read through your agent's MCP or from an export."}
-				</>
-			}
-		>
-			{status.canSave ? (
-				<div className="row">
-					<input
-						type="password"
-						autoComplete="off"
-						placeholder="figd_…"
-						aria-label="Figma token"
-						value={token}
-						onChange={(e) => setToken(e.target.value)}
-					/>
-					<button
-						type="button"
-						className="btn btn-outline"
-						disabled={!token.trim()}
-						onClick={() => run(() => api.saveFigmaToken(token))}
-					>
-						{status.saved ? "Replace" : "Save"}
-					</button>
-					{status.saved && (
-						<button
-							type="button"
-							className="btn btn-ghost btn-danger"
-							onClick={() => run(api.removeFigmaToken)}
-						>
-							Remove
-						</button>
-					)}
-				</div>
-			) : (
-				<p className="muted small">To save one here, use the desktop app.</p>
-			)}
-			<a
-				className="small"
-				href="https://help.figma.com/hc/en-us/articles/8085703771159"
-				target="_blank"
-				rel="noreferrer"
-			>
-				How to create a Figma token <Icon name="external" size={12} />
-			</a>
-			{error && <p className="error">{error}</p>}
 		</Row>
 	);
 }
@@ -470,7 +386,7 @@ export function SettingsDialog(props: {
 						<AemAccounts />
 					</Group>
 					<Group title="Figma">
-						<FigmaToken />
+						<FigmaAccount />
 					</Group>
 				</>
 			)}
