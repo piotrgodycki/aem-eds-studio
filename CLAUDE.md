@@ -3,6 +3,7 @@
 - **The CLI is the engine.** Generation, drafts, migration and checks live in `aem-eds-kit` (`eds`); the studio runs it as a tool (`--json`) and never re-implements it. A missing CLI capability is an issue in aem-eds-kit, not a workaround here.
 - **One issue, one branch, one PR.** Open a GitHub issue `STUDIO-NNN: …` (NNN = the issue number), work on `feature/STUDIO-NNN` or `bug/STUDIO-NNN`, open a PR with `Fixes #NNN`, merge it (merge commit) once CI is green.
 - **Every change updates the docs in the same PR:** `README.md` and `docs/`, plus a `CHANGELOG.md` entry once the app ships.
+- **Whoever writes a test does not judge it.** Tests are reviewed by a different model, or a person, than the one that wrote them. The reviewer breaks the code in one place per changed module and sees a test fail. The pull request names both (`Tests written by`, `Tests reviewed by`, `Broken on purpose`), and CI's test review gate (`scripts/check-test-review.mjs`) fails without them.
 - **Secrets never reach the repository or the browser.**
 - **Propose before building.** For a change asked for in chat, first show it (a mockup or a screenshot of the running app, or the text), ask, and build only after a yes. Bugs with one obvious fix are the exception.
 - **Everything in the repository is in English:** code, UI, docs, commits, issues and pull requests, whatever language the request was in.
