@@ -8866,6 +8866,240 @@ label.release-pick {
 	}
 }
 
+/* Sites: the site's pages as a tree, and the picked one beside it. */
+.sites {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+.sites.picked {
+	grid-template-columns: minmax(0, 1fr) 340px;
+}
+.sites-tools {
+	display: flex;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+.sites-tools .tpl-find {
+	flex: 1;
+	margin: 0;
+}
+.sites-tree,
+.sites-tree ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.sites-row {
+	display: flex;
+	align-items: center;
+	padding-left: calc(var(--depth) * 22px);
+	border-radius: 8px;
+}
+.sites-row:hover {
+	background: var(--surface);
+}
+.sites-row.on {
+	background: var(--surface-3);
+}
+.sites-fold {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+}
+button.sites-fold {
+	cursor: pointer;
+}
+.sites-fold .icon {
+	rotate: -90deg;
+}
+.sites-fold.open .icon {
+	rotate: none;
+}
+.sites-page {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 36px;
+	padding: 0 12px 0 2px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: 14px var(--sans);
+	text-align: left;
+	cursor: pointer;
+}
+.sites-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sites-name {
+	flex: 0 1 auto;
+	min-width: 60px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+}
+.sites-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: var(--text-2);
+	font-size: 13px;
+	white-space: nowrap;
+}
+.sites-state.unknown {
+	color: var(--muted);
+}
+.sites-state.unknown i {
+	background: var(--line);
+}
+.sites-problem {
+	margin-top: 12px;
+}
+.sites-row .sites-state {
+	flex: 0 0 112px;
+	margin-left: auto;
+}
+.sites-state i {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--ok);
+}
+.sites-state.changed {
+	color: var(--warn);
+}
+.sites-state.changed i {
+	background: var(--warn);
+}
+.sites-state.new {
+	color: var(--muted);
+}
+.sites-state.new i {
+	background: none;
+	box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.sites-read {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 12px;
+	padding-left: 28px;
+}
+.sites-details {
+	position: sticky;
+	top: 150px;
+	padding: 16px;
+}
+.sites-details h3 {
+	margin: 0;
+	font-size: 17px;
+}
+.sites-picture {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--ink);
+	color: var(--muted);
+}
+.sites-picture p {
+	grid-area: 1 / 1;
+	margin: 0;
+	padding: 12px;
+	text-align: center;
+}
+.sites-picture iframe {
+	grid-area: 1 / 1;
+	place-self: start;
+	/* The picture's shape, at the page's own width. */
+	height: 800px;
+	border: 0;
+	background: #fff;
+	transform-origin: 0 0;
+	pointer-events: none;
+}
+.sites-facts {
+	display: grid;
+	grid-template-columns: 84px 1fr;
+	gap: 6px 12px;
+	margin: 0;
+}
+.sites-facts dt {
+	color: var(--muted);
+}
+.sites-facts dd {
+	margin: 0;
+}
+.sites-actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.sites-actions .btn-accent,
+.sites-actions > :not(.btn),
+.sites-actions .btn:nth-child(even):nth-last-child(1 of .btn) {
+	grid-column: 1 / -1;
+}
+.sites-actions .btn {
+	justify-content: center;
+}
+.sites-back {
+	display: none;
+}
+@media (max-width: 1000px) {
+	.sites.picked {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.sites.picked .sites-list {
+		display: none;
+	}
+	.sites-back {
+		display: inline-flex;
+		align-self: start;
+	}
+	.sites-details {
+		position: static;
+	}
+}
+@media (max-width: 760px) {
+	.sites-tools {
+		flex-direction: column;
+	}
+	.sites-tools .seg button {
+		flex: 1;
+		padding-inline: 4px;
+	}
+	.sites-row {
+		padding-left: calc(var(--depth) * 14px);
+	}
+	.sites-page,
+	.sites-fold {
+		height: 44px;
+	}
+	.sites-row .sites-name,
+	.sites-row .sites-state span {
+		display: none;
+	}
+	.sites-row .sites-state {
+		flex-basis: auto;
+	}
+}
+
 /* Project settings, Share: the settings the team keeps in .studio.json. */
 .team-note {
 	margin: 0;

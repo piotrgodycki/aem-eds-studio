@@ -185,6 +185,7 @@ import {
 	parseExport,
 	sharedFields,
 } from "./shared-settings.js";
+import { notePage, type SitePages, sitePages } from "./site-pages.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
 import { freshTeam, teamQueue } from "./team-files.js";
 import { revertSettings, shareSettings, syncSettings } from "./team-settings.js";
@@ -251,7 +252,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/(status|settings|agents|setup|usage|projects|jobs|device)$/],
 	[
 		"GET",
-		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|migration|releases))?$/,
+		/^\/api\/projects\/[^/]+(\/(board|blocks|chats|drafts|history|pulls|jobs|role|inventory|migration|releases|pages))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|comments|content)$/],
@@ -267,7 +268,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 		"POST",
 		/^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(refine|preview|notes|comments|comments\/fix|undo|element-shot|report)$/,
 	],
-	["GET", /^\/api\/projects\/[^/]+\/content$/],
+	["GET", /^\/api\/projects\/[^/]+\/(content|pages\/preview)$/],
 	["DELETE", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/notes\/[^/]+$/],
 	["POST", /^\/api\/jobs\/[^/]+\/stop$/],
 	["DELETE", /^\/api\/projects\/[^/]+\/chats\/[^/]+$/],
@@ -1509,7 +1510,7 @@ export function createApp(opts: {
 					"propose",
 					path,
 					`--change=${change}`,
-					...(aem ? aem.author.concat(aem.agent) : []),
+					...(aem ? [...aem.author, ...aem.agent, ...aem.model] : []),
 				],
 				"content-proposal",
 			),
@@ -1529,8 +1530,22 @@ export function createApp(opts: {
 			aem ? [...args, ...aem.author, ...(env ? ["--site", env.site] : []), ...aem.agent] : args,
 			"content-saved",
 		);
-		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
+		if (!result) return c.json({ error: jobError(done) }, 500);
+		await notePage(p, env, v.pagePath(b.path), "saved");
+		return c.json(result);
 	});
+	/** The person's role on the site doesn't allow it. */
+	const isRefused = (result: EdsEvent | undefined) =>
+		result?.status === 401 || result?.status === 403;
+	/** Previews a DA page as it is now. Says what went wrong, if anything did. */
+	const previewPage = async (p: Project, repo: string, path: string) => {
+		const [owner, name] = repo.split("/");
+		const args = ["preview", path, "--org", owner, "--site", name];
+		const { done, result } = await contentJob(p, args, "admin");
+		return done.status === "done"
+			? undefined
+			: { error: jobError(done), refused: isRefused(result) };
+	};
 	/**
 	 * Publish a page with the person's own AEM role, a page kept in AEM from there. `refused` means
 	 * their role doesn't allow it, `warning` that the page is live but its request stays open. `issue` is the publish request to close once the page is live.
@@ -1553,12 +1568,10 @@ export function createApp(opts: {
 				: ["publish", path, "--org", owner, "--site", name],
 			"admin",
 		);
-		if (done.status !== "done") {
-			const refused = result?.status === 401 || result?.status === 403;
-			return { error: jobError(done), refused };
-		}
+		if (done.status !== "done") return { error: jobError(done), refused: isRefused(result) };
 		const live =
 			typeof result?.url === "string" ? result.url : `${liveSite(siteOf(repo, env))}${path}`;
+		await notePage(p, env, path, "published");
 		if (issue === undefined) return { live };
 		// The page is live either way, so a request left open is only a warning.
 		return closeIssue(repo, issue, `Published: ${live}`).then(
@@ -1576,7 +1589,13 @@ export function createApp(opts: {
 		const path = v.pagePath(b.path);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
-		const result = await publishPage(p, repo, path, pickEnvironment(p, b.environment));
+		const env = pickEnvironment(p, b.environment);
+		// Publishing puts the last preview live. A page edited in DA itself may have an older one.
+		if (b.latest === true && !(await aemSite(p.path, env?.content ?? p.content))) {
+			const failed = await previewPage(p, repo, path);
+			if (failed) return c.json(failed, failed.refused ? 403 : 500);
+		}
+		const result = await publishPage(p, repo, path, env);
 		return "live" in result ? c.json(result) : c.json(result, result.refused ? 403 : 500);
 	});
 	// A content author without the publish role asks a developer: a labelled issue.
@@ -1601,6 +1620,49 @@ export function createApp(opts: {
 			[PUBLISH_LABEL],
 		);
 		return c.json(issue);
+	});
+	/** The preview of a project's site, without the slash at its end. */
+	const previewOf = (repo: string, env: Environment | undefined) =>
+		previewUrl(siteOf(repo, env), "main").replace(/\/$/, "");
+	// The site's pages with what is published (Sites), from the kept list unless `fresh`.
+	app.get("/api/projects/:id/pages", async (c) => {
+		const p = await project(c.req.param("id"));
+		const env = pickEnvironment(p, c.req.query("environment"));
+		const list = await sitePages(p, env, c.req.query("fresh") === "1", async () => {
+			const aem = await aemFlags(p, env);
+			const da = daSite(p.content ?? null);
+			const { done, result } = await contentJob(
+				p,
+				[
+					"content",
+					"list",
+					...(aem ? [...aem.author, ...aem.agent] : []),
+					...(da ? ["--org", da.org, "--site", da.site] : []),
+				],
+				"site-pages",
+			);
+			if (!result) throw new Error(jobError(done));
+			return result as unknown as Omit<SitePages, "readAt">;
+		});
+		const repo = await repoOf(p);
+		return c.json({
+			...list,
+			preview: repo && previewOf(repo, env),
+			live: repo && liveSite(siteOf(repo, env)),
+		});
+	});
+	// Whether the preview has the page: one that was never previewed would show as the site's 404.
+	app.get("/api/projects/:id/pages/preview", async (c) => {
+		const p = await project(c.req.param("id"));
+		const env = pickEnvironment(p, c.req.query("environment"));
+		const path = v.pagePath(c.req.query("path"));
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ found: false });
+		const res = await fetch(`${previewOf(repo, env)}${path.replace(/\/index$/, "/")}`, {
+			method: "HEAD",
+			signal: AbortSignal.timeout(10_000),
+		}).catch(() => null);
+		return c.json({ found: res?.ok === true });
 	});
 	// Who can merge into the default branch, as eds repo check reads it from GitHub.
 	app.get("/api/projects/:id/repo-check", async (c) => {
@@ -2842,7 +2904,8 @@ async function figmaEnv(): Promise<Record<string, string>> {
 /**
  * The UI's own code only: scripts and connections to this server, styles
  * inline for React, images from GitHub (board screenshots), and frames from
- * the local block preview (`eds block preview` on localhost).
+ * the local block preview (`eds block preview` on localhost) and the site's
+ * preview (Sites).
  */
 export const CSP = [
 	"default-src 'self'",
@@ -2851,7 +2914,7 @@ export const CSP = [
 	"img-src 'self' data: https:",
 	"font-src 'self' data:",
 	"connect-src 'self'",
-	"frame-src http://localhost:* http://127.0.0.1:*",
+	"frame-src http://localhost:* http://127.0.0.1:* https://*.aem.page",
 	"object-src 'none'",
 	"base-uri 'none'",
 	"form-action 'self'",

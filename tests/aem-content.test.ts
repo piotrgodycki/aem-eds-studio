@@ -45,7 +45,8 @@ describe("what eds needs to change a page in AEM", () => {
 		project.model = { agent: "codex", model: "gpt-5" };
 		expect(await aemFlags(project)).toEqual({
 			author: ["--author", "author-p1-e2.adobeaemcloud.com"],
-			agent: ["--connection", "aem-eds-studio", "--agent", "codex", "--model", "gpt-5"],
+			agent: ["--connection", "aem-eds-studio", "--agent", "codex"],
+			model: ["--model", "gpt-5"],
 		});
 	});
 
@@ -55,7 +56,10 @@ describe("what eds needs to change a page in AEM", () => {
 			account("codex", "signed-out"),
 		]);
 		project.model = { agent: "codex", model: "gpt-5" };
-		expect((await aemFlags(project))?.agent.slice(2)).toEqual(["--agent", "claude"]);
+		expect(await aemFlags(project)).toMatchObject({
+			agent: ["--connection", "aem-eds-studio", "--agent", "claude"],
+			model: [],
+		});
 	});
 
 	it("asks for the sign-in or the editor link when it is missing", async () => {

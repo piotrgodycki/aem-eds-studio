@@ -56,6 +56,13 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 		label: "Site",
 		sections: [
 			{
+				tab: "sites",
+				label: "Sites",
+				icon: "globe",
+				link: href.sites,
+				lead: "The site's pages, what is published and what isn't yet.",
+			},
+			{
 				tab: "code",
 				label: "Code",
 				icon: "code",
