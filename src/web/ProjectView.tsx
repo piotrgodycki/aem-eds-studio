@@ -38,6 +38,7 @@ import { RoleTour } from "./RoleTour.js";
 import { startTour } from "./roleTours.js";
 import { href, type ProjectTab } from "./router.js";
 import { SiteSetup } from "./SiteSetup.js";
+import { Sites } from "./Sites.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
 import { HOME_LEAD, SECTIONS } from "./sections.js";
 import { Templates } from "./Templates.js";
@@ -322,6 +323,7 @@ export function ProjectView(props: {
 					onLink={onComputer ? () => setSettingsPane("linked") : undefined}
 				/>
 			)}
+			{tab === "sites" && <Sites project={project} />}
 			{tab === "setup" && <SiteSetup project={project} />}
 			{tab === "performance" && (
 				<Performance

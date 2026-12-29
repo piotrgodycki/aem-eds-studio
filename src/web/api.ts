@@ -321,6 +321,33 @@ export interface ContentInfo {
 	warning?: string;
 }
 
+/** A page of the site, as Sites lists it (`eds content list`, kit 0.4.178+). */
+export interface SitePage {
+	/** Its place in the tree from the site's root, e.g. /en/blog/post. */
+	at: string;
+	/** Its path on the site. Null when it has none, as a language folder may. */
+	path: string | null;
+	/** Null in DA, which lists file names only. */
+	title: string | null;
+	/** live: published as it is now. changed: published, then changed. new: never published. Null: not known. */
+	state: "live" | "changed" | "new" | null;
+	modified: string | null;
+	modifiedBy: string | null;
+	published: string | null;
+	editor: string;
+}
+
+export interface SitePages {
+	source: "aem" | "da";
+	pages: SitePage[];
+	/** The site has more pages than were read. */
+	more: boolean;
+	readAt: string;
+	/** The site's preview and live addresses, null without a GitHub repository. */
+	preview: string | null;
+	live: string | null;
+}
+
 /** A property every page pushes in page_meta, and where its value comes from. */
 export interface PageMetaProperty {
 	name: string;
@@ -1138,11 +1165,36 @@ export const api = {
 	/** Whether a release is under way in any project. */
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. */
-	publishContent: (id: string, path: string, environment?: string) =>
+	publishContent: (
+		id: string,
+		path: string,
+		environment?: string,
+		/** `latest`: the page as it is in DA now, not as it was last previewed. */
+		options: { latest?: boolean } = {},
+	) =>
 		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, {
 			path,
 			environment,
+			...options,
 		}),
+	/** The site's pages (eds content list), as last read unless `fresh`. */
+	pages: (id: string, environment: string | undefined, fresh: boolean) =>
+		call<SitePages>(
+			"GET",
+			`${p(id)}/pages?${new URLSearchParams({
+				...(environment ? { environment } : {}),
+				...(fresh ? { fresh: "1" } : {}),
+			})}`,
+		),
+	/** Whether the page has a preview to show. */
+	pagePreview: (id: string, path: string, environment?: string) =>
+		call<{ found: boolean }>(
+			"GET",
+			`${p(id)}/pages/preview?${new URLSearchParams({
+				path,
+				...(environment ? { environment } : {}),
+			})}`,
+		),
 	/** Ask a developer to publish: a labelled GitHub issue. */
 	requestPublish: (
 		id: string,
