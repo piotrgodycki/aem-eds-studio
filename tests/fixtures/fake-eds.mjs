@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for the eds CLI: answers like `eds --json …` would, without an agent.
 // Every call's arguments are appended to $FAKE_EDS_LOG (one JSON array per line).
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 
 const args = process.argv.slice(2);
@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.177");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.178");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.177" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.178" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -145,6 +145,36 @@ if (cmd === "agents") {
 		sections: [{ section: 1, before: "Old title", after: "New title" }],
 	});
 	end();
+} else if (cmd === "content" && sub === "list") {
+	if (process.env.FAKE_EDS_LIST_ERROR) {
+		out({ type: "log", level: "error", message: process.env.FAKE_EDS_LIST_ERROR });
+		end(false);
+	}
+	// FAKE_EDS_LIST_GATE: the list is read, but isn't given until this file is there.
+	const gate = process.env.FAKE_EDS_LIST_GATE;
+	while (gate && !existsSync(gate)) await new Promise((r) => setTimeout(r, 20));
+	const page = (path, state, modified, published) => ({
+		at: path,
+		path,
+		title: null,
+		state,
+		modified,
+		modifiedBy: "Ann",
+		published,
+		editor: `https://da.live/edit#/acme/site${path}`,
+	});
+	const [early, late] = ["2026-01-02T00:00:00.000Z", "2026-01-03T00:00:00.000Z"];
+	out({
+		type: "site-pages",
+		source: "da",
+		pages: [
+			page("/index", "live", early, late),
+			page("/quiz", "changed", late, early),
+			page("/blog/post", "new", late, null),
+		],
+		more: false,
+	});
+	end();
 } else if (cmd === "content" && sub === "put") {
 	out({
 		type: "content-saved",
@@ -169,6 +199,11 @@ if (cmd === "agents") {
 } else if (cmd === "ue" && sub === "open") {
 	out({ type: "ue-link", path: rest[2], url: `https://editor.example.com${rest[2]}` });
 	end();
+} else if (cmd === "preview") {
+	const status = Number(process.env.FAKE_EDS_PREVIEW_STATUS || 200);
+	if (status !== 200) out({ type: "log", level: "error", message: `Preview answered ${status}` });
+	out({ type: "admin", action: "preview", path: sub, ok: status === 200, status, url: null });
+	end(status === 200);
 } else if (cmd === "publish" || (cmd === "content" && sub === "publish")) {
 	out({
 		type: "admin",
