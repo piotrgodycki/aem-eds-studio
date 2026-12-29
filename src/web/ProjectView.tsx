@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Agents, isLive, useProjectJobs } from "./Agents.js";
 import { Analytics } from "./Analytics.js";
 import {
@@ -20,6 +20,8 @@ import { confirmAction } from "./Confirm.js";
 import { EditContent, useContent } from "./ContentLink.js";
 import { DraftState } from "./DraftState.js";
 import { daysAgo, draftLine } from "./drafts.js";
+import { EnvironmentMenu } from "./EnvironmentMenu.js";
+import { useEnvironment } from "./environments.js";
 import { markStep } from "./firstSteps.js";
 import { HistoryDialog } from "./HistoryDialog.js";
 import { RoleHome } from "./Homes.js";
@@ -52,6 +54,8 @@ const Code = lazy(() => import("./Code.js").then((m) => ({ default: m.Code })));
 function PhoneBar(props: {
 	project: Project;
 	content: ContentLink | null;
+	/** The switch between AEM environments, when the project has them. */
+	environments: ReactNode;
 	tab: ProjectTab;
 	drafts: number;
 	working: number;
@@ -119,6 +123,7 @@ function PhoneBar(props: {
 					</nav>
 				)}
 			</div>
+			{props.environments}
 			<a
 				className="icon-btn"
 				href={href.project(props.project.id)}
@@ -164,6 +169,8 @@ export function ProjectView(props: {
 	const working = jobs?.filter(isLive).length ?? 0;
 	const tab = props.tab;
 	const content = useContent({ id: props.id, content: project?.content });
+	const env = useEnvironment(project);
+	const editLink = env?.content ?? content?.link ?? null;
 	const [workRole, setWorkRole] = useWorkRole();
 	const pickRole = (r: WorkRole) => {
 		setWorkRole(r);
@@ -209,13 +216,22 @@ export function ProjectView(props: {
 	const section = SECTIONS.find((s) => s.tab === tab);
 	const accepted = drafts?.filter((d) => d.status === "accepted") ?? [];
 
+	const environmentMenu = (
+		<EnvironmentMenu
+			project={project}
+			liveOnly={tab === "performance" || tab === "releases"}
+			onEdit={onComputer ? () => setSettingsPane("content") : undefined}
+		/>
+	);
+
 	return (
 		<main className={`page${tab === "code" ? " page-code" : ""}`}>
 			{/* The project's line and the screen's title stay at the top while the page scrolls. */}
 			<div className="project-top">
 				<PhoneBar
+					environments={environmentMenu}
 					project={project}
-					content={content?.link ?? null}
+					content={editLink}
 					tab={tab}
 					drafts={open.length}
 					working={working}
@@ -228,11 +244,10 @@ export function ProjectView(props: {
 						<Icon name={project.source.type === "github" ? "github" : "folder"} size={18} />
 						{project.name}
 					</h1>
+					{environmentMenu}
 					<ProjectMeta project={project} role={role} />
 					<div className="row push-right">
-						{content?.link && (
-							<EditContent link={content.link} className="btn btn-outline btn-sm" />
-						)}
+						{editLink && <EditContent link={editLink} className="btn btn-outline btn-sm" />}
 						<button
 							type="button"
 							className="btn btn-outline btn-sm"

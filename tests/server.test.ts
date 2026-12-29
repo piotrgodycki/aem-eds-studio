@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.177" },
+			eds: { ok: true, version: "0.4.186" },
 			github: { connected: false },
 		});
 	});
@@ -231,8 +231,8 @@ describe("studio API", () => {
 			const r = await req("GET", "/api/status");
 			expect(r.json.eds).toMatchObject({
 				ok: false,
-				min: "0.4.177",
-				error: expect.stringMatching(/0\.4\.176 is too old: the studio needs 0\.4\.177 or newer/),
+				min: "0.4.186",
+				error: expect.stringMatching(/0\.4\.176 is too old: the studio needs 0\.4\.186 or newer/),
 			});
 		} finally {
 			// A failure here must not leave the old version for the tests that follow.

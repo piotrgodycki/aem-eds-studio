@@ -8660,6 +8660,144 @@ label.release-pick {
 	}
 }
 
+/* Environments: the live one is yellow everywhere it is named. */
+.env-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.env-tag i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--muted);
+}
+.env-tag.live {
+	color: var(--warn);
+}
+.env-tag.live i {
+	background: var(--warn);
+}
+.env-btn.live {
+	border-color: rgba(229, 192, 123, 0.5);
+	background: rgba(229, 192, 123, 0.1);
+}
+.env-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+	padding: 8px 10px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--paper);
+	font: 14px var(--sans);
+	text-align: left;
+	cursor: pointer;
+}
+.env-row:hover,
+.env-row.on {
+	background: var(--surface-2);
+}
+.env-row .branch-check {
+	padding-top: 3px;
+}
+.env-where {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.env-where .mono {
+	font-size: 12px;
+}
+.env-note {
+	margin: 8px 0 0;
+	padding: 10px 10px 2px;
+	border-top: 1px solid var(--line);
+}
+.env-item + .env-item,
+.env-add {
+	border-top: 1px solid var(--line);
+}
+.env-item-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 14px 16px;
+	border: 0;
+	background: none;
+	color: var(--paper);
+	font: 14px var(--sans);
+	cursor: pointer;
+}
+.env-item-head .mono {
+	flex: 1;
+	overflow: hidden;
+	text-align: right;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.env-item-head[aria-expanded="true"] > .icon {
+	transform: rotate(180deg);
+}
+.env-fields {
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+.env-add {
+	width: 100%;
+	border-radius: 0 0 12px 12px;
+}
+.content-change .env-tag {
+	margin-left: auto;
+	padding: 3px 10px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	font-size: 12px;
+}
+.content-change .env-tag.live {
+	border-color: rgba(229, 192, 123, 0.5);
+}
+.env-fixed {
+	padding: 4px 10px;
+	border: 1px dashed rgba(229, 192, 123, 0.5);
+	border-radius: 999px;
+}
+.env-menu {
+	position: relative;
+	min-width: 0;
+}
+.env-btn {
+	max-width: 100%;
+}
+.env-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* On a phone the list opens under the whole bar, inside the window. */
+@media (max-width: 760px) {
+	.phone-bar {
+		position: relative;
+	}
+	.phone-bar .env-menu {
+		position: static;
+		flex: 0 1 auto;
+	}
+	.phone-bar .env-pop {
+		top: 100%;
+		right: 12px;
+		left: auto;
+		width: 320px;
+	}
+}
+
 /* Project settings, Share: the settings the team keeps in .studio.json. */
 .team-note {
 	margin: 0;

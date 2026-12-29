@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for the eds CLI: answers like `eds --json …` would, without an agent.
 // Every call's arguments are appended to $FAKE_EDS_LOG (one JSON array per line).
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 
 const args = process.argv.slice(2);
@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.177");
+	console.log(process.env.FAKE_EDS_VERSION || "0.4.186");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.177" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.186" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -70,6 +70,30 @@ if (cmd === "agents") {
 			},
 		],
 	});
+	end();
+} else if (cmd === "cdn" && sub === "show") {
+	// A folder's own fake-cdn.json says what is in it. Without one there is nothing.
+	const file = `${rest[2]}/fake-cdn.json`;
+	const found = existsSync(file) ? JSON.parse(readFileSync(file, "utf-8")) : {};
+	out({
+		type: "cdn-config",
+		config: {
+			files: [],
+			origin: null,
+			redirects: [],
+			origins: [],
+			traffic: [],
+			changes: [],
+			problems: [],
+			setups: [],
+			...found,
+		},
+	});
+	end();
+} else if (cmd === "cdn" && sub === "setup") {
+	const host = rest[rest.indexOf("--host") + 1];
+	writeFileSync("fake-cdn.json", JSON.stringify({ setups: [{ type: rest[2], host }] }));
+	out({ type: "cdn-setup", cdn: rest[2], host, origin: "main--site--acme.aem.live", files: [] });
 	end();
 } else if (cmd === "migrate" && sub === "scan") {
 	// Only a folder named like an AEM project is one, as a linked repository can be anything.

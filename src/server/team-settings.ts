@@ -9,6 +9,7 @@ import {
 	sameSetting,
 	settingsPatch,
 	sharedSettings,
+	together,
 } from "./shared-settings.js";
 import {
 	fileAt,
@@ -36,6 +37,7 @@ const NAMES: Record<SharedField, string> = {
 	tracker: "Tracker",
 	issueTemplates: "Issue templates",
 	content: "Content link",
+	environments: "Environments",
 	rumDomain: "RUM domain",
 	linked: "Linked repositories",
 	migrationHours: "Migration hours",
@@ -110,10 +112,12 @@ async function projectOf(id: string): Promise<Project> {
 function takeTeam(p: Project, theirs: SharedSettings): ProjectPatch {
 	const here = sharedSettings(p);
 	const last = p.team ?? {};
-	const kept = differing(here, theirs).filter((f) => !sameSetting(here, last, f));
+	const differ = differing(here, theirs);
+	const own = together(differ.filter((f) => !sameSetting(here, last, f)));
+	const kept = differ.filter((f) => own.includes(f));
 	const team = { ...theirs };
 	for (const f of kept) Object.assign(team, { [f]: last[f] });
-	const taken = differing(here, theirs).filter((f) => !kept.includes(f));
+	const taken = differ.filter((f) => !kept.includes(f));
 	return { ...settingsPatch(p, theirs, taken), team };
 }
 
@@ -189,7 +193,7 @@ export async function shareSettings(
 	const team = await teamFile(root, base);
 	const from = (await teamFile(root, openRef)) ?? team;
 	const here = sharedSettings(p);
-	const shared = from ? fields : SHARED_FIELDS.filter((f) => here[f] !== undefined);
+	const shared = from ? together(fields) : SHARED_FIELDS.filter((f) => here[f] !== undefined);
 	if (!shared.length)
 		throw new InputError("There is nothing to share yet. Fill in Project settings first.");
 	const next: Record<string, unknown> = { version: 1, ...from?.raw };
@@ -203,7 +207,9 @@ export async function shareSettings(
 				? `Pull request #${open.number} has these settings already.`
 				: "The team has these settings already.",
 		);
-	const names = shared.map((f) => NAMES[f]);
+	const names = shared
+		.filter((f) => here[f] !== undefined || from?.raw[f] !== undefined)
+		.map((f) => NAMES[f]);
 	const message = from
 		? `Change the studio's settings: ${names.join(", ").toLowerCase()}`
 		: "Add the studio's settings for the team";

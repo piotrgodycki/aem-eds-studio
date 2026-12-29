@@ -9,7 +9,7 @@ import { streamSSE } from "hono/streaming";
 import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
-import { type Board, fetchBoard, finished } from "./board.js";
+import { type Board, fetchBoard, finished, previewUrl } from "./board.js";
 import { type CdnConfig, cdnPlaces, pickCdn, setupType } from "./cdn.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
@@ -62,6 +62,13 @@ import {
 } from "./devices.js";
 import { type EdsEvent, MIN_EDS_VERSION, resolveEds } from "./eds.js";
 import {
+	type Environment,
+	environments,
+	liveEnvironment,
+	pickEnvironment,
+	siteOf,
+} from "./environments.js";
+import {
 	disconnectFigma,
 	figmaAccess,
 	figmaStatus,
@@ -93,7 +100,7 @@ import {
 	viewerLogin,
 } from "./github.js";
 import { deviceFlowState, signOut, startDeviceFlow } from "./github-auth.js";
-import { readGtmSheet, sheetPath } from "./gtm-sheet.js";
+import { liveSite, readGtmSheet, sheetPath } from "./gtm-sheet.js";
 import { projectHistory } from "./history.js";
 import { listIcons, readIcon } from "./icons.js";
 import { insideDir, refuseLinksOut } from "./inside.js";
@@ -686,6 +693,7 @@ export function createApp(opts: {
 				...("name" in b ? { name: v.projectName(b.name) } : {}),
 				...("ticketKey" in b ? { ticketKey: v.ticketKey(b.ticketKey) } : {}),
 				...("content" in b ? { content: contentLink(b.content) } : {}),
+				...("environments" in b ? { environments: environments(b.environments) } : {}),
 				...("rumDomain" in b ? { rumDomain: v.rumDomain(b.rumDomain) } : {}),
 				...("tracker" in b ? { tracker: tracker(b.tracker) } : {}),
 				...("linked" in b ? { linked: editLinked(p.linked ?? [], b.linked) } : {}),
@@ -721,7 +729,7 @@ export function createApp(opts: {
 		const repo = await repoOf(p);
 		if (!repo)
 			return c.json({ url: null, id: null, error: "No GitHub repository: no live site to read." });
-		return c.json(await readGtmSheet(repo, sheet));
+		return c.json(await readGtmSheet(siteOf(repo, liveEnvironment(p)), sheet));
 	});
 	// Where the site's pages are edited: the saved link, else DA worked out from the repository.
 	app.get("/api/projects/:id/content", async (c) => {
@@ -927,7 +935,10 @@ export function createApp(opts: {
 	app.get(
 		"/api/projects/:id/releases",
 		fromGithub(async (repo, p) => {
-			const [releasable, releases] = await Promise.all([fetchReleasable(repo), listReleases(p.id)]);
+			const [releasable, releases] = await Promise.all([
+				fetchReleasable(repo, siteOf(repo, liveEnvironment(p))),
+				listReleases(p.id),
+			]);
 			return { ...releasable, releases };
 		}),
 	);
@@ -940,8 +951,11 @@ export function createApp(opts: {
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "A release needs the project's GitHub repository." }, 400);
 		const picked = v.releasePick(await body(c));
+		// A release is always about the environment visitors see.
+		const env = liveEnvironment(p);
+		const site = siteOf(repo, env);
 		// Asked again, since a check may have failed or a commit come in since the page was read.
-		const now = await fetchReleasable(repo);
+		const now = await fetchReleasable(repo, site);
 		const pulls = picked.pulls.map(({ number, sha }) => {
 			const pr = now.pulls.find((x) => x.number === number);
 			if (!pr) throw new v.InputError(`#${number} is no longer open.`);
@@ -959,6 +973,7 @@ export function createApp(opts: {
 			{
 				projectId: p.id,
 				repo,
+				site,
 				by: await viewerLogin().catch(() => null),
 				notes: picked.notes,
 				pulls,
@@ -970,7 +985,13 @@ export function createApp(opts: {
 						projectId: p.id,
 						cwd: p.path,
 						kind: "list",
-						args: ["audit", "live", ...paths, ...(blocks.length ? ["--blocks", ...blocks] : [])],
+						args: [
+							"audit",
+							"live",
+							...paths,
+							...(env ? ["--domain", new URL(liveSite(site)).host] : []),
+							...(blocks.length ? ["--blocks", ...blocks] : []),
+						],
 					});
 					// It exits 1 when it finds a problem, so the result is read from its event.
 					const done = await waitForJob(job.id);
@@ -979,7 +1000,7 @@ export function createApp(opts: {
 					return result.pages as CheckedPage[];
 				},
 				publish: async (page) => {
-					const result = await publishPage(p, repo, page.path, page.issue);
+					const result = await publishPage(p, repo, page.path, env, page.issue);
 					if ("live" in result) return result.warning;
 					throw new Error(result.error);
 				},
@@ -1403,7 +1424,7 @@ export function createApp(opts: {
 		const b = await body(c);
 		const path = v.pagePath(b.path);
 		const change = v.contentChange(b.change);
-		const aem = await aemFlags(p);
+		const aem = await aemFlags(p, pickEnvironment(p, b.environment));
 		const [{ done, result }, editor] = await Promise.all([
 			contentJob(
 				p,
@@ -1426,10 +1447,11 @@ export function createApp(opts: {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
 		const args = ["content", "put", v.pagePath(b.path), "--file", v.contentFile(b.file)];
-		const aem = await aemFlags(p);
+		const env = pickEnvironment(p, b.environment);
+		const aem = await aemFlags(p, env);
 		const { done, result } = await contentJob(
 			p,
-			aem ? [...args, ...aem.author, ...aem.agent] : args,
+			aem ? [...args, ...aem.author, ...(env ? ["--site", env.site] : []), ...aem.agent] : args,
 			"content-saved",
 		);
 		return result ? c.json(result) : c.json({ error: jobError(done) }, 500);
@@ -1442,12 +1464,13 @@ export function createApp(opts: {
 		p: Project,
 		repo: string,
 		path: string,
+		env: Environment | undefined,
 		issue?: number,
 	): Promise<
 		{ live: string; warning?: string; error?: undefined } | { error: string; refused: boolean }
 	> => {
 		const [owner, name] = repo.split("/");
-		const aem = await aemFlags(p);
+		const aem = await aemFlags(p, env);
 		const { done, result } = await contentJob(
 			p,
 			aem
@@ -1459,11 +1482,8 @@ export function createApp(opts: {
 			const refused = result?.status === 401 || result?.status === 403;
 			return { error: jobError(done), refused };
 		}
-		const host = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 		const live =
-			typeof result?.url === "string"
-				? result.url
-				: `https://main--${host(name)}--${host(owner)}.aem.live${path}`;
+			typeof result?.url === "string" ? result.url : `${liveSite(siteOf(repo, env))}${path}`;
 		if (issue === undefined) return { live };
 		// The page is live either way, so a request left open is only a warning.
 		return closeIssue(repo, issue, `Published: ${live}`).then(
@@ -1481,7 +1501,7 @@ export function createApp(opts: {
 		const path = v.pagePath(b.path);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Publishing needs the project's GitHub repository." }, 400);
-		const result = await publishPage(p, repo, path);
+		const result = await publishPage(p, repo, path, pickEnvironment(p, b.environment));
 		return "live" in result ? c.json(result) : c.json(result, result.refused ? 403 : 500);
 	});
 	// A content author without the publish role asks a developer: a labelled issue.
@@ -1491,6 +1511,10 @@ export function createApp(opts: {
 		const path = v.pagePath(b.path);
 		const repo = await repoOf(p);
 		if (!repo) return c.json({ error: "Asking needs the project's GitHub repository." }, 400);
+		// The Releases screen publishes what is asked for on the live environment only.
+		const env = pickEnvironment(p, b.environment);
+		if (env && !env.live)
+			throw new v.InputError(`Publishing on ${env.name} needs the publish role in its AEM.`);
 		const preview =
 			typeof b.preview === "string" && /^https:\/\//.test(b.preview) ? b.preview : null;
 		const change = typeof b.change === "string" ? b.change : undefined;
@@ -1615,6 +1639,11 @@ export function createApp(opts: {
 		const p = await project(c.req.param("id"));
 		const type = setupType((await body(c)).type);
 		if (!p.rumDomain) return c.json({ error: "Set the site's domain first." }, 400);
+		if (!(await repoOf(p)))
+			return c.json(
+				{ error: "This project has no GitHub repository, so the CDN's origin isn't known." },
+				400,
+			);
 		const job = await startJob({
 			projectId: p.id,
 			cwd: p.path,
@@ -1682,11 +1711,17 @@ export function createApp(opts: {
 	// The site's published pages against page_meta's rules (eds track page-check).
 	app.post("/api/projects/:id/page-meta/check", async (c) => {
 		const p = await project(c.req.param("id"));
+		const env = liveEnvironment(p);
+		const repo = env && (await repoOf(p));
 		const job = await startJob({
 			projectId: p.id,
 			cwd: p.path,
 			kind: "list",
-			args: ["track", "page-check"],
+			args: [
+				"track",
+				"page-check",
+				...(repo ? ["--base", previewUrl(siteOf(repo, env), "main")] : []),
+			],
 		});
 		const done = await waitForJob(job.id);
 		const result = done.events.find((e) => e.type === "page-meta-check");
@@ -1768,7 +1803,6 @@ export function createApp(opts: {
 		return c.json(job, 202);
 	});
 
-	/** One more agent round on a draft (or a block in blocks/): the next version. */
 	/** `--branch feature/STUDIO-1` for a draft that starts, when the project names branches after tickets. */
 	const branchArgs = (p: Project, ticket: unknown) => {
 		const branch = v.ticketBranch(ticket, p.ticketKey);
@@ -1834,6 +1868,7 @@ export function createApp(opts: {
 		});
 	};
 
+	/** One more agent round on a draft (or a block in blocks/): the next version. */
 	app.post("/api/projects/:id/drafts/:name/refine", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -1927,7 +1962,7 @@ export function createApp(opts: {
 		);
 	});
 
-	/** The top of a template's page as a PNG next to its spec (eds template shot, kit 0.4.146+). */
+	/** The top of a template's page as a PNG next to its spec (eds template shot). */
 	const shootTemplate = async (p: Project, spec: string) => {
 		const port = await freePort();
 		const job = await startJob({
@@ -1988,7 +2023,7 @@ export function createApp(opts: {
 		const pulls = await sharePulls(await repoOf(p));
 		return c.json({ ...spec, share: await shareOf(p.path, name, pulls) });
 	});
-	/** A new page in DA that starts as the template (eds template page, kit 0.4.161+). */
+	/** A new page in DA that starts as the template (eds template page). */
 	app.post("/api/projects/:id/templates/:name/page", async (c) => {
 		const p = await project(c.req.param("id"));
 		const name = v.blockName(c.req.param("name"));
@@ -2371,11 +2406,6 @@ export function createApp(opts: {
 
 	// The step after accepting a branch draft: a pull request from draft/<name>, with the
 	// review rounds (from eds draft list) as its description.
-	/**
-	 * The accepted version's screenshots (eds draft shot --push), committed on
-	 * the draft's branch: one image per breakpoint, linked from the pull
-	 * request. Without a browser for them, the pull request opens anyway.
-	 */
 	/** The pull request's title and English description, written by the agent (eds draft describe). */
 	const describeDraft = async (p: Project, name: string, version: number) => {
 		const job = await startJob({
@@ -2391,6 +2421,11 @@ export function createApp(opts: {
 			| undefined;
 	};
 
+	/**
+	 * The accepted version's screenshots (eds draft shot --push), committed on
+	 * the draft's branch: one image per breakpoint, linked from the pull
+	 * request. Without a browser for them, the pull request opens anyway.
+	 */
 	const screenshotsOnBranch = async (
 		p: Project,
 		repo: string,
@@ -2436,7 +2471,7 @@ export function createApp(opts: {
 		return done;
 	};
 
-	/** What a developer would ask before merging (eds draft check, kit 0.4.160+). */
+	/** What a developer would ask before merging (eds draft check). */
 	const checkVersion = async (p: Project, name: string, version: number) => {
 		const done = await inspectVersion(p, "check", name, version);
 		const check = done.events.find((e) => e.type === "draft-check");

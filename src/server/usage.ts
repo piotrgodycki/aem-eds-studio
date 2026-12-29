@@ -4,7 +4,7 @@ import path from "node:path";
 import { studioHome } from "./paths.js";
 
 /**
- * Agent usage, as eds reports it in `agent-result` (aem-eds-kit 0.4.79+): the
+ * Agent usage, as eds reports it in `agent-result`: the
  * run's tokens and API-equivalent cost, and the plan's usage windows (Claude
  * Code's 5-hour and weekly limits). Each run the studio starts is appended
  * to usage.jsonl; work done outside the studio isn't seen here.

@@ -71,7 +71,6 @@ export interface Commit {
 	accepted: boolean;
 }
 
-/** One message in a project's chat (src/server/chat.ts). */
 /** Lines selected on the Code screen, as the editor holds them. */
 export interface CodeQuote {
 	path: string;
@@ -80,6 +79,7 @@ export interface CodeQuote {
 	text: string;
 }
 
+/** One message in a project's chat (src/server/chat.ts). */
 export interface ChatMessage {
 	role: "user" | "agent";
 	text: string;
@@ -222,6 +222,15 @@ export type Agent = "claude" | "cursor" | "codex" | "ollama" | "omlx" | "local";
 /** Write access and above accept drafts (a developer); Triage and Read create and review. */
 export type Role = "developer" | "contributor";
 
+/** One place the site's pages live, e.g. Stage: its AEM author and its Edge Delivery site. */
+export interface Environment {
+	name: string;
+	content: ContentLink;
+	site: string;
+	/** Visitors see it. */
+	live: boolean;
+}
+
 export interface Project {
 	id: string;
 	name: string;
@@ -231,6 +240,8 @@ export interface Project {
 	/** The team's ticket key (e.g. STUDIO): drafts start on feature/STUDIO-1 or bug/STUDIO-2. */
 	ticketKey?: string;
 	content?: ContentLink;
+	/** Its AEM environments, when it has more than one author. */
+	environments?: Environment[];
 	rumDomain?: string;
 	tracker?: Tracker;
 	/** Other repositories the project works with, for the chat's agent to read. */
@@ -244,6 +255,7 @@ export interface SharedSettings {
 	tracker?: { kind: "jira"; site: string } | { kind: "ado"; org: string; project: string };
 	issueTemplates?: Partial<Record<IssueKind, { sections: string; rules?: string }>>;
 	content?: ContentLink;
+	environments?: Environment[];
 	rumDomain?: string;
 	linked?: Array<{ repo: string; note?: string }>;
 	migrationHours?: MigrationHours;
@@ -484,7 +496,7 @@ export interface Inventory {
 		css: boolean;
 		model: boolean;
 		preview: boolean;
-		/** The styles an author can pick besides the default one (kit 0.4.153+). */
+		/** The styles an author can pick besides the default one. */
 		variants: string[];
 	}>;
 	components: { definitions: number; models: number; filters: number };
@@ -495,12 +507,12 @@ export interface Inventory {
 		metadata: Found[];
 		rum: Found[];
 		ids: Found[];
-		/** The content sheet GTM's container ID is read from (kit 0.4.114+). */
+		/** The content sheet GTM's container ID is read from. */
 		gtmSheet?: string | null;
 	};
 	styles: { tokens: number; fonts: string[] };
 	icons: number;
-	/** What runs in each loading phase (aem-eds-kit 0.4.113+). */
+	/** What runs in each loading phase. */
 	phases?: Record<
 		"eager" | "lazy" | "delayed",
 		Array<{
@@ -522,8 +534,7 @@ export interface Vital {
 	poor: number;
 }
 
-/** Core Web Vitals from the site's RUM data (eds rum). */
-/** Pages, views and clicks per block (`eds block usage`, kit 0.4.121+). */
+/** Pages, views and clicks per block (`eds block usage`). */
 export interface BlockUsageResult {
 	site: string | null;
 	pagesRead: number;
@@ -540,7 +551,7 @@ export interface BlockUsageResult {
 	}>;
 }
 
-/** The running preview of the project's blocks (`eds block preview`, kit 0.4.148+). */
+/** The running preview of the project's blocks (`eds block preview`). */
 export interface BlockGallery {
 	url: string;
 	blocks: Array<{
@@ -556,7 +567,7 @@ export interface BlockGallery {
 	}>;
 }
 
-/** A page template as the builder edits it (`eds template preview`, kit 0.4.125+). */
+/** A page template as the builder edits it (`eds template preview`). */
 export interface TemplateSpec {
 	name: string;
 	title: string;
@@ -575,7 +586,7 @@ export interface TemplateShare {
 }
 export type SharedTemplate = TemplateSpec & { share: TemplateShare };
 
-/** A page made from a template (`eds template page`, kit 0.4.161+). */
+/** A page made from a template (`eds template page`). */
 export interface NewPage {
 	path: string;
 	/** Its address in the DA editor. */
@@ -623,6 +634,7 @@ export interface ContentProposal {
 	editor?: string | null;
 }
 
+/** Core Web Vitals from the site's RUM data (eds rum). */
 export interface RumResult {
 	domain: string;
 	days: number;
@@ -735,7 +747,7 @@ export interface PickedElement {
 	selector: string;
 	text: string;
 	device: string;
-	/** What DevTools shows for it (aem-eds-kit 0.4.109+), for the review's inspector. */
+	/** What DevTools shows for it, for the review's inspector. */
 	style?: ElementStyle;
 	/** The device's width, for a screenshot at the same size. */
 	width?: number;
@@ -1186,22 +1198,36 @@ export const api = {
 	suggestTests: (id: string, on: ElementOn, b: PickedElement & { text: string }) =>
 		call<TestCase[]>("POST", `${elementUrl(id, on)}/tests`, { ...b, variant: on.variant }),
 	/** The agent changes a page as asked; nothing is written yet (eds content propose). */
-	proposeContent: (id: string, path: string, change: string) =>
-		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change }),
+	proposeContent: (id: string, path: string, change: string, environment?: string) =>
+		call<ContentProposal>("POST", `${p(id)}/content/propose`, { path, change, environment }),
 	/** Write the accepted page to DA or AEM and preview it. */
-	saveContent: (id: string, path: string, file: string) =>
-		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, { path, file }),
+	saveContent: (id: string, path: string, file: string, environment?: string) =>
+		call<{ path: string; preview: string | null }>("POST", `${p(id)}/content/put`, {
+			path,
+			file,
+			environment,
+		}),
 	/** Whether a release is under way in any project. */
 	releaseUnderWay: () => call<{ underWay: boolean }>("GET", "/api/releases/under-way"),
 	/** Publish with the person's AEM role; the error has `refused` when the role doesn't allow it. */
-	publishContent: (id: string, path: string) =>
-		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, { path }),
+	publishContent: (id: string, path: string, environment?: string) =>
+		call<{ live: string; warning?: string }>("POST", `${p(id)}/content/publish`, {
+			path,
+			environment,
+		}),
 	/** Ask a developer to publish: a labelled GitHub issue. */
-	requestPublish: (id: string, path: string, preview: string | null, change: string) =>
+	requestPublish: (
+		id: string,
+		path: string,
+		preview: string | null,
+		change: string,
+		environment?: string,
+	) =>
 		call<{ number: number; url: string }>("POST", `${p(id)}/content/publish-request`, {
 			path,
 			preview,
 			change,
+			environment,
 		}),
 	/** A project token kept in the keychain: `da` (DA) or `aem` (the person's AEM role). */
 	projectToken: (id: string, kind: ProjectTokenKind) =>
@@ -1220,6 +1246,8 @@ export const api = {
 	trackerToken: (id: string) => call<TokenStatus>("GET", `${p(id)}/tracker/token`),
 	saveTrackerToken: (id: string, token: string) =>
 		call<TokenStatus>("PUT", `${p(id)}/tracker/token`, { token }),
+	setEnvironments: (id: string, environments: Environment[]) =>
+		call<Project>("PATCH", p(id), { environments }),
 	setContent: (id: string, content: ContentLink | null) =>
 		call<Project>("PATCH", p(id), { content }),
 	removeProject: (id: string) => call<{ removed: boolean }>("DELETE", p(id)),
@@ -1361,13 +1389,13 @@ export const api = {
 			"GET",
 			`${p(id)}/collaborators`,
 		),
-	/** Take an accepted draft back into review. */
 	/** The draft as a table to paste into a document (e.g. in da.live): HTML and plain text. */
 	draftContent: (id: string, name: string) =>
 		call<{ html: string; text: string; sample: boolean }>("GET", `${d(id, name)}/content`),
 	/** Take the draft's last change back. */
 	undoDraft: (id: string, name: string) =>
 		call<{ version: number }>("POST", `${d(id, name)}/undo`, {}),
+	/** Take an accepted draft back into review. */
 	reopenDraft: (id: string, name: string) =>
 		call<{ version: number }>("POST", `${d(id, name)}/reopen`, {}),
 	/** Merge the default branch's newer commits into the draft's branch. */
@@ -1487,7 +1515,6 @@ export interface IssueTarget {
 	ready: boolean;
 }
 
-/** One rule of the default branch, as eds repo check reports it. */
 /** An open pull request, as a release sees it (releases.ts on the server). */
 export interface ReleasePull {
 	number: number;
