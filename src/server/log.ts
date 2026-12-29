@@ -30,7 +30,7 @@ const logFile = () => path.join(logDir(), "studio.log");
 
 /** GitHub, Figma, OpenAI/Anthropic keys and bearer tokens: never into the log. */
 const SECRETS = [
-	/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|figd_[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,})/g,
+	/\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|fig[a-z]{1,2}_[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,})/g,
 	/\b(Bearer|token)\s+[A-Za-z0-9._-]{16,}/gi,
 ];
 const mask = (text: string) =>

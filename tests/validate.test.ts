@@ -62,7 +62,7 @@ describe("how the design is read", () => {
 			"--refresh",
 		]);
 		expect(v.sourceArgs(figma, { read: "rest", screenshot: true }, true)).toEqual(["--screenshot"]);
-		expect(() => v.sourceArgs(figma, { read: "rest" }, false)).toThrow(/Figma token/);
+		expect(() => v.sourceArgs(figma, { read: "rest" }, false)).toThrow(/Figma connected/);
 		expect(() => v.sourceArgs(figma, { read: "--evil" }, true)).toThrow();
 	});
 	it("reads a Figma export from disk: no flags, no screenshot or re-fetch", () => {

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell } from "electron";
 import { resolveEds } from "../server/eds.js";
-import { setFigmaTokenStore } from "../server/figma-token.js";
+import { setFigmaStores } from "../server/figma-auth.js";
 import { setTokenStore } from "../server/github-auth.js";
 import { listJobs, startJob, waitForJob } from "../server/jobs.js";
 import { KEY_COOKIE } from "../server/local-key.js";
@@ -73,7 +73,7 @@ function fail(err: unknown) {
 async function start() {
 	// safeStorage works only once the app is ready.
 	setTokenStore(keychainTokenStore("github"));
-	setFigmaTokenStore(keychainTokenStore("figma"));
+	setFigmaStores({ access: keychainTokenStore("figma"), app: keychainTokenStore("figma-app") });
 	setProjectSecretStores(keychainTokenStore);
 	setTrackerTokenStores(keychainTokenStore);
 	try {

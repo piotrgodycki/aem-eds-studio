@@ -6,8 +6,8 @@ import type { TokenStore } from "../server/github-auth.js";
 import { studioHome } from "../server/paths.js";
 
 /**
- * A token the user gave the studio ("github" from Connect GitHub, "figma" from
- * Settings, a site's RUM domain key from the Performance tab), encrypted with the system keychain (macOS Keychain, Windows
+ * A token the user gave the studio ("github" from Connect GitHub, "figma" and
+ * "figma-app" from Settings, a site's RUM domain key from the Performance tab), encrypted with the system keychain (macOS Keychain, Windows
  * DPAPI, libsecret) and kept in the studio's home.
  *
  * The keychain is touched only when there is a token to read or one to save:

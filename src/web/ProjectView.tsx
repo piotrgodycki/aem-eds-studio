@@ -561,12 +561,12 @@ export function NewDraft(props: {
 	const [exportFile, setExportFile] = useState<File | null>(null);
 	const [ticket, setTicket] = useState<Ticket>({ type: "feature", number: "" });
 	const tickets = usesTickets(props.project);
-	const [figmaToken, setFigmaToken] = useState(false);
+	const [figmaConnected, setFigmaConnected] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	useEffect(() => {
 		api.status().then(
-			(s) => setFigmaToken(!!s.figma?.token),
+			(s) => setFigmaConnected(!!s.figma?.connected),
 			() => {},
 		);
 	}, []);
@@ -589,7 +589,7 @@ export function NewDraft(props: {
 					source: useSample
 						? undefined
 						: providerOf(design) === "figma"
-							? { ...source, read: source.read ?? (figmaToken ? "rest" : "mcp") }
+							? { ...source, read: source.read ?? (figmaConnected ? "rest" : "mcp") }
 							: source,
 					...(tickets ? { ticket } : {}),
 					...model,
@@ -638,7 +638,7 @@ export function NewDraft(props: {
 				link={design}
 				value={source}
 				onChange={setSource}
-				figmaToken={figmaToken}
+				figmaConnected={figmaConnected}
 				onExportFile={setExportFile}
 			/>
 			{tickets && props.project.ticketKey && (
