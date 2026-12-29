@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell } from "electron";
@@ -11,6 +11,7 @@ import { log, logDir } from "../server/log.js";
 import { setProjectSecretStores } from "../server/project-secrets.js";
 import { releaseUnderWay } from "../server/release-run.js";
 import { type RunningStudio, startStudio } from "../server/start.js";
+import { studioFile } from "../server/studio-version.js";
 import { setTrackerTokenStores } from "../server/tracker.js";
 import { adoptShellEnv } from "./env.js";
 import { type Palette, startPalette } from "./palette.js";
@@ -176,8 +177,14 @@ async function start() {
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
 		const keychain = await savesTokens();
-		const ok = eds.ok && list.ok && keychain && key && inDock && title === "AEM EDS Studio";
-		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, key, inDock, status }));
+		// The note after an update reads it, and only the packaged app can miss it.
+		const changelog = existsSync(studioFile("CHANGELOG.md"));
+		const ok =
+			eds.ok && list.ok && keychain && key && inDock && changelog && title === "AEM EDS Studio";
+		writeFileSync(
+			smoke,
+			JSON.stringify({ ok, title, eds, list, keychain, key, inDock, changelog, status }),
+		);
 		await studio.close();
 		app.exit(ok ? 0 : 1);
 	}

@@ -7,7 +7,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 `.github/workflows/desktop.yml` runs on every release, on `v*` tags and on a pull request that can change packaging (`build/`, `package.json`, `pnpm-lock.yaml` or the workflow). A change to `src/` alone is covered by CI's tests:
 
 1. It builds the app on `macos-latest` (`.dmg`, Apple Silicon and Intel) and `windows-latest` (`.exe` installer) with electron-builder.
-2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers, the bundled `eds` runs `draft list`, a saved token can be read back and, on macOS, the app keeps its Dock icon. On a signed macOS build it runs next to a keychain entry left by an unsigned version, so a keychain question fails the build.
+2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers, the bundled `eds` runs `draft list`, a saved token can be read back, the CHANGELOG is in the app and, on macOS, the app keeps its Dock icon. On a signed macOS build it runs next to a keychain entry left by an unsigned version, so a keychain question fails the build.
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
@@ -26,6 +26,8 @@ One repository setting is needed once: **Settings → Actions → General → Wo
 ## In-app updates
 
 Publishing the release is what installed apps update to. With the installers, the workflow attaches what `electron-updater` reads: `latest-mac.yml`, the `.zip` builds and the blockmaps for partial downloads. The app (`src/desktop/updates.ts`) checks the latest published release (drafts and pre-releases don't count) 10 seconds after start and every 4 hours. It downloads in the background, then a note in the side menu says the version is out, with *Restart now* and *What's new* (the GitHub release). Closed, the note leaves a *Restart to update* button until the next start. The restart asks first when an agent is working, since it stops the work; an update it has downloaded also installs when the app quits.
+
+After the update another note there tells what is new (`src/server/whats-new.ts`, `WhatsNew.tsx`). It reads the `CHANGELOG.md` the app ships with, so write each entry for the person who uses the studio: up to its first colon or full stop it is the title in the list, the rest are the details. The first three under *Added* are the ones on the note, so the most important go on top. `seenVersion` in `settings.json` is the version whose news was read, and a first install starts with its own.
 
 - **Windows** can update in place, signed or not, but finds nothing while releases carry no `latest.yml`. An installed app stays on its version and shows no error.
 - **macOS** updates in place only when the build is signed with a Developer ID: Squirrel.Mac refuses to install anything else. The workflow marks a signed build (`studioSigned` in the packaged `package.json`); an unsigned one shows *Download* instead, which opens the new `.dmg`.

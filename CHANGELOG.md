@@ -38,6 +38,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A card shows the agent working on it, once its issue or pull request is attached in the chat, with Pause and Stop. Stop ends the run and the issue goes back to To do (STUDIO-131)
 - Pause puts a `paused` label on GitHub and keeps agents off the card for the whole team. Resume asks the agent the same again from the start (STUDIO-131)
 - Name in the studio, in Project settings under General: call a project Coffee Site instead of its repository or folder. The side menu, the header, the chat and the list of projects use it, and the list still says which repository it is. It stays on this computer, nothing changes on GitHub or on the site, and an empty name goes back to the repository or folder (STUDIO-510)
+- What's new after an update: a note at the foot of the side menu names the version and its first new things, and See what's new opens the whole list, each change with its details. It stays until you close it or open the list, also after a restart. After several versions at once it tells all of them, and a first install shows none (STUDIO-584)
 
 ### Changed
 - The Migration screen works with the aem-eds-kit the studio bundles: 0.4.167 has the `eds migrate scan` it runs, and an older CLI is refused with one message for every screen (STUDIO-543)
