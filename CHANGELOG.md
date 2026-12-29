@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.15] - 2026-12-29
+
 ### Security
 - Known vulnerabilities in the libraries the studio ships are patched: DOMPurify, which cleans the hints in the code editor, hono, the studio's local server, and semver, used by the updater. The editor came with its own old copy of DOMPurify, so the build now takes the patched one (STUDIO-578)
 - The desktop build packages the app with tar 8, which fixes the rest of the known vulnerabilities. tar is not part of the app (STUDIO-579)
@@ -531,7 +533,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.14...main
+[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.15...main
+[0.4.15]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.14...v0.4.15
 [0.4.14]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.13...v0.4.14
 [0.4.13]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...v0.4.13
 [0.4.12]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...v0.4.12
