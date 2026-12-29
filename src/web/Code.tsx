@@ -6,6 +6,7 @@ import { CodeChat } from "./CodeChat.js";
 import { CodeTree } from "./CodeTree.js";
 import { type OpenFile, useCodeFiles } from "./codeFiles.js";
 import { FileIcon } from "./FileIcon.js";
+import { FunctionHint } from "./FunctionHint.js";
 import { Icon } from "./Icon.js";
 import { EDITOR_OPTIONS, editor, type IRange, onFollow, setSources } from "./monaco.js";
 
@@ -225,6 +226,11 @@ export function Code(props: { project: Project; file?: string; line?: number }) 
 								goTo={goTo}
 								onSave={() => void files.save(active.path)}
 								onSelect={select}
+								onOpen={open}
+								onAsk={(q) => {
+									setQuote(q);
+									setChat("open");
+								}}
 							/>
 						) : (
 							<Diff key={active.path} file={active} side={shown} />
@@ -287,6 +293,8 @@ function Editor(props: {
 	goTo?: IRange;
 	onSave: () => void;
 	onSelect: (q: CodeQuote) => void;
+	onOpen: (path: string, at: IRange) => void;
+	onAsk: (q: CodeQuote) => void;
 }) {
 	const { goTo, onSelect } = props;
 	const { model, path } = props.file;
@@ -344,17 +352,29 @@ function Editor(props: {
 		view.revealRangeInCenter(goTo);
 	}, [view, goTo]);
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: the editor inside takes the keys, this only hears Save
-		<div
-			className="code-editor"
-			ref={box}
-			onKeyDown={(e) => {
-				if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-					e.preventDefault();
-					props.onSave();
-				}
-			}}
-		/>
+		<>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the editor inside takes the keys, this only hears Save */}
+			<div
+				className="code-editor"
+				ref={box}
+				onKeyDown={(e) => {
+					if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+						e.preventDefault();
+						props.onSave();
+					}
+				}}
+			/>
+			{view && (
+				<FunctionHint
+					view={view}
+					onOpen={props.onOpen}
+					onAsk={(at) => {
+						const line = at.startLineNumber;
+						props.onAsk({ path, start: line, end: line, text: model?.getLineContent(line) ?? "" });
+					}}
+				/>
+			)}
+		</>
 	);
 }
 
