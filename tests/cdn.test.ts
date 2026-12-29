@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { type CdnConfig, cdnPlaces, pickCdn } from "../src/server/cdn.js";
 import { resetEds } from "../src/server/eds.js";
 import { stopAll } from "../src/server/jobs.js";
 import type { Project } from "../src/server/projects.js";
@@ -34,6 +35,13 @@ async function link(name: string, config?: object) {
 	execFileSync("git", ["init", "-q"], { cwd: dir });
 	if (config) await writeFile(path.join(dir, "fake-cdn.json"), JSON.stringify(config));
 	expect((await req("POST", `/api/projects/${id}/linked`, { path: dir })).status).toBe(201);
+}
+
+function onGithub() {
+	execFileSync("git", ["init", "-q"], { cwd: site });
+	execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
+		cwd: site,
+	});
 }
 
 const source = async () => (await req("GET", `/api/projects/${id}/cdn`)).json.source;
@@ -107,10 +115,7 @@ describe("the CDN screen", () => {
 		expect(homeless.status).toBe(400);
 		expect(homeless.json.error).toContain("no GitHub repository");
 
-		execFileSync("git", ["init", "-q"], { cwd: site });
-		execFileSync("git", ["remote", "add", "origin", "https://github.com/acme/site.git"], {
-			cwd: site,
-		});
+		onGithub();
 		expect((await req("POST", `/api/projects/${id}/cdn`, { type: "fastly" })).status).toBe(201);
 		expect(
 			(await calls()).find((a) => a.includes("setup"))?.filter((a) => !a.startsWith("--no")),
@@ -119,9 +124,45 @@ describe("the CDN screen", () => {
 	});
 
 	it("refuses a CDN it doesn't know, before running anything", async () => {
+		onGithub();
 		await req("PATCH", `/api/projects/${id}`, { rumDomain: "www.acme.com" });
 		const r = await req("POST", `/api/projects/${id}/cdn`, { type: "--help" });
 		expect(r.status).toBe(400);
+		expect(r.json.error).toBe("Pick the CDN.");
 		expect((await calls()).some((a) => a.includes("setup"))).toBe(false);
+	});
+
+	it("passes on why eds failed", async () => {
+		onGithub();
+		await req("PATCH", `/api/projects/${id}`, { rumDomain: "www.acme.com" });
+		vi.stubEnv("FAKE_EDS_CDN_FAIL", "1");
+		const show = await req("GET", `/api/projects/${id}/cdn`);
+		expect(show.status).toBe(500);
+		expect(show.json.error).toContain("eds cdn show went wrong");
+		const setup = await req("POST", `/api/projects/${id}/cdn`, { type: "fastly" });
+		expect(setup.status).toBe(500);
+		expect(setup.json.error).toContain("eds cdn setup went wrong");
+	});
+
+	it("names a linked GitHub repository, for the links to it", () => {
+		const linked = [{ name: "acme/cloud", repo: "acme/cloud", path: "/linked/acme/cloud" }];
+		expect(cdnPlaces({ path: "/site" } as Project, linked)).toEqual([
+			{ path: "/site" },
+			{ linked: "acme/cloud", repo: "acme/cloud", path: "/linked/acme/cloud" },
+		]);
+	});
+
+	it("doesn't let a file it can't read hide settings elsewhere", () => {
+		const of = (part: Partial<CdnConfig>) => ({
+			config: { files: [], setups: [], problems: [], ...part },
+		});
+		const [broken, setup, rules] = [
+			of({ problems: [{}] }),
+			of({ setups: [{}] }),
+			of({ files: ["cdn.yaml"] }),
+		];
+		expect(pickCdn([broken, setup, rules])).toBe(rules);
+		expect(pickCdn([broken, setup])).toBe(setup);
+		expect(pickCdn([broken])).toBe(broken);
 	});
 });

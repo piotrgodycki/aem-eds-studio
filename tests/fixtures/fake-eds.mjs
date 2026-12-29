@@ -71,6 +71,9 @@ if (cmd === "agents") {
 		],
 	});
 	end();
+} else if (cmd === "cdn" && process.env.FAKE_EDS_CDN_FAIL) {
+	out({ type: "log", level: "error", message: `eds cdn ${sub} went wrong` });
+	end(false);
 } else if (cmd === "cdn" && sub === "show") {
 	// A folder's own fake-cdn.json says what is in it. Without one there is nothing.
 	const file = `${rest[2]}/fake-cdn.json`;

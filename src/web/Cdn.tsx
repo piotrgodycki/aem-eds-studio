@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, type CdnCheck, type CdnRule, type CdnSource, type Project } from "./api.js";
 import { Icon } from "./Icon.js";
 import { MARK, TONE } from "./Performance.js";
@@ -33,13 +33,19 @@ export function Cdn(props: { project: Project; onSettings: OpenSettings }) {
 	const [source, setSource] = useState<CdnSource | null>(null);
 	const [state, setState] = useState<"reading" | "read" | "failed">("reading");
 	const [error, setError] = useState("");
+	/** The newest read. An older one that answers later is dropped. */
+	const latest = useRef(0);
 	const read = useCallback(async () => {
+		const turn = ++latest.current;
 		setState("reading");
 		setError("");
 		try {
-			setSource((await api.cdn(id)).source);
+			const answer = await api.cdn(id);
+			if (turn !== latest.current) return;
+			setSource(answer.source);
 			setState("read");
 		} catch (e) {
+			if (turn !== latest.current) return;
 			setError((e as Error).message);
 			setState("failed");
 		}
@@ -60,7 +66,7 @@ export function Cdn(props: { project: Project; onSettings: OpenSettings }) {
 				<Refresh busy={state === "reading"} onClick={() => void read()} />
 			</div>
 			{rumDomain ? (
-				<GoLiveCheck projectId={id} domain={rumDomain} />
+				<GoLiveCheck key={rumDomain} projectId={id} domain={rumDomain} />
 			) : (
 				<NoDomain onSettings={props.onSettings} />
 			)}
