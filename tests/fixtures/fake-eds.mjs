@@ -449,6 +449,21 @@ if (cmd === "agents") {
 	writeFileSync(file, "a picture");
 	out({ type: "element-shot", name: rest[2], element: rest[4], file });
 	end();
+} else if (cmd === "block" && sub === "docs") {
+	if (rest[2] === "ghost") {
+		out({ type: "log", level: "error", message: 'There is no block "ghost" in blocks/.' });
+		end(false);
+	}
+	// FAKE_EDS_DOCS_SAME: the branch already has the README, so nothing is pushed.
+	if (rest.includes("--branch") && !process.env.FAKE_EDS_DOCS_SAME)
+		out({ type: "pushed", name: rest[2], version: 0, commit: "abc1234", pushed: true });
+	const written = rest.includes("--write") || rest.includes("--branch");
+	const about = rest.includes("--about") ? rest[rest.indexOf("--about") + 1] : null;
+	out({
+		type: "block-docs",
+		blocks: [{ name: rest[2], about, readme: written ? "current" : "missing", fields: [] }],
+	});
+	end();
 } else if (cmd === "block" && sub === "preview") {
 	const port = Number(rest[rest.indexOf("--port") + 1]);
 	const srv = http.createServer((_req, res) => res.end("a block"));

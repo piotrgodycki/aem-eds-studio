@@ -578,6 +578,44 @@ export interface BlockUsageResult {
 	}>;
 }
 
+/** A block's documentation, read from its code (`eds block docs`). */
+export interface BlockDocs {
+	name: string;
+	/** What the block is for; the only part a person or the agent writes. */
+	about: string | null;
+	readme: "missing" | "behind" | "current";
+	/** The block's own fields, then those of each item it can hold. */
+	fields: Array<{
+		item?: string;
+		fields: Array<{
+			label: string;
+			kind: string;
+			required: boolean;
+			help: string;
+			value: string;
+		}>;
+	}>;
+	/** Without fields, the sample content's rows as an author writes them in a document. */
+	rows: string[][];
+	variants: string[];
+	files: string[];
+	imports: string[];
+	breakpoints: number[];
+	events: string[];
+	changes: Array<{ date: string; text: string }>;
+}
+
+/** The README after a save: on a branch with its pull request, or in the project's folder. */
+export interface SavedDocs {
+	docs: BlockDocs;
+	branch?: string;
+	pull?: OpenedPull;
+	/** Why the pull request couldn't be opened; the branch is pushed. */
+	error?: string;
+	/** Why there is no pull request to open. */
+	note?: string;
+}
+
 /** The running preview of the project's blocks (`eds block preview`). */
 export interface BlockGallery {
 	url: string;
@@ -1119,6 +1157,13 @@ export const api = {
 	project: (id: string) => call<Project>("GET", p(id)),
 	events: (id: string) => call<ProjectEvents>("GET", `${p(id)}/events`),
 	blockUsage: (id: string) => call<BlockUsageResult>("GET", `${p(id)}/block-usage`),
+	blockDocs: (id: string, name: string) =>
+		call<BlockDocs>("GET", `${p(id)}/blocks/${encodeURIComponent(name)}/docs`),
+	saveBlockDocs: (
+		id: string,
+		name: string,
+		what: { about?: string; ticket?: Ticket; branch?: string },
+	) => call<SavedDocs>("PUT", `${p(id)}/blocks/${encodeURIComponent(name)}/docs`, what),
 	previewBlocks: (id: string) => call<BlockGallery>("POST", `${p(id)}/blocks/preview`, {}),
 	saveEvent: (id: string, name: string, fields: EventField[]) =>
 		call<{ job: Job; branch: string | null }>(

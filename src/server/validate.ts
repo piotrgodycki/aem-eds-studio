@@ -312,6 +312,24 @@ export function ticketBranch(v: unknown, key: string | undefined): string | unde
 	return `${t.type}/${key}-${n}`;
 }
 
+/** What a block is for, in a sentence or two. */
+export function blockAbout(v: unknown): string {
+	const text = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+	if (!text) throw new InputError("Say what the block is for.");
+	if (text.length > 500) throw new InputError("Keep it under 500 characters.");
+	return text;
+}
+
+/** The branch of an earlier save, to add to it; only one the studio made for this block's documentation. */
+export function docsBranch(v: unknown, name: string): string | undefined {
+	if (v === undefined) return undefined;
+	const given = branch(v);
+	const stamp = given.startsWith(`docs/${name}-`) ? given.slice(`docs/${name}-`.length) : "";
+	if (!/^[a-z0-9]+$/.test(stamp))
+		throw new InputError("That isn't this block's documentation branch.");
+	return given;
+}
+
 const EVENT = /^[A-Za-z][\w:.-]{0,63}$/;
 const LAYER = /^[A-Za-z_$][\w$]{0,63}$/;
 

@@ -84,6 +84,7 @@ const DEVICE_MAY_CALL = [
 	"GET /api/projects",
 	"GET /api/projects/:id",
 	"GET /api/projects/:id/blocks",
+	"GET /api/projects/:id/blocks/:name/docs",
 	"GET /api/projects/:id/board",
 	"GET /api/projects/:id/cdn",
 	"GET /api/projects/:id/cdn-check",

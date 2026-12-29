@@ -26,18 +26,21 @@ import {
 	sendMessage,
 } from "./chat.js";
 import {
+	catchUpBranch,
 	changeStaged,
 	codeBranches,
 	codeSources,
 	codeState,
 	commitCode,
 	commitRequest,
+	currentBranch,
 	FileChanged,
 	fetchCode,
 	makeFolder,
 	moveCode,
 	pushCode,
 	readCode,
+	readGit,
 	switchBranch,
 	writeCode,
 } from "./code.js";
@@ -90,6 +93,7 @@ import {
 	openIssue,
 	openPull,
 	pullForBranch,
+	pullsFrom,
 	repoFromGit,
 	repoRole,
 	saveGithubToken,
@@ -259,6 +263,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/jobs\/[^/]+(\/events)?$/],
 	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts)$/],
 	["POST", /^\/api\/projects\/[^/]+\/chats\/[^/]+\/run$/],
+	["GET", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/docs$/],
 	["POST", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/track$/],
 	[
 		"POST",
@@ -1192,6 +1197,77 @@ export function createApp(opts: {
 		});
 		return c.json(job, 202);
 	});
+
+	/** Runs `eds block docs` on one block; `pushed` says whether it put a commit on GitHub. */
+	const runBlockDocs = async (p: Project, name: string, args: string[] = []) => {
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: ["block", "docs", name, ...args],
+			...(args.length ? { locks: projectLock(p.id) } : {}),
+		});
+		const done = await waitForJob(job.id);
+		const result = done.events.find((e) => e.type === "block-docs");
+		const docs = (result?.blocks as unknown[] | undefined)?.[0];
+		if (!docs) throw new Error(jobError(done));
+		return { docs, pushed: done.events.some((e) => e.type === "pushed") };
+	};
+	app.get("/api/projects/:id/blocks/:name/docs", async (c) => {
+		const p = await project(c.req.param("id"));
+		return c.json((await runBlockDocs(p, v.blockName(c.req.param("name")))).docs);
+	});
+	// The block's README, on a branch with a pull request; in a project without GitHub, in its folder.
+	app.put("/api/projects/:id/blocks/:name/docs", async (c) => {
+		const p = await project(c.req.param("id"));
+		const name = v.blockName(c.req.param("name"));
+		const b = await body(c);
+		const about = b.about === undefined ? [] : ["--about", v.blockAbout(b.about)];
+		const inFolder = async () => (await runBlockDocs(p, name, ["--write", ...about])).docs;
+		const repo = await repoOf(p);
+		if (!repo) return c.json({ docs: await inFolder() });
+		const branch =
+			v.ticketBranch(b.ticket, p.ticketKey) ??
+			(await earlierDocsBranch(p, repo, name, v.docsBranch(b.branch, name))) ??
+			`docs/${name}-${Date.now().toString(36)}`;
+		// eds leaves the branch you are on alone, as your own changes are on it.
+		if ((await currentBranch(p.path)) === branch)
+			return c.json({
+				docs: await inFolder(),
+				note: `Written in your folder, as you are on ${branch}. Commit it in Code.`,
+			});
+		const { docs, pushed } = await runBlockDocs(p, name, ["--branch", branch, ...about]);
+		const onGithub = () =>
+			readGit(p.path, ["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`]).then(
+				() => true,
+				() => false,
+			);
+		if (!pushed && !(await onGithub()))
+			return c.json({ docs, note: "The repository already says this. Pull it in Code." });
+		try {
+			const pull = await openPullWithScope(
+				p,
+				repo,
+				branch,
+				`docs(blocks): ${name}`,
+				`The documentation of \`${name}\` in \`blocks/${name}/README.md\`, read from its code by \`eds block docs\`.`,
+			);
+			return c.json({ docs, branch, pull });
+		} catch (err) {
+			// The branch is pushed: with its name the page can ask for the pull request again.
+			return c.json({ docs, branch, error: (err as Error).message });
+		}
+	});
+	/** The branch of an earlier save, or of the block's open documentation pull request, while a commit can go on it. */
+	const earlierDocsBranch = async (p: Project, repo: string, name: string, given?: string) => {
+		const prefix = `docs/${name}-`;
+		const branch =
+			given ??
+			(await pullsFrom(repo, prefix)).find((pull) =>
+				/^[a-z0-9]+$/.test(pull.branch.slice(prefix.length)),
+			)?.branch;
+		return branch && (await catchUpBranch(p.path, branch)) ? branch : undefined;
+	};
 
 	// The project's own events (.edsrc.json) and the blocks that push each one.
 	app.get("/api/projects/:id/events", async (c) => {
