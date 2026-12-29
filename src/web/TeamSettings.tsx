@@ -32,6 +32,7 @@ export function useTeamSettings(project: Project | null, onProject: (p: Project)
 		const next = await question;
 		if (mine !== turn.current) return;
 		setTeam(next);
+		setError("");
 		const text = JSON.stringify(next.project);
 		if (text !== seen.current) heard.current(next.project);
 		seen.current = text;
@@ -54,8 +55,9 @@ export function useTeamSettings(project: Project | null, onProject: (p: Project)
 		try {
 			await ask(question(id));
 		} catch (e) {
-			setError((e as Error).message);
+			// The state first: its answer clears the error, and this one is still to be read.
 			await ask(api.teamSettings(id)).catch(() => {});
+			setError((e as Error).message);
 		} finally {
 			running.current = false;
 			setBusy(false);

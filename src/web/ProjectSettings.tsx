@@ -138,6 +138,7 @@ export function ProjectSettings(props: {
 			const settings: unknown = JSON.parse(await file.text());
 			const preview = await api.importPreview(project.id, settings);
 			setIncoming({ fileName: file.name, settings, preview });
+			setPane("share");
 		} catch (e) {
 			setError(e instanceof SyntaxError ? "That file isn't JSON." : (e as Error).message);
 		}
