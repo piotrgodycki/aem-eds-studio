@@ -248,6 +248,48 @@ export interface Project {
 	linked?: LinkedRepo[];
 }
 
+/** The settings a team shares, in .studio.json and in an exported file. */
+export interface SharedSettings {
+	model?: { agent?: Agent; model?: string };
+	ticketKey?: string;
+	tracker?: { kind: "jira"; site: string } | { kind: "ado"; org: string; project: string };
+	issueTemplates?: Partial<Record<IssueKind, { sections: string; rules?: string }>>;
+	content?: ContentLink;
+	environments?: Environment[];
+	rumDomain?: string;
+	linked?: Array<{ repo: string; note?: string }>;
+	migrationHours?: MigrationHours;
+}
+export type SharedField = keyof SharedSettings;
+
+/** How the project stands against the team's settings in its repository. */
+export interface TeamSettings {
+	project: Project;
+	/** It has a GitHub repository, so a pull request can change the file. */
+	canShare: boolean;
+	/** The file is on the default branch. */
+	onMain: boolean;
+	shared: SharedSettings;
+	/** What differs here from the file on the default branch. */
+	changed: SharedField[];
+	/** What a pull request would still have to bring. */
+	toShare: SharedField[];
+	/** The changed settings the team has a version of. */
+	toRevert: SharedField[];
+	pull?: { number: number; url: string };
+	/** Why the file can't be read. */
+	error?: string;
+	/** The pull request is open, but GitHub refused something about it. */
+	warning?: string;
+}
+
+/** What an exported file would change in the project. */
+export interface ImportPreview {
+	now: SharedSettings;
+	next: SharedSettings;
+	changes: SharedField[];
+}
+
 /** What an AEM component becomes on Edge Delivery, as `eds migrate scan` sorts it. */
 export type MigrationKind = "agent" | "standard" | "none" | "decision";
 
@@ -1387,6 +1429,15 @@ export const api = {
 	exportSettings: (id: string) => call<{ name: string }>("GET", `${p(id)}/export`),
 	importSettings: (settings: unknown) =>
 		call<{ project: Project; created: boolean }>("POST", "/api/projects/import", { settings }),
+	importPreview: (id: string, settings: unknown) =>
+		call<ImportPreview>("POST", `${p(id)}/import/preview`, { settings }),
+	importInto: (id: string, settings: unknown) =>
+		call<Project>("POST", `${p(id)}/import`, { settings }),
+	teamSettings: (id: string) => call<TeamSettings>("GET", `${p(id)}/team-settings`),
+	/** Open the pull request that gives the team these settings, or add them to the open one. */
+	shareSettings: (id: string, fields: SharedField[]) =>
+		call<TeamSettings>("POST", `${p(id)}/team-settings/share`, { fields }),
+	revertSettings: (id: string) => call<TeamSettings>("POST", `${p(id)}/team-settings/revert`, {}),
 	releases: (id: string) => call<ReleasesData>("GET", `${p(id)}/releases`),
 	latestRelease: (id: string) => call<Release | null>("GET", `${p(id)}/releases/latest`),
 	startRelease: (

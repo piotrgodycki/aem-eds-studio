@@ -41,6 +41,7 @@ import { SiteSetup } from "./SiteSetup.js";
 import { Sites } from "./Sites.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
 import { HOME_LEAD, SECTIONS } from "./sections.js";
+import { useTeamSettings } from "./TeamSettings.js";
 import { Templates } from "./Templates.js";
 import { TicketField, usesTickets } from "./TicketField.js";
 import { useOutside } from "./useOutside.js";
@@ -177,6 +178,14 @@ export function ProjectView(props: {
 		startTour(r, true);
 	};
 
+	const { onChanged } = props;
+	const changeProject = (p: Project) => {
+		setProject(p);
+		onChanged(p);
+	};
+	// The studio's own computer copies the team's settings in, a paired device only shows them.
+	const team = useTeamSettings(onComputer ? project : null, changeProject);
+
 	const loadDrafts = useCallback(
 		() => api.drafts(props.id).then(setDrafts, (e: Error) => setError(e.message)),
 		[props.id],
@@ -263,10 +272,8 @@ export function ProjectView(props: {
 					<ProjectSettings
 						project={project}
 						pane={settingsPane}
-						onSaved={(p) => {
-							setProject(p);
-							props.onChanged(p);
-						}}
+						team={team}
+						onSaved={changeProject}
 						onClose={() => {
 							setSettingsPane(null);
 							setSettingsClosed((n) => n + 1);

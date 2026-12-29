@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { api, type IssueKind, type IssueTemplates } from "./api.js";
+import { api, type IssueKind, type IssueTemplates, type Project } from "./api.js";
 import { Icon } from "./Icon.js";
 import { IssueEditor } from "./IssueEditor.js";
 import { ISSUE_KINDS, KindIcon } from "./issueKinds.js";
+import { TeamNote, useTeamSettings } from "./TeamSettings.js";
 
 /**
  * The project's issue templates, one per kind: the sections every issue of that
@@ -11,7 +12,7 @@ import { ISSUE_KINDS, KindIcon } from "./issueKinds.js";
  * the project, so every issue reads the same whoever writes it.
  */
 export function IssueTemplatesDialog(props: {
-	projectId: string;
+	project: Project;
 	templates: IssueTemplates;
 	/** The kind the form is on, shown first. */
 	kind: IssueKind;
@@ -19,6 +20,9 @@ export function IssueTemplatesDialog(props: {
 	onClose: () => void;
 }) {
 	const { templates, onClose } = props;
+	/** With the templates saved here, for how they stand against the team's. */
+	const [project, setProject] = useState(props.project);
+	const team = useTeamSettings(project, setProject);
 	const [kind, setKind] = useState(props.kind);
 	const [sections, setSections] = useState(templates[kind].sections);
 	const [rules, setRules] = useState(templates[kind].rules);
@@ -42,7 +46,8 @@ export function IssueTemplatesDialog(props: {
 		setError("");
 		setSaved(false);
 		try {
-			const next = await api.saveIssueTemplate(props.projectId, kind, b);
+			const next = await api.saveIssueTemplate(project.id, kind, b);
+			setProject(await api.project(project.id));
 			props.onSaved(next);
 			show(kind, next);
 			setSaved(true);
@@ -113,6 +118,7 @@ export function IssueTemplatesDialog(props: {
 						{error && <p className="error small">{error}</p>}
 					</div>
 				</div>
+				<TeamNote state={team} field="issueTemplates" />
 				<div className="issue-tpl-foot">
 					<button
 						type="button"

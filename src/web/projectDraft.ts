@@ -4,6 +4,7 @@ import type {
 	Environment,
 	ModelChoice,
 	Project,
+	SharedField,
 	Tracker,
 } from "./api.js";
 
@@ -97,6 +98,23 @@ function saved(d: ProjectDraft, part: DraftPart): unknown {
 /** The parts of the draft that differ from what is saved. */
 export function changedParts(draft: ProjectDraft, base: ProjectDraft): DraftPart[] {
 	return PARTS.filter((p) => JSON.stringify(saved(draft, p)) !== JSON.stringify(saved(base, p)));
+}
+
+/** Where the tracker is, without the person's own email and token. */
+const trackerPlace = (d: TrackerDraft) => {
+	const t = trackerOf(d);
+	return t?.kind === "jira" ? { kind: t.kind, site: t.site } : t;
+};
+
+/** The changed parts that are the team's settings, not only this person's. */
+export function sharedParts(draft: ProjectDraft, base: ProjectDraft): SharedField[] {
+	return changedParts(draft, base).flatMap((part): SharedField[] => {
+		if (part === "name") return [];
+		if (part === "agent") return ["model"];
+		if (part !== "tracker") return [part];
+		const [now, before] = [trackerPlace(draft.tracker), trackerPlace(base.tracker)];
+		return JSON.stringify(now) === JSON.stringify(before) ? [] : ["tracker"];
+	});
 }
 
 /**
