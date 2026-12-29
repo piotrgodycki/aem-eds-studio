@@ -19,7 +19,7 @@ export function providerOf(link: string): Provider | null {
 // An export is the way in on a free Figma plan: Figma's API allows only up to
 // 20 calls a month there, and an exported file needs none.
 const READ_HINT = {
-	rest: "Your Figma token, no MCP calls.",
+	rest: "Your Figma account, no MCP calls.",
 	mcp: "Your agent's Figma MCP.",
 	export: "A PNG or SVG exported from Figma. No API call, any plan.",
 };
@@ -78,22 +78,22 @@ function Check(props: {
 }
 
 /**
- * How the design is read, by where the link points: Figma through REST (a
- * Figma token), the agent's MCP or a file exported from Figma; Framer, Stitch and other pages scraped as
+ * How the design is read, by where the link points: Figma through REST (once
+ * Figma is connected), the agent's MCP or a file exported from Figma; Framer, Stitch and other pages scraped as
  * public pages or with a signed-in session.
  */
 export function SourcePicker(props: {
 	link: string;
 	value: SourceChoice;
 	onChange: (v: SourceChoice) => void;
-	figmaToken: boolean;
+	figmaConnected: boolean;
 	onExportFile: (file: File | null) => void;
 }) {
 	const provider = providerOf(props.link);
 	if (!provider) return null;
 	const v = props.value;
 	const set = (patch: Partial<SourceChoice>) => props.onChange({ ...v, ...patch });
-	const read = v.read ?? (props.figmaToken ? "rest" : "mcp");
+	const read = v.read ?? (props.figmaConnected ? "rest" : "mcp");
 	const exported = provider === "figma" && read === "export";
 	const shotCost =
 		provider !== "figma" ? "no API call" : read === "rest" ? "+1 REST call" : "+1 MCP call";
@@ -112,8 +112,8 @@ export function SourcePicker(props: {
 							{
 								value: "rest",
 								label: "REST",
-								disabled: !props.figmaToken,
-								title: props.figmaToken ? undefined : "Add a Figma token in Settings",
+								disabled: !props.figmaConnected,
+								title: props.figmaConnected ? undefined : "Connect Figma in Settings",
 							},
 							{ value: "mcp", label: "MCP" },
 							{ value: "export", label: "Export" },

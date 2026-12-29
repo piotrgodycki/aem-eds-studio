@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { MIN_EDS_VERSION, resolveEds } from "./eds.js";
-import { figmaToken } from "./figma-token.js";
+import { figmaAccess } from "./figma-auth.js";
 import { githubStatus } from "./github.js";
 
 /** How to fix a check, as the UI offers it. */
@@ -129,21 +129,15 @@ export function githubCheckFor(gh: {
 }
 
 async function figmaCheck(): Promise<SetupCheck> {
-	const base = { id: "figma", need: "optional", title: "Figma token" } as const;
-	const ok = !!(await figmaToken());
+	const ok = !!(await figmaAccess());
 	return {
-		...base,
+		id: "figma",
+		need: "optional",
+		title: "Figma",
 		ok,
 		detail: ok
 			? "Figma designs are read through REST."
-			: "Without it, Figma is read through MCP or from an export. Add one in Connections.",
-		fix: ok
-			? undefined
-			: {
-					kind: "link",
-					url: "https://help.figma.com/hc/en-us/articles/8085703771159",
-					label: "How to create one",
-				},
+			: "Without it, Figma is read through MCP or from an export. Connect it in Connections.",
 	};
 }
 
