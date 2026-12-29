@@ -143,14 +143,15 @@ async function start() {
 		ipcMain.handle("studio:show-logs", (e) => fromStudio(e) && shell.openPath(logDir()));
 	}
 	await openWindow();
-	if (!smoke)
-		palette = startPalette({
-			url: studio.url,
-			openStudio: showStudio,
-			studioAway: () => !win || win.isMinimized() || !win.isVisible() || !win.isFocused(),
-			onEmpty: quitIfClosed,
-			quit: () => app.quit(),
-		});
+	palette = startPalette({
+		url: studio.url,
+		openStudio: showStudio,
+		studioAway: () => !win || win.isMinimized() || !win.isVisible() || !win.isFocused(),
+		onEmpty: quitIfClosed,
+		quit: () => app.quit(),
+	});
+	// The palette must not take the app out of the Dock, which hides its window too (macOS only).
+	const inDock = app.dock?.isVisible() ?? true;
 
 	if (smoke) {
 		const status = await fetch(`${studio.url}api/status`, {
@@ -175,8 +176,8 @@ async function start() {
 		);
 		const list = { ok: job.events.some((e) => e.type === "drafts"), stderr: job.stderr.slice(-3) };
 		const keychain = await savesTokens();
-		const ok = eds.ok && list.ok && keychain && key && title === "AEM EDS Studio";
-		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, key, status }));
+		const ok = eds.ok && list.ok && keychain && key && inDock && title === "AEM EDS Studio";
+		writeFileSync(smoke, JSON.stringify({ ok, title, eds, list, keychain, key, inDock, status }));
 		await studio.close();
 		app.exit(ok ? 0 : 1);
 	}
