@@ -32,6 +32,8 @@ export function startPalette(opts: {
 	quit: () => void;
 }): Palette {
 	const win = new BrowserWindow({
+		// A macOS panel shows above full screen apps without the app leaving the Dock.
+		...(process.platform === "darwin" ? { type: "panel" } : {}),
 		width: 1,
 		height: 1,
 		show: false,
@@ -53,7 +55,11 @@ export function startPalette(opts: {
 		},
 	});
 	win.setAlwaysOnTop(true, "floating");
-	win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+	// Without the skip Electron takes the whole app out of the Dock, and its window vanishes.
+	win.setVisibleOnAllWorkspaces(true, {
+		visibleOnFullScreen: true,
+		skipTransformProcessType: true,
+	});
 	const origin = new URL(opts.url).origin;
 	const fromPalette = (e: Electron.IpcMainEvent) => e.sender === win.webContents;
 
