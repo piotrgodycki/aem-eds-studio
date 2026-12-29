@@ -10,6 +10,7 @@ import {
 	updateProject,
 } from "../src/server/projects.js";
 import { readSettings, updateSettings } from "../src/server/settings.js";
+import { studioVersion } from "../src/server/studio-version.js";
 
 describe("saves at the same moment", () => {
 	let home: string;
@@ -47,6 +48,7 @@ describe("saves at the same moment", () => {
 			sidebarCollapsed: true,
 			autoUpdates: false,
 			workRole: "qa",
+			seenVersion: await studioVersion(),
 		});
 	});
 
