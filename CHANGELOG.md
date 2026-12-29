@@ -7,7 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Security
-- The studio works only inside the project's folder. A project whose `tmp/`, `tmp/eds-cli/`, `blocks/`, `icons/` or `scripts/` is, or holds, a link that leads out of it can't be added or opened, and the message names the link. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
+- The studio works only inside the project's folder. A project with a link that leads out of it can't be added or opened, and the message names the link. Links in `node_modules`, `.git`, `.env` files and the settings of editors and agents don't count, since the studio leaves those alone. Before, chat files, templates and comments could be saved through one. Such a project can still be removed from the list (STUDIO-550)
+- A project's id in an address can't be a path. With one, a paired phone could read a chat file from another folder (STUDIO-550)
 - A GitHub repository's name can't be a path such as `../..`, which reached folders outside the studio's own (STUDIO-550)
 
 ### Added

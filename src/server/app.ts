@@ -455,6 +455,12 @@ export function createApp(opts: {
 		await next();
 	});
 
+	// The id names files in the studio's folder (chats, comments, releases), so it can't be a path.
+	app.use("/api/projects/:id/*", async (c, next) => {
+		if (!/^[\w-]+$/.test(c.req.param("id"))) throw new v.InputError("No such project.");
+		await next();
+	});
+
 	// A browser trades its one-time link for the key. A used link still opens the
 	// page, which says where to find a new one.
 	app.get("/open/:code", (c) => {

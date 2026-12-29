@@ -37,11 +37,29 @@ beforeEach(async () => {
 afterEach(() => rm(base, { recursive: true, force: true, maxRetries: 5 }));
 
 describe("a link that leads out of the project", () => {
-	const PLACES = ["tmp", "tmp/eds-cli", "tmp/eds-cli/templates", "blocks/hero", "icons", "scripts"];
+	const PLACES = ["tmp", "tmp/eds-cli/templates", "blocks", "icons/set/new", "scripts", ".studio"];
 
 	it.each(PLACES)("is refused when it is %s", async (folder) => {
 		await link(other, path.join(site, folder));
 		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
+	});
+
+	it("is refused when it is a file in the root", async () => {
+		await writeFile(path.join(other, "rc.json"), "{}");
+		await symlink(path.join(other, "rc.json"), path.join(site, ".edsrc.json"));
+		await expect(refuseLinksOut(site)).rejects.toThrow(".edsrc.json is a link");
+	});
+
+	it("is refused when another link in the project hides it", async () => {
+		await link(other, path.join(site, "lib", "tpl"));
+		await link(path.join(site, "lib"), path.join(site, "tmp", "eds-cli", "templates"));
+		await expect(refuseLinksOut(site)).rejects.toThrow("leads outside this project");
+	});
+
+	it("doesn't matter among packages, secrets and editor settings", async () => {
+		for (const name of ["node_modules/shared", ".claude", ".env.local"])
+			await link(other, path.join(site, name));
+		await refuseLinksOut(site);
 	});
 
 	it("is refused when it leads to nowhere", async () => {
@@ -75,6 +93,43 @@ describe("a link that leads out of the project", () => {
 		expect(saved.json.error).toContain("leads outside this project");
 		expect(await readdir(other)).toEqual([]);
 		expect((await call("DELETE", `/api/projects/${id}`, {})).status).toBe(200);
+	});
+});
+
+describe("a name in an address that is a path", () => {
+	const up = encodeURIComponent("../../other/private");
+
+	it("reads and deletes no file outside the studio's folder", async () => {
+		const chats = [{ id: "1", title: "PRIVATE", updatedAt: "x", messages: [] }];
+		await writeFile(path.join(other, "private.json"), JSON.stringify(chats));
+		await mkdir(path.join(base, "home", "chats"), { recursive: true });
+		for (const [method, url] of [
+			["GET", `/api/projects/${up}/chats`],
+			["GET", `/api/projects/${up}/chats/1`],
+			["DELETE", `/api/projects/${up}/chats/1`],
+			["GET", `/api/projects/${up}`],
+		])
+			expect(await call(method, url, method === "GET" ? undefined : {})).toEqual({
+				status: 400,
+				json: { error: "No such project." },
+			});
+		expect(await readdir(other)).toEqual(["private.json"]);
+	});
+
+	it("can't be a chat's id, a new issue's files or a picture", async () => {
+		const uuid = "01234567-89ab-cdef-0123-456789abcdef";
+		expect(v.id(uuid)).toBe(uuid);
+		for (const id of ["../../../other", `${"../".repeat(12)}`, `../${uuid.slice(3)}`, `${uuid}/..`])
+			expect(() => v.id(id)).toThrow("Unknown conversation");
+		expect(v.issueFilesId("1234567890123-abc123")).toBe("1234567890123-abc123");
+		for (const id of ["1234567890123-abc123/../../x", "1234567890123", "../1234567890123-abc123"])
+			expect(() => v.issueFilesId(id)).toThrow("no longer known");
+
+		const { id } = (await call("POST", "/api/projects", { path: site })).json;
+		await writeFile(path.join(site, "private.png"), "png");
+		await mkdir(path.join(site, "tmp", "eds-cli", "chat", uuid), { recursive: true });
+		const file = encodeURIComponent("../../../../private.png");
+		expect((await call("GET", `/api/projects/${id}/chats/${uuid}/files/${file}`)).status).toBe(404);
 	});
 });
 

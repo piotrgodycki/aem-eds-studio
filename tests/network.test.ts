@@ -40,7 +40,10 @@ async function call(
 					? { "x-forwarded-host": opts.forwarded.host, "x-forwarded-proto": opts.forwarded.proto }
 					: {}),
 			},
-			body: opts.body === undefined || method === "GET" ? undefined : JSON.stringify(opts.body),
+			body:
+				opts.body === undefined || method === "GET" || method === "HEAD"
+					? undefined
+					: JSON.stringify(opts.body),
 		}),
 		where === "network"
 			? { remote: true, incoming: { socket: { remoteAddress: opts.peer ?? "192.168.1.20" } } }
@@ -199,6 +202,23 @@ describe("network access", () => {
 		}
 		expect(seen.size).toBeGreaterThan(100);
 		expect(allowed.sort()).toEqual([...DEVICE_MAY_CALL].sort());
+	});
+
+	it("takes nothing after an allowed route, and no other method, for it", async () => {
+		const { cookie } = await pair();
+		const as = (method: string, url: string) =>
+			call("network", method, url, { cookie, body: {}, origin: `http://${PHONE}` });
+		for (const [method, url] of [
+			["GET", "/api/jobs/x/events/more"],
+			["GET", "/api/projects/x/chats/y/files/z/more"],
+			["DELETE", "/api/projects/x/chats/y/files"],
+			["DELETE", "/api/projects/x/chats"],
+			["POST", "/api/projects/x/drafts/hero/refine/more"],
+			["HEAD", "/api/logs"],
+			["HEAD", "/api/projects/x/export"],
+		])
+			expect([method, url, (await as(method, url)).status]).toEqual([method, url, 403]);
+		expect((await call("network", "GET", "/api/pair/x")).status).toBe(401);
 	});
 
 	it("refuses another site's page, even with the device's cookie", async () => {

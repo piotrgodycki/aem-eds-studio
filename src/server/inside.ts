@@ -8,38 +8,37 @@ export function insideDir(dir: string, file: string): boolean {
 	return rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-/** The folders of a project the studio reads and writes itself, besides the Code screen (code.ts). */
-const OWN_FOLDERS = ["tmp", "tmp/eds-cli", "blocks", "icons", "scripts"];
+/** What eds leaves alone too: packages, git's own files, secrets, settings of editors and agents. */
+const NOT_OURS =
+	/^(node_modules|\.git|\.env.*|\.agents|\.claude|\.codex|\.cursor|\.idea|\.vscode)$/;
 
-/** Whether the path stays in the project once links are followed; one that isn't there does. */
-async function staysInside(root: string, file: string): Promise<boolean> {
-	try {
-		return insideDir(await realpath(root), await realpath(file));
-	} catch {
-		// Nothing there is fine, a link to nowhere isn't: a write would make its target.
-		const names = await readdir(path.dirname(file)).catch(() => [] as string[]);
-		return !names.includes(path.basename(file));
-	}
+/** The links in a folder of the project and below it. One is listed, not followed. */
+async function linksIn(folder: string): Promise<string[]> {
+	const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+	const found = entries
+		.filter((e) => !NOT_OURS.test(e.name))
+		.map((e) => {
+			const file = path.join(folder, e.name);
+			if (e.isSymbolicLink()) return [file];
+			return e.isDirectory() ? linksIn(file) : [];
+		});
+	return (await Promise.all(found)).flat();
 }
 
 /**
- * Refuse a project whose folders the studio uses are, or hold, a link that leads
- * out of it: reading or writing there would reach files the person never chose.
+ * Refuse a project that holds a link that leads out of it: reading or writing
+ * there would reach files the person never chose. `eds` refuses the same links.
  */
 export async function refuseLinksOut(root: string): Promise<void> {
-	const links = async (folder: string) => {
-		const entries = await readdir(path.join(root, folder), {
-			recursive: true,
-			withFileTypes: true,
-		}).catch(() => []);
-		return entries.filter((e) => e.isSymbolicLink()).map((e) => path.join(e.parentPath, e.name));
-	};
-	const own = OWN_FOLDERS.map((folder) => path.join(root, folder));
-	// tmp/ itself is the project's: only what is in the studio's part of it counts.
-	const inside = await Promise.all(["tmp/eds-cli", "blocks", "icons", "scripts"].map(links));
-	for (const file of [...own, ...inside.flat()])
-		if (!(await staysInside(root, file)))
+	const links = await linksIn(root);
+	if (!links.length) return;
+	const realRoot = await realpath(root);
+	for (const link of links) {
+		// A link to nowhere counts: a write would make its target.
+		const target = await realpath(link).catch(() => null);
+		if (!target || !insideDir(realRoot, target))
 			throw new InputError(
-				`${path.relative(root, file)} is a link that leads outside this project. The studio works only inside it: put the files there instead of the link.`,
+				`${path.relative(root, link)} is a link that leads outside this project. The studio works only inside it: put the files there instead of the link.`,
 			);
+	}
 }
