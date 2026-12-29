@@ -74,7 +74,7 @@ export interface StartOptions {
 	locks?: string[];
 	/** Long-running jobs (preview) are not timed out. */
 	timeoutMs?: number | null;
-	/** Extra environment for this job only, e.g. the Figma token from Settings. */
+	/** Extra environment for this job only, e.g. the Figma access from Settings. */
 	env?: Record<string, string>;
 }
 

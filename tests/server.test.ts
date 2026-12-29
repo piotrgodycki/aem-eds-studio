@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createApp, freePort, releasePort } from "../src/server/app.js";
 import type { Thread } from "../src/server/chat.js";
 import { resetEds } from "../src/server/eds.js";
-import { setFigmaTokenStore } from "../src/server/figma-token.js";
+import { setFigmaStores } from "../src/server/figma-auth.js";
 import { parseLog, projectHistory } from "../src/server/history.js";
 import { jobEnv, stopAll, waitForJob } from "../src/server/jobs.js";
 
@@ -114,7 +114,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.4.161" },
+			eds: { ok: true, version: "0.4.167" },
 			github: { connected: false },
 		});
 	});
@@ -292,6 +292,27 @@ describe("studio API", () => {
 		});
 		expect(kept.next).toBe((second.number ?? 0) + 1);
 		expect(kept.jobs.every((j) => j.number && j.kind !== "list")).toBe(true);
+	});
+
+	it("hands a Figma sign-in to eds, which then may read through REST", async () => {
+		const empty = { read: async () => null, write: async () => {}, clear: async () => {} };
+		const signIn = { access: "figu_test", refresh: "figur_1", expiresAt: Date.now() + 1e10 };
+		setFigmaStores({ access: { ...empty, read: async () => JSON.stringify(signIn) }, app: empty });
+		const figmaLog = path.join(process.env.AEM_EDS_STUDIO_HOME ?? "", "figma.log");
+		process.env.FAKE_EDS_FIGMA_LOG = figmaLog;
+		try {
+			const r = await req("POST", `/api/projects/${id}/drafts`, {
+				design: "https://www.figma.com/design/abc/File?node-id=1-2",
+				name: "promo",
+				source: { read: "rest" },
+			});
+			expect(r.status).toBe(202);
+			await waitForJob(String(r.json.id));
+			expect(await readFile(figmaLog, "utf-8")).toContain("figu_test");
+		} finally {
+			delete process.env.FAKE_EDS_FIGMA_LOG;
+			setFigmaStores(null);
+		}
 	});
 
 	it("starts a draft job with the project's default model and streams its events", async () => {
@@ -1414,12 +1435,13 @@ describe("settings: switches", () => {
 	});
 });
 
-describe("settings: Figma token", () => {
+describe("settings: Figma", () => {
 	it("is write-only, and needs the desktop app's keychain to save", async () => {
-		expect((await req("GET", "/api/settings/figma")).json).toEqual({
-			saved: false,
+		expect((await req("GET", "/api/settings/figma")).json).toMatchObject({
+			account: null,
 			env: false,
 			canSave: false,
+			app: false,
 		});
 		const r = await req("PUT", "/api/settings/figma", { token: `figd_${"a".repeat(30)}` });
 		expect(r.status).toBe(400);
@@ -1427,25 +1449,34 @@ describe("settings: Figma token", () => {
 		expect((await req("PUT", "/api/settings/figma", { token: "nope" })).status).toBe(400);
 	});
 
-	it("saves to the token store, hands it to jobs, and removes it", async () => {
-		let kept: string | null = null;
-		setFigmaTokenStore({
-			read: async () => kept,
-			write: async (t) => {
-				kept = t;
+	it("keeps the app and a token without showing them, and disconnects", async () => {
+		const kept: Record<string, string | null> = { access: null, app: null };
+		const store = (name: string) => ({
+			read: async () => kept[name],
+			write: async (t: string) => {
+				kept[name] = t;
 			},
 			clear: async () => {
-				kept = null;
+				kept[name] = null;
 			},
 		});
+		setFigmaStores({ access: store("access"), app: store("app") });
+		const app = { clientId: "client-id-1", clientSecret: "client-secret-1" };
+		const saved = await req("PUT", "/api/settings/figma/app", app);
+		expect(saved.json).toMatchObject({ app: true, account: null });
+		expect(JSON.stringify(saved.json)).not.toContain(app.clientSecret);
+		const bad = await req("PUT", "/api/settings/figma/app", { ...app, clientSecret: "a b" });
+		expect(bad.status).toBe(400);
+
 		const token = `figd_${"b".repeat(30)}`;
-		const saved = await req("PUT", "/api/settings/figma", { token });
-		expect(saved.json).toEqual({ saved: true, env: false, canSave: true });
-		expect(JSON.stringify(saved.json)).not.toContain(token);
-		expect((await req("GET", "/api/status")).json.figma).toEqual({ token: true });
+		const connected = await req("PUT", "/api/settings/figma", { token });
+		expect(connected.json).toMatchObject({ account: "token", app: true });
+		expect(JSON.stringify(connected.json)).not.toContain(token);
+		expect((await req("GET", "/api/status")).json.figma).toEqual({ connected: true });
 		await req("DELETE", "/api/settings/figma", {});
-		expect(kept).toBeNull();
-		setFigmaTokenStore(null);
+		expect(kept.access).toBeNull();
+		expect(kept.app).not.toBeNull();
+		setFigmaStores(null);
 	});
 });
 
