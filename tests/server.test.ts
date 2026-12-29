@@ -229,7 +229,7 @@ describe("studio API", () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json.eds).toMatchObject({
 			ok: false,
-			error: expect.stringMatching(/0\.4\.48 is too old/),
+			error: expect.stringMatching(/0\.4\.176 is too old/),
 		});
 		process.env.FAKE_EDS_VERSION = "";
 		resetEds();
