@@ -224,15 +224,21 @@ describe("studio API", () => {
 	});
 
 	it("refuses an eds that is too old", async () => {
+		// The release just below the minimum: a far older one would pass whatever the minimum is.
 		process.env.FAKE_EDS_VERSION = "0.4.176";
 		resetEds();
-		const r = await req("GET", "/api/status");
-		expect(r.json.eds).toMatchObject({
-			ok: false,
-			error: expect.stringMatching(/0\.4\.176 is too old/),
-		});
-		process.env.FAKE_EDS_VERSION = "";
-		resetEds();
+		try {
+			const r = await req("GET", "/api/status");
+			expect(r.json.eds).toMatchObject({
+				ok: false,
+				min: "0.4.177",
+				error: expect.stringMatching(/0\.4\.176 is too old: the studio needs 0\.4\.177 or newer/),
+			});
+		} finally {
+			// A failure here must not leave the old version for the tests that follow.
+			process.env.FAKE_EDS_VERSION = "";
+			resetEds();
+		}
 	});
 
 	it("adds a local Edge Delivery folder, and nothing else", async () => {
