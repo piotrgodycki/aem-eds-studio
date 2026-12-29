@@ -124,7 +124,7 @@ function About(props: { project: Project; docs: Docs; onSaved: (docs: Docs) => v
 				<div className="block-docs-actions small">
 					<span className="muted">
 						{docs.readme === "missing"
-							? "Not in the repository yet."
+							? "No README yet."
 							: "The README is behind the code."}
 					</span>
 					{onComputer && saveButton(docs.readme === "missing" ? "Add README" : "Update README")}
@@ -219,22 +219,20 @@ function SampleRows(props: { rows: string[][] }) {
 
 function ForDevelopers(props: { docs: Docs }) {
 	const { files, imports, breakpoints, events } = props.docs;
-	const facts: Array<[label: string, values: string[], mono: boolean]> = [
-		["Files", files, true],
-		["Loads", imports, true],
-		["Layout changes at", breakpoints.map((b) => `${b} px`), false],
-		["Sends", events, true],
-	];
+	const facts = [
+		{ label: "Files", values: files, mono: true },
+		{ label: "Loads", values: imports, mono: true },
+		{ label: "Layout changes at", values: breakpoints.map((b) => `${b} px`), mono: false },
+		{ label: "Sends", values: events, mono: true },
+	].filter((f) => f.values.length);
 	return (
 		<>
 			<h4>For developers</h4>
 			<dl>
-				{facts.map(([label, values, mono]) => (
-					<div key={label}>
-						<dt>{label}</dt>
-						<dd className={mono && values.length ? "mono" : ""}>
-							{values.join(", ") || "Nothing"}
-						</dd>
+				{facts.map((f) => (
+					<div key={f.label}>
+						<dt>{f.label}</dt>
+						<dd className={f.mono ? "mono" : ""}>{f.values.join(", ")}</dd>
 					</div>
 				))}
 			</dl>

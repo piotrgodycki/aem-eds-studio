@@ -5998,6 +5998,9 @@ a.perf-fn:hover .perf-fn-name {
 	margin: 26px 0 8px;
 	font-size: 15px;
 }
+.block-docs .block-table td {
+	white-space: normal;
+}
 .block-docs .block-table-wrap + .block-table-wrap {
 	margin-top: 16px;
 }
