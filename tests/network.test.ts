@@ -215,6 +215,7 @@ describe("network access", () => {
 			["DELETE", "/api/projects/x/chats"],
 			["POST", "/api/projects/x/drafts/hero/refine/more"],
 			["HEAD", "/api/logs"],
+			["HEAD", "/api/projects/x/drafts/hero/refine"],
 			["HEAD", "/api/projects/x/export"],
 		])
 			expect([method, url, (await as(method, url)).status]).toEqual([method, url, 403]);

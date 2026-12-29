@@ -60,6 +60,8 @@ describe("a link that leads out of the project", () => {
 		for (const name of ["node_modules/shared", ".claude", ".env.local"])
 			await link(other, path.join(site, name));
 		await refuseLinksOut(site);
+		await link(other, path.join(site, "blocks", "x.git"));
+		await expect(refuseLinksOut(site)).rejects.toThrow("x.git");
 	});
 
 	it("is refused when it leads to nowhere", async () => {
