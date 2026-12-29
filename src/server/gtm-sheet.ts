@@ -1,6 +1,6 @@
 /**
  * The GTM container ID as authors keep it: a gtm-id row in a sheet in the
- * content tree (aem-eds-kit 0.4.114+), read from the live site like the page does.
+ * content tree, read from the live site like the page does.
  */
 
 import { InputError } from "./validate.js";
