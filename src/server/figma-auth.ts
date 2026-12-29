@@ -158,7 +158,11 @@ export async function figmaAccess(): Promise<FigmaAccess | null> {
 	if (raw && !raw.startsWith("{")) return { token: raw, oauth: false };
 	if (raw) {
 		let signIn: SignIn | null = JSON.parse(raw) as SignIn;
-		if (signIn.expiresAt - Date.now() < RENEW_BEFORE_MS) signIn = await renew(signIn);
+		if (signIn.expiresAt - Date.now() < RENEW_BEFORE_MS) {
+			const choice = choices;
+			signIn = await renew(signIn);
+			if (choice !== choices) return figmaAccess(); // e.g. a token pasted meanwhile
+		}
 		if (signIn) return { token: signIn.access, oauth: true };
 	}
 	return process.env.FIGMA_TOKEN ? { token: process.env.FIGMA_TOKEN, oauth: false } : null;
@@ -166,6 +170,8 @@ export async function figmaAccess(): Promise<FigmaAccess | null> {
 
 export async function figmaStatus(): Promise<FigmaStatus> {
 	await figmaAccess(); // renews, or forgets a sign-in that Figma ended
+	// Taken before the store is read: a sign-in that ends in between shows as waiting, never as nothing.
+	const shown = { waiting: waiting?.url, error: problem };
 	const raw = await read(accessStore);
 	return {
 		account: raw ? (raw.startsWith("{") ? "sign-in" : "token") : null,
@@ -174,8 +180,7 @@ export async function figmaStatus(): Promise<FigmaStatus> {
 		app: !!(await figmaApp()),
 		redirectUrl: REDIRECT_URL,
 		scope: SCOPE,
-		waiting: waiting?.url,
-		error: problem,
+		...shown,
 	};
 }
 

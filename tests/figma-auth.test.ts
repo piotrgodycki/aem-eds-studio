@@ -164,6 +164,18 @@ describe("Connect Figma", () => {
 		expect(await figmaStatus()).toMatchObject({ account: null, waiting: undefined });
 	});
 
+	it("doesn't let an earlier sign-in that fails late end the new one", async () => {
+		const answer = heldFigma();
+		await startFigmaSignIn();
+		const back = comeBack({ code: "c0de", state: await waitingState() });
+		await answer.asked;
+		await startFigmaSignIn();
+		answer.give({ message: "expired" });
+		await back;
+		expect((await figmaStatus()).waiting).toBeTruthy();
+		expect((await figmaStatus()).error).toBeUndefined();
+	});
+
 	it("keeps the access there was when a waiting sign-in is cancelled", async () => {
 		await saveFigmaToken("figd_mine");
 		await startFigmaSignIn();
@@ -272,9 +284,20 @@ describe("Figma access", () => {
 			await choose();
 			const chosen = access.value;
 			answer.give({ access_token: "figu_late", expires_in: 7_776_000 });
-			await asked;
+			expect((await asked)?.token).toBe(chosen ?? undefined);
 			expect(access.value).toBe(chosen);
 		}
+	});
+
+	it("keeps a pasted token when the renewal before it is refused late", async () => {
+		access.value = signedIn(Date.now() - 1);
+		const answer = heldFigma();
+		const asked = figmaAccess();
+		await answer.asked;
+		await saveFigmaToken("figd_mine");
+		answer.give({ message: "no access" });
+		expect((await asked)?.token).toBe("figd_mine");
+		expect(await figmaStatus()).toMatchObject({ account: "token", error: undefined });
 	});
 
 	it("asks to connect again once Figma ended it", async () => {
