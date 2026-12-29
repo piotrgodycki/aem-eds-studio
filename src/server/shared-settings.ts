@@ -67,14 +67,10 @@ function links(v: unknown): SharedSettings["linked"] {
 	const list = (Array.isArray(v) ? v : [])
 		.filter((l) => l?.repo)
 		.map((l) => {
-			const name = repo(l.repo);
-			// The studio's copy is a folder with this name, so it must not lead to another one.
-			if (name.split("/").some((part) => /^\.+$/.test(part)))
-				throw new InputError(`${name} isn't a repository.`);
 			const note = String(l.note ?? "")
 				.trim()
 				.slice(0, 300);
-			return { repo: name, ...(note ? { note } : {}) };
+			return { repo: repo(l.repo), ...(note ? { note } : {}) };
 		})
 		.sort((a, b) => (a.repo < b.repo ? -1 : 1));
 	return list.length ? list : undefined;

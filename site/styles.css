@@ -1324,6 +1324,10 @@ img {
 	color: var(--muted);
 }
 
+.setup-more + .setup-more {
+  margin-top: 10px;
+}
+
 .setup-more a {
 	font-weight: 500;
 }
