@@ -30,6 +30,8 @@ process.on("uncaughtExceptionMonitor", (err) =>
 	log.error(`Desktop app: ${err.stack ?? err.message}`),
 );
 
+const APP_NAME = "EDSX Studio";
+
 const signed = isSignedBuild(readFileSync(path.join(app.getAppPath(), "package.json"), "utf-8"));
 if (process.platform === "darwin" && signed) makeOwnKeychainKey();
 
@@ -42,8 +44,27 @@ if (process.platform === "darwin" && signed) makeOwnKeychainKey();
  */
 function makeOwnKeychainKey() {
 	const userData = app.getPath("userData");
+	// The studio's name before EDSX Studio. It stays, or the saved sign-ins couldn't be read.
 	app.setName("AEM EDS Studio");
 	app.setPath("userData", userData);
+}
+
+/** Electron's own app menu, whose words would say the name kept for the keychain. */
+function appMenu(): Electron.MenuItemConstructorOptions {
+	return {
+		label: APP_NAME,
+		submenu: [
+			{ role: "about", label: `About ${APP_NAME}` },
+			{ type: "separator" },
+			{ role: "services" },
+			{ type: "separator" },
+			{ role: "hide", label: `Hide ${APP_NAME}` },
+			{ role: "hideOthers" },
+			{ role: "unhide" },
+			{ type: "separator" },
+			{ role: "quit", label: `Quit ${APP_NAME}` },
+		],
+	};
 }
 
 /** STUDIO_SMOKE=<file>: start, write a status report, quit. Used by the release builds' smoke test. */
@@ -102,7 +123,7 @@ async function start() {
 	// Copy and paste: the Edit menu gives ⌘C / Ctrl+C, the right-click menu the rest.
 	Menu.setApplicationMenu(
 		Menu.buildFromTemplate([
-			...(process.platform === "darwin" ? [{ role: "appMenu" as const }] : []),
+			...(process.platform === "darwin" ? [appMenu()] : []),
 			{ role: "editMenu" },
 			{
 				label: "View",
@@ -179,8 +200,7 @@ async function start() {
 		const keychain = await savesTokens();
 		// The note after an update reads it, and only the packaged app can miss it.
 		const changelog = existsSync(studioFile("CHANGELOG.md"));
-		const ok =
-			eds.ok && list.ok && keychain && key && inDock && changelog && title === "AEM EDS Studio";
+		const ok = eds.ok && list.ok && keychain && key && inDock && changelog && title === APP_NAME;
 		writeFileSync(
 			smoke,
 			JSON.stringify({ ok, title, eds, list, keychain, key, inDock, changelog, status }),
@@ -208,7 +228,7 @@ async function openWindow(hash = "") {
 		height: 900,
 		minWidth: 380,
 		minHeight: 560,
-		title: "AEM EDS Studio",
+		title: APP_NAME,
 		backgroundColor: "#0d0d0c",
 		show: !smoke,
 		webPreferences: {

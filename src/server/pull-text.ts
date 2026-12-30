@@ -47,7 +47,7 @@ export function pullBody(o: {
 }): string {
 	const { summary, rest } = splitSummary(o.description ?? "");
 	const parts = [
-		summary || `The block \`${o.name}\`, accepted at v${o.version} after review in AEM EDS Studio.`,
+		summary || `The block \`${o.name}\`, accepted at v${o.version} after review in EDSX Studio.`,
 		// As the aem-boilerplate pull request template lists them: AEM PSI Check runs PageSpeed Insights on these.
 		[
 			"Test URLs:",

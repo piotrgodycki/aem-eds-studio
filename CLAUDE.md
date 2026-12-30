@@ -1,6 +1,6 @@
-# aem-eds-studio: working rules
+# EDSX Studio (aem-eds-studio): working rules
 
-- **The CLI is the engine.** Generation, drafts, migration and checks live in `aem-eds-kit` (`eds`); the studio runs it as a tool (`--json`) and never re-implements it. A missing CLI capability is an issue in aem-eds-kit, not a workaround here.
+- **The CLI is the engine.** Generation, drafts, migration and checks live in EDSX Kit (`aem-eds-kit`, the `eds` command); the studio runs it as a tool (`--json`) and never re-implements it. A missing CLI capability is an issue in aem-eds-kit, not a workaround here.
 - **One issue, one branch, one PR.** Open a GitHub issue `STUDIO-NNN: …` (NNN = the issue number), work on `feature/STUDIO-NNN` or `bug/STUDIO-NNN`, open a PR with `Fixes #NNN`, merge it (merge commit) once CI is green.
 - **Every change updates the docs in the same PR:** `README.md` and `docs/`, plus a `CHANGELOG.md` entry once the app ships.
 - **Whoever writes a test does not judge it.** Tests are reviewed by a different model, or a person, than the one that wrote them. The reviewer breaks the code in one place per changed module and sees a test fail. The pull request names both (`Tests written by`, `Tests reviewed by`, `Broken on purpose`), and CI's test review gate (`scripts/check-test-review.mjs`) fails without them.

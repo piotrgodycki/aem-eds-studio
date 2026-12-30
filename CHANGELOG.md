@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- The studio is now EDSX Studio: Adobe doesn't allow its marks, or a short form of them, in the name of someone else's product. The app updates as usual and keeps your projects, settings and sign-ins. The command line it runs on is EDSX Kit (STUDIO-590)
 - A release builds only the macOS app. The Windows one was built and tested each time but never released. Pull requests that can change packaging still build it (STUDIO-586)
 - A shorter README: 13 sentences on what the studio does in place of the long Features list. The details are in `docs/architecture.md` (STUDIO-587)
 

@@ -1,6 +1,6 @@
 # The site
 
-The studio's site is at <https://piotrgodycki.github.io/aem-eds-studio/>. It is for the whole team, not only developers: what the studio is, the path from an idea to the live site, the roles, the main screens, setup and questions. The command line has its own site, [aem-eds-kit](https://piotrgodycki.github.io/aem-eds-kit/).
+The studio's site is at <https://piotrgodycki.github.io/aem-eds-studio/>. It is for the whole team, not only developers: what the studio is, the path from an idea to the live site, the roles, the main screens, setup and questions. The command line has its own site, [EDSX Kit](https://piotrgodycki.github.io/aem-eds-kit/).
 
 ## Files
 

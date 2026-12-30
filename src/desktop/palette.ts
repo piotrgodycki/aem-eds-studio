@@ -97,7 +97,7 @@ export function startPalette(opts: {
 	});
 	win.webContents.on("context-menu", () =>
 		Menu.buildFromTemplate([
-			{ label: "Open AEM EDS Studio", click: () => opts.openStudio() },
+			{ label: "Open EDSX Studio", click: () => opts.openStudio() },
 			{
 				label: "Hide this palette",
 				click: async () => {

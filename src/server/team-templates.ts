@@ -178,8 +178,8 @@ async function propose(root: string, repo: string, name: string, spec: TemplateS
 		message,
 		[
 			spec
-				? `Once merged, everyone who opens this project in aem-eds-studio can start pages from **${title}**.`
-				: `Once merged, **${title}** is no longer among the team's templates in aem-eds-studio. Pages made from it stay.`,
+				? `Once merged, everyone who opens this project in EDSX Studio can start pages from **${title}**.`
+				: `Once merged, **${title}** is no longer among the team's templates in EDSX Studio. Pages made from it stay.`,
 			...(blocks.length ? [`**Blocks:** ${blocks.map((b) => `\`${b}\``).join(", ")}`] : []),
 			`The template is \`${teamFile(name)}\`. It isn't part of the site, so no page changes.`,
 		].join("\n\n"),

@@ -186,7 +186,7 @@ export const exportSettings = (p: Project, repoName: string | null) => ({
 /** Check an imported file: only known fields, with the values the studio accepts. */
 export function parseExport(raw: unknown): ProjectExport {
 	const s = record(raw);
-	if (s.format !== FORMAT) throw new InputError("That isn't an aem-eds-studio project file.");
+	if (s.format !== FORMAT) throw new InputError("That isn't an EDSX Studio project file.");
 	if (s.version !== 1)
 		throw new InputError(`Unsupported project file version ${String(s.version)}.`);
 	return {

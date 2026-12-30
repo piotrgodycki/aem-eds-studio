@@ -226,7 +226,7 @@ export async function shareSettings(
 		branch,
 		message,
 		[
-			`Once merged, everyone who opens this project in aem-eds-studio has these settings: ${names.join(", ")}.`,
+			`Once merged, everyone who opens this project in EDSX Studio has these settings: ${names.join(", ")}.`,
 			`They are in \`${FILE}\`, with no tokens or keys. No page changes.`,
 			...((await published(root, base))
 				? [

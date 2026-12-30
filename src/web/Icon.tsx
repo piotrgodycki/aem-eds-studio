@@ -95,7 +95,7 @@ export function Icon(props: { name: IconName; size?: number; className?: string;
 	);
 }
 
-/** The aem-eds-kit lockup: the >_ tile and the mono wordmark (site/styles.css .lockup). */
+/** The studio's lockup: the >_ tile, the mono wordmark and what the studio is for. */
 export function Lockup(props: { href: string }) {
 	return (
 		<a className="lockup" href={props.href}>
@@ -103,7 +103,10 @@ export function Lockup(props: { href: string }) {
 				<span className="mark-gt">&gt;</span>
 				<span className="mark-cur">_</span>
 			</span>
-			<span className="wordmark">AEM EDS Studio</span>
+			<span className="lockup-text">
+				<span className="wordmark">EDSX Studio</span>
+				<small>for Adobe Experience Manager</small>
+			</span>
 		</a>
 	);
 }

@@ -89,7 +89,7 @@ export function formatMinutes(total: number): string {
 }
 
 const MARK = "<!-- studio:time ";
-const HEAD = "**Time** · kept by AEM EDS Studio, edit it there";
+const HEAD = "**Time** · kept by EDSX Studio, edit it there";
 
 function isTime(v: unknown): v is TicketTime {
 	const t = v as TicketTime;

@@ -70,7 +70,7 @@ jobs:
             echo "::error title=Already released::v$want exists (maybe as a draft). Delete it or release a new version."
             exit 1
           fi
-          echo "::notice title=Releasing::AEM EDS Studio v$want from ${SHA::7}"
+          echo "::notice title=Releasing::EDSX Studio v$want from ${SHA::7}"
           echo "tag=v$want" >> "$GITHUB_OUTPUT"
 
   build:
@@ -124,13 +124,13 @@ jobs:
         run: |
           export STUDIO_SMOKE="$RUNNER_TEMP/smoke.json"
           export AEM_EDS_STUDIO_HOME="$RUNNER_TEMP/studio-home"
-          if [ "${{ matrix.platform }}" = mac ] && grep -q '"studioSigned": true' "release/mac-arm64/AEM EDS Studio.app/Contents/Resources/app/package.json"; then
+          if [ "${{ matrix.platform }}" = mac ] && grep -q '"studioSigned": true' "release/mac-arm64/EDSX Studio.app/Contents/Resources/app/package.json"; then
             # What an unsigned version leaves behind: a key only it may read, and a token.
             security add-generic-password -a aem-eds-studio -s "aem-eds-studio Safe Storage" -w old
             mkdir -p "$AEM_EDS_STUDIO_HOME"
             printf 'v10old' > "$AEM_EDS_STUDIO_HOME/github-token.enc"
           fi
-          "${{ matrix.platform == 'mac' && 'release/mac-arm64/AEM EDS Studio.app/Contents/MacOS/AEM EDS Studio' || 'release/win-unpacked/AEM EDS Studio.exe' }}" || true
+          "${{ matrix.platform == 'mac' && 'release/mac-arm64/EDSX Studio.app/Contents/MacOS/EDSX Studio' || 'release/win-unpacked/EDSX Studio.exe' }}" || true
           cat "$STUDIO_SMOKE"
           node -e 'const r=require(process.env.STUDIO_SMOKE); if(!r.ok){console.error("smoke test failed");process.exit(1)}'
 
@@ -177,8 +177,10 @@ jobs:
             process.stdout.write(notes(readFileSync('CHANGELOG.md', 'utf-8'), '$v'));
           " > notes.md
           printf '\n\n**Download:** macOS `.dmg` below (Apple Silicon or Intel).\n' >> notes.md
+          # The app before it was renamed and links on other sites ask for the installers by the old name.
+          for f in out/EDSX-Studio-*.dmg; do cp "$f" "${f/EDSX-Studio/AEM-EDS-Studio}"; done
           flags=(); [ "$DRAFT" = true ] && flags+=(--draft)
           gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" "${flags[@]}" \
-            --target "$SHA" --title "AEM EDS Studio $TAG" --notes-file notes.md
+            --target "$SHA" --title "EDSX Studio $TAG" --notes-file notes.md
           url=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url -q .url)
           echo "$([ "$DRAFT" = true ] && echo Draft || echo Published): $url" >> "$GITHUB_STEP_SUMMARY"

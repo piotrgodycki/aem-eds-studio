@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AEM EDS Studio for the team: set it up</title>
-  <meta name="description" content="Set AEM EDS Studio up for people who have never opened a terminal, and the repository so that nothing merges without a developer.">
+  <title>EDSX Studio for the team: set it up</title>
+  <meta name="description" content="Set EDSX Studio up for people who have never opened a terminal, and the repository so that nothing merges without a developer.">
   <meta name="author" content="Piotr Godycki">
   <link rel="canonical" href="https://piotrgodycki.github.io/aem-eds-studio/guide.html">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="AEM EDS Studio">
+  <meta property="og:site_name" content="EDSX Studio">
   <meta property="og:url" content="https://piotrgodycki.github.io/aem-eds-studio/guide.html">
-  <meta property="og:title" content="AEM EDS Studio for the team: set it up">
-  <meta property="og:description" content="Set AEM EDS Studio up for people who have never opened a terminal, and the repository so that nothing merges without a developer.">
+  <meta property="og:title" content="EDSX Studio for the team: set it up">
+  <meta property="og:description" content="Set EDSX Studio up for people who have never opened a terminal, and the repository so that nothing merges without a developer.">
   <meta property="og:image" content="https://piotrgodycki.github.io/aem-eds-studio/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
 </head>
 <body>
   <header class="container site-header">
-    <a href="index.html" class="lockup"><span class="mark" aria-hidden="true">&gt;_</span>AEM EDS Studio</a>
+    <a href="index.html" class="lockup"><span class="mark" aria-hidden="true">&gt;_</span><span class="lockup-text">EDSX Studio<small>for Adobe Experience Manager</small></span></a>
     <nav class="site-nav" aria-label="Main">
       <a class="nav-link" href="index.html#how">How it works</a>
       <a class="nav-link" href="index.html#roles">Roles</a>
@@ -41,8 +41,8 @@
   </header>
 
   <main class="guide">
-    <h1>AEM EDS Studio for the team</h1>
-    <p class="lead">AEM EDS Studio lets people who aren’t developers build Edge Delivery blocks: describe what you want, link a design, review the block on desktop, tablet and mobile, and send it on. <strong>Developers review the result and approve it.</strong> This guide sets the studio up for someone who has never opened a terminal, and the repository so that nothing merges without a developer.</p>
+    <h1>EDSX Studio for the team</h1>
+    <p class="lead">EDSX Studio lets people who aren’t developers build Edge Delivery blocks: describe what you want, link a design, review the block on desktop, tablet and mobile, and send it on. <strong>Developers review the result and approve it.</strong> This guide sets the studio up for someone who has never opened a terminal, and the repository so that nothing merges without a developer.</p>
 
     <h2>Who does what</h2>
     <table>
@@ -128,7 +128,7 @@
     <h3>Do I need to know how to code?</h3>
     <p>No. You describe the block and link a design. The agent writes the code and a developer checks it before it reaches the site.</p>
     <h3>Can the agent see the rest of my computer?</h3>
-    <p>No. The studio runs only agents it can keep inside the chosen project: Claude Code in its restricted mode, Codex in an operating-system sandbox, or a local model. Cursor can’t be kept in and isn’t offered. The aem-eds-kit docs say <a href="https://piotrgodycki.github.io/aem-eds-kit/docs.html#agents">what the agent can reach</a>.</p>
+    <p>No. The studio runs only agents it can keep inside the chosen project: Claude Code in its restricted mode, Codex in an operating-system sandbox, or a local model. Cursor can’t be kept in and isn’t offered. The EDSX Kit docs say <a href="https://piotrgodycki.github.io/aem-eds-kit/docs.html#agents">what the agent can reach</a>.</p>
     <h3>Who pays for the agent?</h3>
     <p>The agent runs on the Claude plan you sign in with. <strong>Usage</strong>, in the side menu, shows how much of your plan’s 5-hour and weekly limits the studio’s work has used.</p>
     <h3>Can I break the site?</h3>
@@ -143,8 +143,9 @@
   <footer class="container site-footer">
     <a class="nav-link github-link" href="https://github.com/piotrgodycki/aem-eds-studio"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
     <a class="nav-link" href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/CHANGELOG.md">What’s new</a>
-    <a class="nav-link" href="https://piotrgodycki.github.io/aem-eds-kit/">aem-eds-kit, the command line</a>
+    <a class="nav-link" href="https://piotrgodycki.github.io/aem-eds-kit/">EDSX Kit, the command line</a>
     <span>MIT licence, by Piotr Godycki</span>
+    <p class="footer-legal">For use with Adobe® Experience Manager software. An independent project, not affiliated with, endorsed or sponsored by Adobe. Adobe is either a registered trademark or a trademark of Adobe in the United States and/or other countries.</p>
   </footer>
 
   <script src="main.js" defer></script>

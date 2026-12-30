@@ -16,7 +16,7 @@ if (args.includes("--help") || args.includes("-h")) {
 
 Opens the studio in your browser. Listens on 127.0.0.1 only. The page opens
 through the link printed at the start, which works once.
-Needs the eds CLI (aem-eds-kit) and, for GitHub projects, GITHUB_TOKEN.`);
+Needs the eds CLI (EDSX Kit) and, for GitHub projects, GITHUB_TOKEN.`);
 	process.exit(0);
 }
 
@@ -26,7 +26,7 @@ const key = process.env.STUDIO_KEY || undefined;
 delete process.env.STUDIO_KEY;
 const studio = await startStudio({ port, key });
 const link = () => new URL(studio.key.openLink(), studio.url).href;
-console.log(`aem-eds-studio → ${link()}`);
+console.log(`EDSX Studio → ${link()}`);
 resolveEds().then(
 	(e) => console.log(`  eds ${e.version}`),
 	(err: Error) => console.log(`  ⚠ ${err.message}`),

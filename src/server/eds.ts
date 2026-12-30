@@ -86,7 +86,7 @@ export function resolveEds(): Promise<EdsCommand> {
 					continue;
 				}
 				if (compareVersions(version, MIN_EDS_VERSION) < 0) {
-					lastError = `aem-eds-kit ${version} is too old: the studio needs ${MIN_EDS_VERSION} or newer (npm i -g aem-eds-kit@latest).`;
+					lastError = `EDSX Kit ${version} is too old: the studio needs ${MIN_EDS_VERSION} or newer (npm i -g aem-eds-kit@latest).`;
 					continue;
 				}
 				return { ...c, version };

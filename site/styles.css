@@ -156,6 +156,19 @@ img {
 	text-decoration: none;
 }
 
+.lockup-text {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	line-height: 1.1;
+}
+
+.lockup-text small {
+	font: 400 11px / 1.2 var(--sans);
+	letter-spacing: 0;
+	color: var(--muted);
+}
+
 .mark {
 	display: grid;
 	place-items: center;
@@ -1574,6 +1587,14 @@ img {
 	color: var(--muted);
 }
 
+.footer-legal {
+	flex-basis: 100%;
+	margin: 32px 0 0;
+	font-size: 13px;
+	line-height: 1.6;
+	color: var(--muted);
+}
+
 /* The guide: one column of text */
 .guide {
 	max-width: 760px;
@@ -1738,8 +1759,12 @@ img {
 	}
 
 	.lockup {
-		gap: 8px;
+		gap: 7px;
 		font-size: 15px;
+	}
+
+	.lockup-text small {
+		font-size: 10px;
 	}
 
 	.btn-small {
@@ -1833,5 +1858,12 @@ img {
 	.home-pipeline .is-running::before,
 	.dot-run {
 		animation: none;
+	}
+}
+
+/* The narrowest phones have no room for the note next to the buttons. */
+@media (max-width: 360px) {
+	.lockup-text small {
+		display: none;
 	}
 }
