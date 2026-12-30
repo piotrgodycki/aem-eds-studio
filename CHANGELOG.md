@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.16] - 2026-12-30
+
 ### Changed
 - The studio is now EDSX Studio: Adobe doesn't allow its marks, or a short form of them, in the name of someone else's product. The app updates as usual and keeps your projects, settings and sign-ins. The command line it runs on is EDSX Kit (STUDIO-590)
 - The repository is now `piotrgodycki/edsx-studio` and the site <https://piotrgodycki.github.io/edsx-studio/>. The app looks for updates there. Versions installed before keep updating, because GitHub sends the old address to the new one (STUDIO-592)
@@ -545,7 +547,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.15...main
+[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.16...main
+[0.4.16]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.15...v0.4.16
 [0.4.15]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.14...v0.4.15
 [0.4.14]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.13...v0.4.14
 [0.4.13]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.12...v0.4.13
