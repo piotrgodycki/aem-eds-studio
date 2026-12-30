@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AemAccounts } from "./AemAccount.js";
 import {
 	api,
@@ -266,6 +266,13 @@ export function SettingsDialog(props: {
 }) {
 	const { status, device } = props;
 	const [tab, setTab] = useState<SettingsTab>(device ? "general" : props.tab);
+	const figmaGroup = useRef<HTMLDivElement>(null);
+	/** Set by Setup's Connect Figma: Figma is the last group in Connections, below the fold. */
+	const goToFigma = useRef(false);
+	const showFigma = useCallback(() => {
+		if (goToFigma.current) figmaGroup.current?.scrollIntoView();
+		goToFigma.current = false;
+	}, []);
 	const [settings, setSettings] = useState<Settings | null>(null);
 	useEffect(() => {
 		api.settings().then(setSettings, () => setSettings({}));
@@ -385,9 +392,11 @@ export function SettingsDialog(props: {
 					<Group title="Adobe Experience Manager">
 						<AemAccounts />
 					</Group>
-					<Group title="Figma">
-						<FigmaAccount />
-					</Group>
+					<div ref={figmaGroup}>
+						<Group title="Figma">
+							<FigmaAccount onLoaded={showFigma} />
+						</Group>
+					</div>
 				</>
 			)}
 			{tab === "network" && (
@@ -412,7 +421,13 @@ export function SettingsDialog(props: {
 			{tab === "setup" && (
 				<>
 					<PaneHead title="Setup" lead="What the studio needs to work, each with its fix." />
-					<SetupPanel onChecked={props.onChecked} />
+					<SetupPanel
+						onChecked={props.onChecked}
+						onConnectFigma={() => {
+							goToFigma.current = true;
+							setTab("connections");
+						}}
+					/>
 				</>
 			)}
 			{tab === "logs" && (

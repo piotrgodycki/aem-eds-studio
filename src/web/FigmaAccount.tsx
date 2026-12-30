@@ -9,7 +9,8 @@ type Run = (action: () => Promise<FigmaStatus>) => Promise<FigmaStatus | null>;
  * The person's access to Figma: a sign-in through their team's own Figma app,
  * or a personal token. What is saved never comes back to the page.
  */
-export function FigmaAccount() {
+export function FigmaAccount(props: { onLoaded: () => void }) {
+	const { onLoaded } = props;
 	const [status, setStatus] = useState<FigmaStatus | null>(null);
 	const [form, setForm] = useState<"app" | "token" | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -30,6 +31,10 @@ export function FigmaAccount() {
 		}
 	}, []);
 	useEffect(() => void run(api.figma), [run]);
+	const loaded = status !== null;
+	useEffect(() => {
+		if (loaded) onLoaded();
+	}, [loaded, onLoaded]);
 	const waiting = !!status?.waiting;
 	useEffect(() => {
 		if (!waiting) return;

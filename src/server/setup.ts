@@ -1,12 +1,13 @@
 import { execFile } from "node:child_process";
 import { INSTALL_EDS, resolveEds } from "./eds.js";
-import { figmaAccess } from "./figma-auth.js";
+import { figmaAccess, figmaStatus } from "./figma-auth.js";
 import { githubStatus } from "./github.js";
 
 /** How to fix a check, as the UI offers it. */
 type SetupFix =
 	| { kind: "signin"; agent: string }
 	| { kind: "github" }
+	| { kind: "figma" }
 	| { kind: "command"; command: string }
 	| { kind: "link"; url: string; label: string };
 
@@ -129,15 +130,19 @@ export function githubCheckFor(gh: {
 }
 
 async function figmaCheck(): Promise<SetupCheck> {
-	const ok = !!(await figmaAccess());
+	return figmaCheckFor(!!(await figmaAccess()), (await figmaStatus()).canSave);
+}
+
+/** Connected in Connections; the browser mode, which has no keychain, takes FIGMA_TOKEN. */
+export function figmaCheckFor(connected: boolean, canConnect: boolean): SetupCheck {
+	const base = { id: "figma", need: "optional", title: "Figma" } as const;
+	if (connected) return { ...base, ok: true, detail: "Figma designs are read through REST." };
+	const why = "Without it, Figma is read through MCP or from an export.";
+	if (canConnect) return { ...base, ok: false, detail: why, fix: { kind: "figma" } };
 	return {
-		id: "figma",
-		need: "optional",
-		title: "Figma",
-		ok,
-		detail: ok
-			? "Figma designs are read through REST."
-			: "Without it, Figma is read through MCP or from an export. Connect it in Connections.",
+		...base,
+		ok: false,
+		detail: `${why} In the browser, start the studio with FIGMA_TOKEN set.`,
 	};
 }
 

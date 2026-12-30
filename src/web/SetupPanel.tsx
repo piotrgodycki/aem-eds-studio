@@ -30,7 +30,7 @@ function CopyCommand(props: { command: string }) {
 	);
 }
 
-function Fix(props: { check: SetupCheck; onFixed: () => void }) {
+function Fix(props: { check: SetupCheck; onFixed: () => void; onConnectFigma: () => void }) {
 	const fix = props.check.fix;
 	if (!fix) return null;
 	switch (fix.kind) {
@@ -38,6 +38,12 @@ function Fix(props: { check: SetupCheck; onFixed: () => void }) {
 			return <AgentSignIn agent={fix.agent} compact onSignedIn={props.onFixed} />;
 		case "github":
 			return <ConnectGitHubButton onConnected={props.onFixed} />;
+		case "figma":
+			return (
+				<button type="button" className="btn btn-outline btn-sm" onClick={props.onConnectFigma}>
+					Connect Figma
+				</button>
+			);
 		case "command":
 			return <CopyCommand command={fix.command} />;
 		case "link":
@@ -50,7 +56,11 @@ function Fix(props: { check: SetupCheck; onFixed: () => void }) {
 }
 
 /** "What the studio needs": one row per check, with its fix next to it (Settings → Setup). */
-export function SetupPanel(props: { onChecked?: (checks: SetupCheck[]) => void }) {
+export function SetupPanel(props: {
+	onChecked?: (checks: SetupCheck[]) => void;
+	/** Leads to where Figma is connected: the team's Figma app is entered there first. */
+	onConnectFigma: () => void;
+}) {
 	const [checks, setChecks] = useState<SetupCheck[] | null>(null);
 	const [error, setError] = useState("");
 	const { onChecked } = props;
@@ -79,7 +89,7 @@ export function SetupPanel(props: { onChecked?: (checks: SetupCheck[]) => void }
 			</strong>
 			<ul className="setup-list">
 				{checks?.map((c) => (
-					<li key={c.id} className={`setup-row ${c.ok ? "ok" : c.need}`}>
+					<li key={c.id} className={`setup-check ${c.ok ? "ok" : c.need}`}>
 						<span className="setup-mark" aria-hidden="true">
 							{c.ok ? "✓" : c.need === "required" ? "!" : "·"}
 						</span>
@@ -91,7 +101,7 @@ export function SetupPanel(props: { onChecked?: (checks: SetupCheck[]) => void }
 								)}
 							</div>
 							<p className="muted small">{c.detail}</p>
-							<Fix check={c} onFixed={load} />
+							<Fix check={c} onFixed={load} onConnectFigma={props.onConnectFigma} />
 						</div>
 					</li>
 				))}
