@@ -64,6 +64,8 @@ describe("app updates", () => {
 	});
 	it("keeps the ids an installed app's data and updates depend on", () => {
 		expect(pkg.name).toBe("aem-eds-studio");
+		// Electron would name the data folder after it.
+		expect(pkg.productName).toBeUndefined();
 		expect(pkg.build.appId).toBe("com.piotrgodycki.aemedsstudio");
 		const main = readFileSync(new URL("../src/desktop/main.ts", import.meta.url), "utf-8");
 		expect(main).toContain('app.setName("AEM EDS Studio")');
