@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- A shorter README: 13 sentences on what the studio does in place of the long Features list. The details are in `docs/architecture.md` (STUDIO-587)
+
 ## [0.4.15] - 2026-12-29
 
 ### Security
