@@ -4,8 +4,11 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
 
-/** The first aem-eds-kit release with everything the studio runs, the last being `eds cdn show`. */
+/** The first EDSX Kit release with everything the studio runs, the last being `eds cdn show`. */
 export const MIN_EDS_VERSION = "0.4.186";
+
+/** aem-eds-kit is the kit's old package. It installs `eds` too, so npm refuses the new one next to it. */
+export const INSTALL_EDS = "npm rm -g aem-eds-kit && npm i -g edsx-kit";
 
 export interface EdsCommand {
 	/** The executable to spawn and the arguments that come before the command's own. */
@@ -16,7 +19,7 @@ export interface EdsCommand {
 	version: string;
 }
 
-/** One line of the CLI's `--json` stream (see aem-eds-kit's README, "For tools: --json"). */
+/** One line of the CLI's `--json` stream (see EDSX Kit's README, "For tools: --json"). */
 export interface EdsEvent {
 	v: number;
 	type: string;
@@ -55,10 +58,10 @@ function candidates(): Candidate[] {
 		list.push(/\.(c|m)?js$/.test(env) ? viaRuntime(env) : { file: env, prefix: [], env: {} });
 		return list;
 	}
-	// The aem-eds-kit this package depends on (wherever the package manager put it), then
+	// The edsx-kit this package depends on (wherever the package manager put it), then
 	// whatever `eds` is on PATH.
 	try {
-		const pkg = createRequire(import.meta.url).resolve("aem-eds-kit/package.json");
+		const pkg = createRequire(import.meta.url).resolve("edsx-kit/package.json");
 		const bin = path.join(path.dirname(pkg), "dist", "bin", "eds.js");
 		if (existsSync(bin)) list.push(viaRuntime(bin));
 	} catch {
@@ -86,12 +89,12 @@ export function resolveEds(): Promise<EdsCommand> {
 					continue;
 				}
 				if (compareVersions(version, MIN_EDS_VERSION) < 0) {
-					lastError = `EDSX Kit ${version} is too old: the studio needs ${MIN_EDS_VERSION} or newer (npm i -g aem-eds-kit@latest).`;
+					lastError = `EDSX Kit ${version} is too old: the studio needs ${MIN_EDS_VERSION} or newer. Update it with: ${INSTALL_EDS}`;
 					continue;
 				}
 				return { ...c, version };
 			} catch {
-				lastError ||= "The eds CLI wasn't found. Install it with: npm i -g aem-eds-kit";
+				lastError ||= `The eds CLI wasn't found. Install it with: ${INSTALL_EDS}`;
 			}
 		}
 		throw new Error(lastError);

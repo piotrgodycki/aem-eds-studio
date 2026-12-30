@@ -11,7 +11,7 @@ on:
   push:
     tags: ["v*"]
   # Only changes that can break packaging: electron-builder's resources, the
-  # dependencies (Electron, the bundled aem-eds-kit) and this workflow. CI's
+  # dependencies (Electron, the bundled edsx-kit) and this workflow. CI's
   # tests cover src/, and every release builds and smoke-tests the installers.
   pull_request:
     paths:

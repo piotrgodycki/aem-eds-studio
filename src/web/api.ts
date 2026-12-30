@@ -553,7 +553,7 @@ export interface Inventory {
 		Array<{
 			name: string;
 			file: string;
-			/** Where the function is in the project, for the Code screen (a newer aem-eds-kit). */
+			/** Where the function is in the project, for the Code screen (a newer EDSX Kit). */
 			path?: string;
 			line?: number;
 			warn?: string;
@@ -815,7 +815,7 @@ export interface ReviewComment {
 	resolved?: boolean;
 }
 
-/** An element picked in the review's preview (aem-eds-kit's preview frame). */
+/** An element picked in the review's preview (EDSX Kit's preview frame). */
 export interface PickedElement {
 	selector: string;
 	text: string;

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { MIN_EDS_VERSION, resolveEds } from "./eds.js";
+import { INSTALL_EDS, resolveEds } from "./eds.js";
 import { figmaAccess } from "./figma-auth.js";
 import { githubStatus } from "./github.js";
 
@@ -41,7 +41,7 @@ async function engineCheck(): Promise<SetupCheck> {
 			...base,
 			ok: false,
 			detail: (err as Error).message,
-			fix: { kind: "command", command: `npm i -g aem-eds-kit@^${MIN_EDS_VERSION}` },
+			fix: { kind: "command", command: INSTALL_EDS },
 		};
 	}
 }

@@ -1,6 +1,6 @@
 # Releases and signing
 
-The studio ships only as the desktop app; `package.json` is `private`, so it can't be published to npm. EDSX Kit is the npm package (`aem-eds-kit`), and the app bundles it.
+The studio ships only as the desktop app; `package.json` is `private`, so it can't be published to npm. EDSX Kit is the npm package (`edsx-kit`), and the app bundles it.
 
 ## Desktop installers
 
