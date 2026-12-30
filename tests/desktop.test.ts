@@ -47,7 +47,7 @@ describe("app updates", () => {
 		expect(isSignedBuild("not json")).toBe(false);
 	});
 	it("links the installer for this machine from the latest release", () => {
-		const base = "https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/";
+		const base = "https://github.com/piotrgodycki/edsx-studio/releases/latest/download/";
 		expect(downloadUrl("darwin", "arm64")).toBe(`${base}EDSX-Studio-mac-arm64.dmg`);
 		expect(downloadUrl("darwin", "x64")).toBe(`${base}EDSX-Studio-mac-x64.dmg`);
 		expect(downloadUrl("win32", "x64")).toBe(`${base}EDSX-Studio-win-x64.exe`);
@@ -61,6 +61,13 @@ describe("app updates", () => {
 		expect(path.basename(downloadUrl("win32", "x64"))).toBe(
 			name({ os: "win", arch: "x64", ext: "exe" }),
 		);
+	});
+	it("looks for updates in the repository the installers are linked from", () => {
+		const { owner, repo } = [pkg.build.publish].flat()[0];
+		expect(downloadUrl("darwin", "arm64")).toContain(
+			`https://github.com/${owner}/${repo}/releases/`,
+		);
+		expect(pkg.repository.url).toContain(`/${owner}/${repo}.git`);
 	});
 	it("keeps the ids an installed app's data and updates depend on", () => {
 		expect(pkg.name).toBe("aem-eds-studio");

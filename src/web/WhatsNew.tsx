@@ -123,7 +123,7 @@ function WhatsNewDialog(props: {
 				<div className="row setup-foot">
 					<a
 						className="small"
-						href={`https://github.com/piotrgodycki/aem-eds-studio/releases/tag/v${version}`}
+						href={`https://github.com/piotrgodycki/edsx-studio/releases/tag/v${version}`}
 						target="_blank"
 						rel="noreferrer"
 					>

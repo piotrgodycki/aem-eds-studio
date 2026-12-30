@@ -4,7 +4,7 @@
 //   node scripts/changelog-release.mjs <version> [YYYY-MM-DD] [file]
 import { readFileSync, writeFileSync } from "node:fs";
 
-const REPO = "https://github.com/piotrgodycki/aem-eds-studio";
+const REPO = "https://github.com/piotrgodycki/edsx-studio";
 
 /** The CHANGELOG with Unreleased released as `version`. Throws when Unreleased is empty. */
 export function release(text, version, date) {

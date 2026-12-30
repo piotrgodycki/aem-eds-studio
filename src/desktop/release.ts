@@ -1,6 +1,6 @@
 // Release facts the updater needs, kept free of Electron so they can be tested.
 
-const REPO = "piotrgodycki/aem-eds-studio";
+const REPO = "piotrgodycki/edsx-studio";
 
 /** The installer a user downloads by hand when the app can't update itself. */
 export function downloadUrl(platform: string, arch: string): string {

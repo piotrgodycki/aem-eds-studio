@@ -11,7 +11,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
-The installer names carry no version (`EDSX-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the EDSX Kit site use these links. A release also holds the Mac installers under the names from before the rename (`AEM-EDS-Studio-…`), because older versions of the app and links elsewhere ask for those.
+The installer names carry no version (`EDSX-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/edsx-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the EDSX Kit site use these links. A release also holds the Mac installers under the names from before the rename (`AEM-EDS-Studio-…`), because older versions of the app and links elsewhere ask for those.
 
 To release, use **Actions → Release → Run workflow**, choose `patch`, `minor` or `major`, and run it. One run does everything:
 
@@ -26,6 +26,8 @@ One repository setting is needed once: **Settings → Actions → General → Wo
 ## Names that stay
 
 The studio was AEM EDS Studio before it became EDSX Studio (STUDIO-590). An update from the old name keeps a person's projects and sign-ins only because these did not change with it: the bundle id `com.piotrgodycki.aemedsstudio`, `name` in `package.json` (Electron names the app's data folder after it), the name the app gives itself for the keychain (`makeOwnKeychainKey` in `src/desktop/main.ts`), the folder `~/.aem-eds-studio` and the AEM connection `aem-eds-studio`. An exported project file says `aem-eds-studio/project` as before. Someone who installs from the `.dmg` instead of updating has both apps in Applications, sharing the same data, and can delete AEM EDS Studio.
+
+The repository was `piotrgodycki/aem-eds-studio` before STUDIO-592. Apps up to 0.4.15 look for updates under that name and follow GitHub's redirect, so never create another repository with it.
 
 ## In-app updates
 

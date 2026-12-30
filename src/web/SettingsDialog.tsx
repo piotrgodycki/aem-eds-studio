@@ -441,7 +441,7 @@ export function SettingsDialog(props: {
 						<Row label="License" hint="MIT License · © 2026 Piotr Godycki">
 							<a
 								className="btn btn-outline btn-sm"
-								href="https://github.com/piotrgodycki/aem-eds-studio/blob/main/LICENSE"
+								href="https://github.com/piotrgodycki/edsx-studio/blob/main/LICENSE"
 								target="_blank"
 								rel="noreferrer"
 							>

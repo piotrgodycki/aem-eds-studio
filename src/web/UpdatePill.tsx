@@ -100,7 +100,7 @@ export function UpdatePill() {
 				</button>
 				<a
 					className="small"
-					href={`https://github.com/piotrgodycki/aem-eds-studio/releases/tag/v${update.version}`}
+					href={`https://github.com/piotrgodycki/edsx-studio/releases/tag/v${update.version}`}
 					target="_blank"
 					rel="noreferrer"
 				>

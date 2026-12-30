@@ -14,8 +14,8 @@ const before = `# Changelog
 ### Added
 - **Updates** (STUDIO-26).
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.3.0...main
-[0.3.0]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.2.0...v0.3.0
+[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.3.0...main
+[0.3.0]: https://github.com/piotrgodycki/edsx-studio/compare/v0.2.0...v0.3.0
 `;
 
 describe("Release workflow: CHANGELOG", () => {
@@ -25,7 +25,7 @@ describe("Release workflow: CHANGELOG", () => {
 			"## [Unreleased]\n\n## [0.3.1] - 2026-11-08\n\n### Added\n- **Side menu** (STUDIO-39).",
 		);
 		expect(out).toContain(
-			"[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.3.1...main\n[0.3.1]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.3.0...v0.3.1\n[0.3.0]:",
+			"[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.3.1...main\n[0.3.1]: https://github.com/piotrgodycki/edsx-studio/compare/v0.3.0...v0.3.1\n[0.3.0]:",
 		);
 		expect(notes(out, "0.3.1")).toBe("### Added\n- **Side menu** (STUDIO-39).");
 		expect(notes(out, "0.3.0")).toBe("### Added\n- **Updates** (STUDIO-26).");
