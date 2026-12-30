@@ -1,6 +1,6 @@
 # Releases and signing
 
-The studio ships only as the desktop app; `package.json` is `private`, so it can't be published to npm. aem-eds-kit is the npm package, and the app bundles it.
+The studio ships only as the desktop app; `package.json` is `private`, so it can't be published to npm. EDSX Kit is the npm package (`aem-eds-kit`), and the app bundles it.
 
 ## Desktop installers
 
@@ -11,7 +11,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
-The installer names carry no version (`AEM-EDS-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the aem-eds-kit site use these links.
+The installer names carry no version (`EDSX-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the EDSX Kit site use these links. A release also holds the Mac installers under the names from before the rename (`AEM-EDS-Studio-…`), because older versions of the app and links elsewhere ask for those.
 
 To release, use **Actions → Release → Run workflow**, choose `patch`, `minor` or `major`, and run it. One run does everything:
 
@@ -22,6 +22,10 @@ To release, use **Actions → Release → Run workflow**, choose `patch`, `minor
 One repository setting is needed once: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Without it the run stops at step 1 and says so.
 
 *Unreleased* has to hold something; the run stops if there's nothing to release. The Desktop workflow still runs on its own: *Run workflow* with a version already in `package.json`, or a pushed `v*` tag, makes a draft release. Pull requests only build.
+
+## Names that stay
+
+The studio was AEM EDS Studio before it became EDSX Studio (STUDIO-590). An update from the old name keeps a person's projects and sign-ins only because these did not change with it: the bundle id `com.piotrgodycki.aemedsstudio`, `name` in `package.json` (Electron names the app's data folder after it), the name the app gives itself for the keychain (`makeOwnKeychainKey` in `src/desktop/main.ts`), the folder `~/.aem-eds-studio` and the AEM connection `aem-eds-studio`. An exported project file says `aem-eds-studio/project` as before. Someone who installs from the `.dmg` instead of updating has both apps in Applications, sharing the same data, and can delete AEM EDS Studio.
 
 ## In-app updates
 
@@ -54,6 +58,6 @@ To check signing without a release, run **Actions → Desktop → Run workflow**
 
 ## GitHub sign-in
 
-*Connect GitHub* uses the GitHub App **AEM EDS Studio** (Client ID `Iv23liUxSiQhb4ma5CnD`, public, in `BUILT_IN_CLIENT_ID` in `src/server/github-auth.ts`; the install page is `github.com/apps/aem-eds-studio`). A GitHub App, unlike an OAuth App, reaches only the repositories the user installs it on.
+*Connect GitHub* uses the GitHub App **AEM EDS Studio**, still under the studio's old name (Client ID `Iv23liUxSiQhb4ma5CnD`, public, in `BUILT_IN_CLIENT_ID` in `src/server/github-auth.ts`; the install page is `github.com/apps/aem-eds-studio`). A GitHub App, unlike an OAuth App, reaches only the repositories the user installs it on.
 
 Its settings (github.com → Settings → Developer settings → GitHub Apps): **Device Flow** on, **Expire user authorization tokens** on, no callback URL, webhook off, no events. Repository permissions: Contents and Pull requests read and write, Issues read, Metadata read; nothing for organisations or the account. Installable on any account. There is no client secret and no private key: the device flow, and refreshing its tokens, need neither. Without a keychain (the browser mode), the developer sets `GITHUB_TOKEN`; `STUDIO_GITHUB_CLIENT_ID` overrides the Client ID for testing.

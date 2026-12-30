@@ -196,8 +196,7 @@ export function acceptedIssue(v: unknown) {
 	return { kind: kindOf(b.kind), title: titleOf(b.title), body };
 }
 
-const FOOTER =
-	"Written with aem-eds-studio's agent from the Manager's notes, and accepted by them.";
+const FOOTER = "Written with EDSX Studio's agent from the Manager's notes, and accepted by them.";
 
 export const githubBody = (markdown: string) => `${markdown}\n\n---\n_${FOOTER}_`;
 

@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="96" height="96" alt="AEM EDS Studio">
+  <img src="docs/assets/icon.png" width="96" height="96" alt="EDSX Studio">
 </p>
 
-<h1 align="center">AEM EDS Studio</h1>
+<h1 align="center">EDSX Studio</h1>
 
 <p align="center">
-  Turn designs and plain words into AEM Edge Delivery blocks with your AI agent.<br>
+  <b>For use with Adobe® Experience Manager software</b><br>
+  Turn designs and plain words into blocks for Edge Delivery Services with your AI agent.<br>
   Anyone on the team takes a feature from idea to pull request. Developers review and merge. For macOS.
 </p>
 
@@ -17,12 +18,12 @@
 <p align="center">
   <a href="https://github.com/piotrgodycki/aem-eds-studio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/piotrgodycki/aem-eds-studio?color=ff5a36"></a>
   <a href="https://github.com/piotrgodycki/aem-eds-studio/actions/workflows/desktop.yml"><img alt="Desktop build" src="https://github.com/piotrgodycki/aem-eds-studio/actions/workflows/desktop.yml/badge.svg"></a>
-  <a href="https://www.npmjs.com/package/aem-eds-kit"><img alt="Engine: aem-eds-kit" src="https://img.shields.io/npm/v/aem-eds-kit?label=engine%20aem-eds-kit&color=1d1d1a"></a>
+  <a href="https://www.npmjs.com/package/aem-eds-kit"><img alt="Engine: EDSX Kit" src="https://img.shields.io/npm/v/aem-eds-kit?label=engine%20EDSX%20Kit&color=1d1d1a"></a>
 </p>
 
 ![A project: the side menu with every screen and the role, and the agent's answer about the blocks in the chat](docs/assets/chat.png)
 
-Describe a block or paste a design link; your AI agent builds it, you review it, a developer accepts it. Engine: **[aem-eds-kit](https://github.com/piotrgodycki/aem-eds-kit)**.
+Describe a block or paste a design link; your AI agent builds it, you review it, a developer accepts it. Engine: **[EDSX Kit](https://github.com/piotrgodycki/aem-eds-kit)**.
 
 ## What it does
 
@@ -58,6 +59,10 @@ pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 `pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). CI also runs the test review gate: a pull request that changes `tests/` names who wrote the tests, who reviewed them (a different model or a person) and where the code was broken to see a test fail. The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
 
 Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [the site](docs/site.md), [changelog](CHANGELOG.md).
+
+## Trademarks
+
+An independent project, not affiliated with, endorsed or sponsored by Adobe. Adobe is either a registered trademark or a trademark of Adobe in the United States and/or other countries.
 
 ## License
 

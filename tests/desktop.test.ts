@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentEnv, fullPath, parseEnv } from "../src/desktop/env.js";
 import { downloadUrl, isSignedBuild, updatesInPlace } from "../src/desktop/release.js";
 import { resetEds, resolveEds } from "../src/server/eds.js";
 
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
 const fake = path.join(path.dirname(new URL(import.meta.url).pathname), "fixtures", "fake-eds.mjs");
 
 describe("desktop app helpers", () => {
@@ -46,9 +48,27 @@ describe("app updates", () => {
 	});
 	it("links the installer for this machine from the latest release", () => {
 		const base = "https://github.com/piotrgodycki/aem-eds-studio/releases/latest/download/";
-		expect(downloadUrl("darwin", "arm64")).toBe(`${base}AEM-EDS-Studio-mac-arm64.dmg`);
-		expect(downloadUrl("darwin", "x64")).toBe(`${base}AEM-EDS-Studio-mac-x64.dmg`);
-		expect(downloadUrl("win32", "x64")).toBe(`${base}AEM-EDS-Studio-win-x64.exe`);
+		expect(downloadUrl("darwin", "arm64")).toBe(`${base}EDSX-Studio-mac-arm64.dmg`);
+		expect(downloadUrl("darwin", "x64")).toBe(`${base}EDSX-Studio-mac-x64.dmg`);
+		expect(downloadUrl("win32", "x64")).toBe(`${base}EDSX-Studio-win-x64.exe`);
+	});
+	it("links the file names the build gives the installers", () => {
+		const name = (parts: Record<string, string>) =>
+			pkg.build.artifactName.replace(/\$\{(\w+)\}/g, (_: string, part: string) => parts[part]);
+		expect(path.basename(downloadUrl("darwin", "arm64"))).toBe(
+			name({ os: "mac", arch: "arm64", ext: "dmg" }),
+		);
+		expect(path.basename(downloadUrl("win32", "x64"))).toBe(
+			name({ os: "win", arch: "x64", ext: "exe" }),
+		);
+	});
+	it("keeps the ids an installed app's data and updates depend on", () => {
+		expect(pkg.name).toBe("aem-eds-studio");
+		// Electron would name the data folder after it.
+		expect(pkg.productName).toBeUndefined();
+		expect(pkg.build.appId).toBe("com.piotrgodycki.aemedsstudio");
+		const main = readFileSync(new URL("../src/desktop/main.ts", import.meta.url), "utf-8");
+		expect(main).toContain('app.setName("AEM EDS Studio")');
 	});
 });
 

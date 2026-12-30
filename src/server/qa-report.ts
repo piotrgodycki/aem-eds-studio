@@ -139,7 +139,7 @@ export function issueBody(r: QaReport, screenshot: string, more = ""): string {
 		...(more ? [more.trim()] : []),
 		"",
 		"---",
-		"_Reported from aem-eds-studio's review (Select)._",
+		"_Reported from EDSX Studio's review (Select)._",
 	].join("\n");
 }
 
@@ -161,7 +161,7 @@ export function jiraBody(r: QaReport): string {
 			"",
 		]),
 		...(rows.length ? ["||Value||Setting||", ...rows, ""] : []),
-		"_Reported from aem-eds-studio's review (Select). The screenshots are attached._",
+		"_Reported from EDSX Studio's review (Select). The screenshots are attached._",
 	].join("\n");
 }
 
@@ -184,6 +184,6 @@ export function htmlBody(r: QaReport): string {
 				`<h3>${list.title}</h3><ul>${list.lines.map((line) => `<li>☐ ${escapeHtml(line)}</li>`).join("")}</ul>`,
 		),
 		rows ? `<table>${rows}</table>` : "",
-		"<p><i>Reported from aem-eds-studio's review (Select).</i></p>",
+		"<p><i>Reported from EDSX Studio's review (Select).</i></p>",
 	].join("");
 }

@@ -32,10 +32,10 @@ export interface AgentInfo {
 const SIGN_IN_HERE = new Set(["claude", "codex"]);
 
 async function engineCheck(): Promise<SetupCheck> {
-	const base = { id: "engine", need: "required", title: "Engine (aem-eds-kit)" } as const;
+	const base = { id: "engine", need: "required", title: "Engine (EDSX Kit)" } as const;
 	try {
 		const eds = await resolveEds();
-		return { ...base, ok: true, detail: `aem-eds-kit ${eds.version}` };
+		return { ...base, ok: true, detail: `EDSX Kit ${eds.version}` };
 	} catch (err) {
 		return {
 			...base,

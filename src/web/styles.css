@@ -1,4 +1,4 @@
-/* aem-eds-studio: the aem-eds-kit site's look (site/styles.css): always dark,
+/* EDSX Studio: the EDSX Kit site's look (site/styles.css): always dark,
    Geist / Geist Mono, the >_ mark, accent #ff5a36 with ink text. */
 
 :root {
@@ -137,8 +137,19 @@ p {
 .mark-cur {
 	display: inline-block;
 }
+.lockup-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	white-space: nowrap;
+}
+.lockup-text small {
+	font-size: 10.5px;
+	line-height: 1.2;
+	color: var(--muted);
+}
 .wordmark {
-	font: 500 16px var(--mono);
+	font: 500 16px / 1.15 var(--mono);
 	letter-spacing: -0.03em;
 	background:
 		linear-gradient(

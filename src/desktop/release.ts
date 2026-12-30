@@ -6,8 +6,8 @@ const REPO = "piotrgodycki/aem-eds-studio";
 export function downloadUrl(platform: string, arch: string): string {
 	const name =
 		platform === "darwin"
-			? `AEM-EDS-Studio-mac-${arch === "arm64" ? "arm64" : "x64"}.dmg`
-			: "AEM-EDS-Studio-win-x64.exe";
+			? `EDSX-Studio-mac-${arch === "arm64" ? "arm64" : "x64"}.dmg`
+			: "EDSX-Studio-win-x64.exe";
 	return `https://github.com/${REPO}/releases/latest/download/${name}`;
 }
 

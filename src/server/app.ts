@@ -1418,7 +1418,7 @@ export function createApp(opts: {
 				repo,
 				branch,
 				`Tracking: the ${name} event`,
-				`The \`${name}\` event's fields, saved from aem-eds-studio: \`.edsrc.json\` (\`events\`) and every block that pushes it, written by \`eds track event\`.`,
+				`The \`${name}\` event's fields, saved from EDSX Studio: \`.edsrc.json\` (\`events\`) and every block that pushes it, written by \`eds track event\`.`,
 			),
 		);
 	});
@@ -1843,7 +1843,7 @@ export function createApp(opts: {
 			repo,
 			branch,
 			"Tracking: page_meta properties",
-			"The properties every page pushes in `page_meta` before GTM and GA load, saved from aem-eds-studio: `.edsrc.json` (`pageMeta`), `scripts/page-meta.js` written from it, and the functions in `scripts/page-meta-custom.js`.\n\nGenerated with `eds track page`.",
+			"The properties every page pushes in `page_meta` before GTM and GA load, saved from EDSX Studio: `.edsrc.json` (`pageMeta`), `scripts/page-meta.js` written from it, and the functions in `scripts/page-meta-custom.js`.\n\nGenerated with `eds track page`.",
 		);
 		return c.json(pull);
 	});

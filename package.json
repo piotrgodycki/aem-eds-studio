@@ -2,7 +2,7 @@
 	"name": "aem-eds-studio",
 	"version": "0.4.15",
 	"private": true,
-	"description": "The desktop studio for aem-eds-kit: developers, managers and clients turn designs into AEM Edge Delivery blocks, review them in rounds and accept them into the repository. Ships as .dmg/.exe, not on npm.",
+	"description": "The desktop studio for EDSX Kit, for use with Adobe Experience Manager software: developers, managers and clients turn designs into Edge Delivery Services blocks, review them in rounds and accept them into the repository. Ships as .dmg/.exe, not on npm.",
 	"type": "module",
 	"license": "MIT",
 	"author": "Piotr Godycki",
@@ -55,8 +55,8 @@
 	"main": "dist/desktop/main.js",
 	"build": {
 		"appId": "com.piotrgodycki.aemedsstudio",
-		"productName": "AEM EDS Studio",
-		"artifactName": "AEM-EDS-Studio-${os}-${arch}.${ext}",
+		"productName": "EDSX Studio",
+		"artifactName": "EDSX-Studio-${os}-${arch}.${ext}",
 		"asar": false,
 		"directories": {
 			"output": "release",
@@ -87,7 +87,7 @@
 			"category": "public.app-category.developer-tools"
 		},
 		"dmg": {
-			"title": "AEM EDS Studio ${version}"
+			"title": "EDSX Studio ${version}"
 		},
 		"win": {
 			"target": [

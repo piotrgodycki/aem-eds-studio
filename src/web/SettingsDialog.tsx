@@ -426,12 +426,15 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "about" && (
 				<>
-					<PaneHead title="About" lead="What is running here." />
+					<PaneHead
+						title="About"
+						lead="What is running here. For use with Adobe® Experience Manager software."
+					/>
 					<Group>
-						<Row label="Engine" hint="Runs on the eds command line from aem-eds-kit.">
+						<Row label="Engine" hint="Runs on the eds command line from EDSX Kit.">
 							<span className="mono small">
 								{status?.eds.ok
-									? `aem-eds-kit ${status.eds.version}`
+									? `EDSX Kit ${status.eds.version}`
 									: (status?.eds.error ?? "Checking…")}
 							</span>
 						</Row>
