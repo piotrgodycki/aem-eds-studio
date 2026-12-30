@@ -1,6 +1,7 @@
 name: Desktop
 run-name: ${{ inputs.version && format('Build and release v{0}', inputs.version) || (startsWith(github.ref, 'refs/tags/v') && format('Release {0}', github.ref_name)) || format('Desktop build · {0}', github.event.pull_request.title || github.ref_name) }}
-# Builds the desktop app on real macOS and Windows runners and starts each
+# Builds the desktop app on real runners (macOS, and Windows too when it isn't
+# a release: releases are macOS only, STUDIO-586) and starts each
 # packaged app in smoke mode (server up, bundled eds runs a real command).
 # Releases normally come from the Release workflow (release.yml), which bumps
 # the version and calls this one. It can also run on its own: Actions → Desktop
@@ -77,14 +78,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            platform: mac
-            app: release/mac-arm64/AEM EDS Studio.app/Contents/MacOS/AEM EDS Studio
-          - os: windows-latest
-            platform: win
-            app: release/win-unpacked/AEM EDS Studio.exe
-    runs-on: ${{ matrix.os }}
+        # Windows isn't released for now. Pull requests still build it, so it can come back.
+        platform: ${{ fromJSON(needs.check.outputs.tag && '["mac"]' || '["mac", "win"]') }}
+    runs-on: ${{ matrix.platform == 'mac' && 'macos-latest' || 'windows-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,7 +130,7 @@ jobs:
             mkdir -p "$AEM_EDS_STUDIO_HOME"
             printf 'v10old' > "$AEM_EDS_STUDIO_HOME/github-token.enc"
           fi
-          "${{ matrix.app }}" || true
+          "${{ matrix.platform == 'mac' && 'release/mac-arm64/AEM EDS Studio.app/Contents/MacOS/AEM EDS Studio' || 'release/win-unpacked/AEM EDS Studio.exe' }}" || true
           cat "$STUDIO_SMOKE"
           node -e 'const r=require(process.env.STUDIO_SMOKE); if(!r.ok){console.error("smoke test failed");process.exit(1)}'
 
@@ -161,7 +157,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      # macOS only for now. Windows is still built and smoke-tested above, so it can come back.
       - uses: actions/download-artifact@v8
         with:
           name: aem-eds-studio-mac

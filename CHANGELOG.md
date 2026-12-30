@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- A release builds only the macOS app. The Windows one was built and tested each time but never released. Pull requests that can change packaging still build it (STUDIO-586)
+
 ## [0.4.15] - 2026-12-29
 
 ### Security
