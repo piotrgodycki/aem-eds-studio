@@ -1,6 +1,6 @@
 /**
  * "Connect GitHub" without a client secret: the device flow of the GitHub App
- * "AEM EDS Studio". The studio asks GitHub for a short code, the user enters it
+ * "EDSX Studio". The studio asks GitHub for a short code, the user enters it
  * on github.com, and the studio polls until GitHub hands over a token. The
  * token goes to a TokenStore (the desktop app's is the system keychain through
  * Electron's safeStorage) and never to the page.
@@ -11,9 +11,10 @@
  */
 import { InputError } from "./validate.js";
 
-/** The GitHub App "AEM EDS Studio" (device flow on). Its Client ID is public. */
+/** The GitHub App "EDSX Studio" (device flow on). Its Client ID is public. */
 const BUILT_IN_CLIENT_ID = "Iv23liUxSiQhb4ma5CnD";
-const APP_SLUG = "aem-eds-studio";
+/** GitHub makes it from the app's name, so renaming the app moves its page. */
+const APP_SLUG = "edsx-studio";
 
 export const clientId = () => process.env.STUDIO_GITHUB_CLIENT_ID || BUILT_IN_CLIENT_ID;
 

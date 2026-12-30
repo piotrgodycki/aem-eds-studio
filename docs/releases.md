@@ -60,6 +60,6 @@ To check signing without a release, run **Actions → Desktop → Run workflow**
 
 ## GitHub sign-in
 
-*Connect GitHub* uses the GitHub App **AEM EDS Studio**, still under the studio's old name (Client ID `Iv23liUxSiQhb4ma5CnD`, public, in `BUILT_IN_CLIENT_ID` in `src/server/github-auth.ts`; the install page is `github.com/apps/aem-eds-studio`). A GitHub App, unlike an OAuth App, reaches only the repositories the user installs it on.
+*Connect GitHub* uses the GitHub App **EDSX Studio** (Client ID `Iv23liUxSiQhb4ma5CnD`, public, in `BUILT_IN_CLIENT_ID` in `src/server/github-auth.ts`; the install page is `github.com/apps/edsx-studio`. GitHub makes that address from the app's name, so change `APP_SLUG` there when the app is renamed). A GitHub App, unlike an OAuth App, reaches only the repositories the user installs it on.
 
 Its settings (github.com → Settings → Developer settings → GitHub Apps): **Device Flow** on, **Expire user authorization tokens** on, no callback URL, webhook off, no events. Repository permissions: Contents and Pull requests read and write, Issues read, Metadata read; nothing for organisations or the account. Installable on any account. There is no client secret and no private key: the device flow, and refreshing its tokens, need neither. Without a keychain (the browser mode), the developer sets `GITHUB_TOKEN`; `STUDIO_GITHUB_CLIENT_ID` overrides the Client ID for testing.
