@@ -221,7 +221,8 @@ describe("studio API", () => {
 			{ id: "git" },
 			{ id: "agent", ok: true },
 			{ id: "github", ok: false },
-			{ id: "figma" },
+			// No keychain here, so nothing to connect: FIGMA_TOKEN is the way.
+			{ id: "figma", detail: expect.stringMatching(/FIGMA_TOKEN/) },
 		]);
 	});
 

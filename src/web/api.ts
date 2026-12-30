@@ -28,6 +28,7 @@ export interface SetupCheck {
 	fix?:
 		| { kind: "signin"; agent: string }
 		| { kind: "github" }
+		| { kind: "figma" }
 		| { kind: "command"; command: string }
 		| { kind: "link"; url: string; label: string };
 }
