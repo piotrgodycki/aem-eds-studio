@@ -63,7 +63,7 @@ function DeviceFrame(props: {
 	kind: DeviceKind;
 	title: string;
 	grow?: boolean;
-	/** Select mode: hovering outlines elements, a click picks one (aem-eds-kit's preview frame). */
+	/** Select mode: hovering outlines elements, a click picks one (EDSX Kit's preview frame). */
 	picking: boolean;
 	/** The elements already picked, numbered on the preview. */
 	pins: Array<{ n: number; selector: string }>;

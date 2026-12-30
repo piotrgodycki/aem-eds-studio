@@ -18,7 +18,7 @@
 <p align="center">
   <a href="https://github.com/piotrgodycki/edsx-studio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/piotrgodycki/edsx-studio?color=ff5a36"></a>
   <a href="https://github.com/piotrgodycki/edsx-studio/actions/workflows/desktop.yml"><img alt="Desktop build" src="https://github.com/piotrgodycki/edsx-studio/actions/workflows/desktop.yml/badge.svg"></a>
-  <a href="https://www.npmjs.com/package/aem-eds-kit"><img alt="Engine: EDSX Kit" src="https://img.shields.io/npm/v/aem-eds-kit?label=engine%20EDSX%20Kit&color=1d1d1a"></a>
+  <a href="https://www.npmjs.com/package/edsx-kit"><img alt="Engine: EDSX Kit" src="https://img.shields.io/npm/v/edsx-kit?label=engine%20EDSX%20Kit&color=1d1d1a"></a>
 </p>
 
 ![A project: the side menu with every screen and the role, and the agent's answer about the blocks in the chat](docs/assets/chat.png)

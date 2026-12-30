@@ -34,6 +34,23 @@ describe("desktop app helpers", () => {
 	});
 });
 
+describe("the eds the app comes with", () => {
+	it("is the edsx-kit it depends on, and it runs", async () => {
+		const own = process.env.EDS_BIN;
+		delete process.env.EDS_BIN;
+		resetEds();
+		try {
+			const eds = await resolveEds();
+			expect(eds.prefix[0]).toContain(path.join("node_modules", "edsx-kit", "dist", "bin"));
+			const kit = path.resolve(eds.prefix[0] ?? "", "../../../package.json");
+			expect(eds.version).toBe(JSON.parse(readFileSync(kit, "utf-8")).version);
+		} finally {
+			if (own) process.env.EDS_BIN = own;
+			resetEds();
+		}
+	});
+});
+
 describe("app updates", () => {
 	it("updates in place everywhere but on an unsigned Mac", () => {
 		expect(updatesInPlace("win32", false)).toBe(true);

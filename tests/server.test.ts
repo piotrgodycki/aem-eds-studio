@@ -234,7 +234,9 @@ describe("studio API", () => {
 			expect(r.json.eds).toMatchObject({
 				ok: false,
 				min: "0.4.186",
-				error: expect.stringMatching(/0\.4\.185 is too old: the studio needs 0\.4\.186 or newer/),
+				error: expect.stringMatching(
+					/0\.4\.185 is too old: the studio needs 0\.4\.186 or newer.*npm i -g edsx-kit$/,
+				),
 			});
 		} finally {
 			// A failure here must not leave the old version for the tests that follow.
