@@ -11,19 +11,19 @@
 </p>
 
 <p align="center">
-  <a href="https://piotrgodycki.github.io/aem-eds-studio/"><img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/macOS-Apple%20Silicon-ff5a36?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://piotrgodycki.github.io/aem-eds-studio/"><img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/macOS-Intel-1d1d1a?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://piotrgodycki.github.io/edsx-studio/"><img alt="Download for macOS (Apple Silicon)" src="https://img.shields.io/badge/macOS-Apple%20Silicon-ff5a36?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://piotrgodycki.github.io/edsx-studio/"><img alt="Download for macOS (Intel)" src="https://img.shields.io/badge/macOS-Intel-1d1d1a?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/piotrgodycki/aem-eds-studio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/piotrgodycki/aem-eds-studio?color=ff5a36"></a>
-  <a href="https://github.com/piotrgodycki/aem-eds-studio/actions/workflows/desktop.yml"><img alt="Desktop build" src="https://github.com/piotrgodycki/aem-eds-studio/actions/workflows/desktop.yml/badge.svg"></a>
+  <a href="https://github.com/piotrgodycki/edsx-studio/releases"><img alt="Release" src="https://img.shields.io/github/v/release/piotrgodycki/edsx-studio?color=ff5a36"></a>
+  <a href="https://github.com/piotrgodycki/edsx-studio/actions/workflows/desktop.yml"><img alt="Desktop build" src="https://github.com/piotrgodycki/edsx-studio/actions/workflows/desktop.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/aem-eds-kit"><img alt="Engine: EDSX Kit" src="https://img.shields.io/npm/v/aem-eds-kit?label=engine%20EDSX%20Kit&color=1d1d1a"></a>
 </p>
 
 ![A project: the side menu with every screen and the role, and the agent's answer about the blocks in the chat](docs/assets/chat.png)
 
-Describe a block or paste a design link; your AI agent builds it, you review it, a developer accepts it. Engine: **[EDSX Kit](https://github.com/piotrgodycki/aem-eds-kit)**.
+Describe a block or paste a design link; your AI agent builds it, you review it, a developer accepts it. Engine: **[EDSX Kit](https://github.com/piotrgodycki/edsx-kit)**.
 
 ## What it does
 
@@ -42,7 +42,7 @@ You can follow a project from your phone, and share one setup with the whole tea
 
 ## Install
 
-Download from the [site](https://piotrgodycki.github.io/aem-eds-studio/) or [Releases](https://github.com/piotrgodycki/aem-eds-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node. The site's [guide for teams](https://piotrgodycki.github.io/aem-eds-studio/guide.html) walks through the setup. [How to use the studio](https://piotrgodycki.github.io/aem-eds-studio/how-to.html) goes task by task, with where to click.
+Download from the [site](https://piotrgodycki.github.io/edsx-studio/) or [Releases](https://github.com/piotrgodycki/edsx-studio/releases). The app is for macOS, signed and notarised. You need an agent signed in with your account and `git`; no Node. The site's [guide for teams](https://piotrgodycki.github.io/edsx-studio/guide.html) walks through the setup. [How to use the studio](https://piotrgodycki.github.io/edsx-studio/how-to.html) goes task by task, with where to click.
 
 ## Development
 

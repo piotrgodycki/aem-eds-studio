@@ -1,7 +1,7 @@
 // The studio's site: the typed headline, the five steps, the screens in the app window, the roles, the
 // download links and the latest version's number.
 (() => {
-	const REPO = "piotrgodycki/aem-eds-studio";
+	const REPO = "piotrgodycki/edsx-studio";
 
 	// ── The headline ──
 	// Typed out letter by letter, with a longer stop at the end of a line. The

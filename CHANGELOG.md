@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - The studio is now EDSX Studio: Adobe doesn't allow its marks, or a short form of them, in the name of someone else's product. The app updates as usual and keeps your projects, settings and sign-ins. The command line it runs on is EDSX Kit (STUDIO-590)
+- The repository is now `piotrgodycki/edsx-studio` and the site <https://piotrgodycki.github.io/edsx-studio/>. The app looks for updates there. Versions installed before keep updating, because GitHub sends the old address to the new one (STUDIO-592)
 - A release builds only the macOS app. The Windows one was built and tested each time but never released. Pull requests that can change packaging still build it (STUDIO-586)
 - A shorter README: 13 sentences on what the studio does in place of the long Features list. The details are in `docs/architecture.md` (STUDIO-587)
 
@@ -32,7 +33,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Connect Figma, in Settings under Connections: sign in on Figma's own page instead of pasting a personal token, and access renews by itself. It goes through your team's own private Figma app: one person creates it once, with the redirect URL and scope shown there, and everyone enters its client ID and secret, which stay in the system keychain. A personal token still works. Needs aem-eds-kit 0.4.167 (STUDIO-549)
 - Migration, a new screen under Site: link the AEM 6.5 or AEM as a Cloud Service project's repository and the studio reads what it holds, with no agent. Every component is sorted into the agent ports it, a standard block, nothing to build or needs a decision, with how often the content uses it. The estimate counts your team's hours for one component, kept on the project, and Copy as an estimate gives it as text. Migrate in chat and Ask in chat start the request for one component. Needs aem-eds-kit 0.4.166 (STUDIO-539)
 - Comments in a review: Select an element, say what is wrong, add pictures and press Comment. It stays pinned there with a number and no agent starts. The list beside the preview has Fix with the agent, for one comment or all of them, and Resolve. For QA, Enter leaves a comment. Comments still open when the pull request is opened go into its description, with their pictures (STUDIO-527)
-- The studio has its own site at https://piotrgodycki.github.io/aem-eds-studio/, written for the whole team: what the studio is, the path from an idea to the live site, the roles, the main screens, setup and questions. The guide for teams moved there from the aem-eds-kit site. A merge to `main` that changes `site/` publishes it (STUDIO-525)
+- The studio has its own site at https://piotrgodycki.github.io/edsx-studio/, written for the whole team: what the studio is, the path from an idea to the live site, the roles, the main screens, setup and questions. The guide for teams moved there from the aem-eds-kit site. A merge to `main` that changes `site/` publishes it (STUDIO-525)
 - The Work board shows the project's Jira issues next to GitHub's cards, when Jira is its tracker. An issue stands in the column its Jira status says: to do, in progress and done as Jira groups them, and within in progress by name (Code Review, In QA, Ready to release). A click opens it with its description and Open in Jira. Its status is changed in Jira. An issue with an open pull request shows as that pull request, with a link to the key. When Jira or GitHub can't be read, the other still shows, with the reason above the board (STUDIO-194)
 - A pull request the studio opens links the Jira issue its branch or title names, e.g. STUDIO-12 for feature/STUDIO-12 (STUDIO-194)
 - New page from a template, on the Templates screen, in the builder and on the Author's Home: a title, a folder and a description, and the page is saved in Document Authoring with the template's blocks and starting content, and previewed. It never replaces a page that exists and isn't published. Fill it in with the agent opens the chat with the request started. Not yet for sites with their pages in AEM. Needs aem-eds-kit 0.4.161 (STUDIO-212)
@@ -539,22 +540,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.15...main
-[0.4.15]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.14...v0.4.15
-[0.4.14]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.13...v0.4.14
-[0.4.13]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.12...v0.4.13
-[0.4.12]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.11...v0.4.12
-[0.4.11]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.10...v0.4.11
-[0.4.10]: https://github.com/piotrgodycki/aem-eds-studio/compare/f924d7d...v0.4.10
-[0.4.9]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.8...f924d7d
-[0.4.8]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.7...v0.4.8
-[0.4.7]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.6...v0.4.7
-[0.4.6]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.5...v0.4.6
-[0.4.5]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.4...v0.4.5
-[0.4.4]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.3...v0.4.4
-[0.4.3]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.2...v0.4.3
-[0.4.2]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/piotrgodycki/aem-eds-studio/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/piotrgodycki/aem-eds-studio/releases/tag/v0.2.0
+[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.15...main
+[0.4.15]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.14...v0.4.15
+[0.4.14]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.13...v0.4.14
+[0.4.13]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.12...v0.4.13
+[0.4.12]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.11...v0.4.12
+[0.4.11]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.10...v0.4.11
+[0.4.10]: https://github.com/piotrgodycki/edsx-studio/compare/f924d7d...v0.4.10
+[0.4.9]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.8...f924d7d
+[0.4.8]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.6...v0.4.7
+[0.4.6]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.5...v0.4.6
+[0.4.5]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.4...v0.4.5
+[0.4.4]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/piotrgodycki/edsx-studio/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/piotrgodycki/edsx-studio/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/piotrgodycki/edsx-studio/releases/tag/v0.2.0
