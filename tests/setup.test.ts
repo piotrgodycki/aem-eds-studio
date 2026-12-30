@@ -65,8 +65,10 @@ describe("GitHub check", () => {
 describe("Figma check", () => {
 	it("offers Connect Figma only where the access can be kept", () => {
 		expect(figmaCheckFor(true, true)).toMatchObject({ ok: true });
+		expect(figmaCheckFor(true, false)).toMatchObject({ ok: true }); // FIGMA_TOKEN
 		expect(figmaCheckFor(true, true).fix).toBeUndefined();
 		expect(figmaCheckFor(false, true)).toMatchObject({ ok: false, fix: { kind: "figma" } });
+		expect(figmaCheckFor(false, true).detail).toMatch(/through MCP or from an export/);
 		const browser = figmaCheckFor(false, false);
 		expect(browser.fix).toBeUndefined();
 		expect(browser.detail).toMatch(/FIGMA_TOKEN/);

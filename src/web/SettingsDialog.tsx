@@ -302,7 +302,10 @@ export function SettingsDialog(props: {
 			title="Studio settings"
 			sections={sections}
 			active={tab}
-			onSelect={setTab}
+			onSelect={(id) => {
+				goToFigma.current = false; // picked in the menu, so Connections opens at its top
+				setTab(id);
+			}}
 			onClose={props.onClose}
 		>
 			{tab === "general" && (
