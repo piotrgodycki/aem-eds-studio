@@ -6,7 +6,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 
 `.github/workflows/desktop.yml` runs on every release, on `v*` tags and on a pull request that can change packaging (`build/`, `package.json`, `pnpm-lock.yaml` or the workflow). A change to `src/` alone is covered by CI's tests:
 
-1. It builds the app on `macos-latest` (`.dmg`, Apple Silicon and Intel) and `windows-latest` (`.exe` installer) with electron-builder.
+1. It builds the app with electron-builder on `macos-latest` (`.dmg`, Apple Silicon and Intel). A run that isn't a release, such as a pull request, also builds the `.exe` installer on `windows-latest`, so Windows can come back.
 2. It starts the packaged app in smoke mode (`STUDIO_SMOKE`). The check passes only if the server answers, the bundled `eds` runs `draft list`, a saved token can be read back, the CHANGELOG is in the app and, on macOS, the app keeps its Dock icon. On a signed macOS build it runs next to a keychain entry left by an unsigned version, so a keychain question fails the build.
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
@@ -16,8 +16,8 @@ The installer names carry no version (`AEM-EDS-Studio-mac-arm64.dmg`, `…-mac-x
 To release, use **Actions → Release → Run workflow**, choose `patch`, `minor` or `major`, and run it. One run does everything:
 
 1. It raises the version in `package.json`, moves the CHANGELOG's *Unreleased* section under `[x.y.z] - <date>` with its compare links (`scripts/changelog-release.mjs`), and lands that on `main`. `main` takes changes only through pull requests, so the workflow opens the PR *Release vx.y.z* and merges it itself; none needs an approval.
-2. It calls the Desktop workflow on that commit: the installers are built and smoke-tested on macOS and Windows.
-3. It publishes the release `vx.y.z`, which creates the tag. The notes are the CHANGELOG section, and the macOS installers and updater files are attached. Windows is built and smoke-tested but not released for now (STUDIO-387). Installed apps update to it. To check a release before it goes out, tick *Keep the release as a draft* and publish it by hand.
+2. It calls the Desktop workflow on that commit: the installers are built and smoke-tested on macOS.
+3. It publishes the release `vx.y.z`, which creates the tag. The notes are the CHANGELOG section, and the macOS installers and updater files are attached. Windows is not released for now (STUDIO-387). Installed apps update to it. To check a release before it goes out, tick *Keep the release as a draft* and publish it by hand.
 
 One repository setting is needed once: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Without it the run stops at step 1 and says so.
 
