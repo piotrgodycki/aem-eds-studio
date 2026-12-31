@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- The Blocks screen shows the header and the footer, with the content of the site's `/nav` and `/footer` pages, where it said they can't be shown alone. It needs EDSX Kit 0.5.6 (STUDIO-604)
 - The site's download buttons give the installer its new name, `EDSX-Studio-mac-arm64.dmg`. They still fetched the copy under the old one (STUDIO-601)
 
 ## [0.4.16] - 2026-12-30
