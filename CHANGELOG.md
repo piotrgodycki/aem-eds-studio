@@ -13,7 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - The live site asks first, and Whole site asks for its domain to be typed
 
 ### Changed
-- The app comes with EDSX Kit 0.5.9, which clears the cache (STUDIO-608)
+- The app comes with EDSX Kit 0.5.10, which clears the cache (STUDIO-608)
 
 ## [0.4.17] - 2026-12-31
 

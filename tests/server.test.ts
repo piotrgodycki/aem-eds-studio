@@ -115,7 +115,7 @@ describe("studio API", () => {
 	it("reports the eds CLI it found", async () => {
 		const r = await req("GET", "/api/status");
 		expect(r.json).toMatchObject({
-			eds: { ok: true, version: "0.5.9" },
+			eds: { ok: true, version: "0.5.10" },
 			github: { connected: false },
 		});
 	});
@@ -228,15 +228,15 @@ describe("studio API", () => {
 
 	it("refuses an eds that is too old", async () => {
 		// The release just below the minimum: a far older one would pass whatever the minimum is.
-		process.env.FAKE_EDS_VERSION = "0.5.8";
+		process.env.FAKE_EDS_VERSION = "0.5.9";
 		resetEds();
 		try {
 			const r = await req("GET", "/api/status");
 			expect(r.json.eds).toMatchObject({
 				ok: false,
-				min: "0.5.9",
+				min: "0.5.10",
 				error: expect.stringMatching(
-					/0\.5\.8 is too old: the studio needs 0\.5\.9 or newer.*npm i -g edsx-kit$/,
+					/0\.5\.9 is too old: the studio needs 0\.5\.10 or newer.*npm i -g edsx-kit$/,
 				),
 			});
 		} finally {

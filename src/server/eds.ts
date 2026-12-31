@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 /** The first EDSX Kit release with everything the studio runs, the last being `eds cdn show`. */
-export const MIN_EDS_VERSION = "0.5.9";
+export const MIN_EDS_VERSION = "0.5.10";
 
 /** aem-eds-kit is the kit's old package. It installs `eds` too, so npm refuses the new one next to it. */
 export const INSTALL_EDS = "npm rm -g aem-eds-kit && npm i -g edsx-kit";
