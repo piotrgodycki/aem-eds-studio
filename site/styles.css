@@ -579,24 +579,18 @@ img {
 	position: relative;
 	z-index: calc(4 - var(--i));
 	display: flex;
-	flex-direction: column;
-	justify-content: center;
+	align-items: center;
 	height: var(--step);
 	padding-left: calc(var(--sheet) * 1.19 + var(--lead) + 20px);
-	color: var(--muted);
-	font-size: 15px;
-	line-height: 1.35;
+	color: var(--text-2);
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
 }
 
 .stack-before .sheet {
 	top: calc((var(--step) - var(--sheet) * 0.65) / 2);
-}
-
-.stack-before b {
-	color: var(--text-2);
-	font-size: 20px;
-	font-weight: 600;
-	letter-spacing: -0.02em;
 }
 
 /* The line from a sheet to whoever holds it: dashed four times before, solid once now. */
@@ -694,16 +688,7 @@ img {
 	border-top: 1px solid var(--paper);
 }
 
-.stack-owner span {
-	display: block;
-	margin-top: 6px;
-	color: var(--text-2);
-	font-size: 16px;
-	line-height: 1.45;
-}
-
-.stack-owner b {
-	display: block;
+.stack-owner p:first-child {
 	font-size: 24px;
 	line-height: var(--title);
 	letter-spacing: -0.03em;
@@ -726,28 +711,6 @@ img {
 .stack.is-waiting .stack-owner {
 	opacity: 0.3;
 	transition: none;
-}
-
-.builders {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-	gap: 32px 40px;
-	margin: 48px 0 0;
-	padding: 0;
-	list-style: none;
-}
-
-.builders h3 {
-	margin-bottom: 8px;
-	font-size: 22px;
-	letter-spacing: -0.02em;
-	font-weight: 600;
-}
-
-.builders p {
-	font-size: 16px;
-	line-height: 1.5;
-	color: var(--text-2);
 }
 
 /* Five steps on one line. The developer's step is the accent one. */
