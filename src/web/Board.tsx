@@ -99,10 +99,22 @@ function keepView(view: View) {
 	}
 }
 
+/** A tile's tooltip: what the tile cuts or leaves out. The title's link covers the tile, so it is there. */
+const about = (card: BoardCard) =>
+	[
+		card.title,
+		[waitsOn(card), card.author, daysAgo(card.updatedAt)].filter(Boolean).join(" · "),
+	].join("\n");
+
 /** The card's title opens its details. As a tile the whole card is the link, and a long title is cut (styles.css). */
 function CardTitle({ card, to, tile }: { card: BoardCard; to: Open; tile?: boolean }) {
 	return (
-		<a href={to(card)} className="board-title board-open" title={card.title} draggable={false}>
+		<a
+			href={to(card)}
+			className="board-title board-open"
+			title={tile ? about(card) : undefined}
+			draggable={false}
+		>
 			{tile ? tileTitle(card.title) : card.title}
 		</a>
 	);
@@ -156,9 +168,7 @@ function CardView(props: {
 			<CardTitle card={card} to={to} tile />
 			<CardTags card={card} status={ownStatus(card)} />
 			<div className="board-meta small muted">
-				<b title={[waitsOn(card), daysAgo(card.updatedAt)].filter(Boolean).join(" · ")}>
-					{personOn(card)}
-				</b>
+				<b>{personOn(card)}</b>
 				{spent && <span className="mono board-time">{spent}</span>}
 			</div>
 			{(props.job || card.paused) && (
@@ -480,6 +490,8 @@ export function Board(props: { projectId: string; card?: string }) {
 							onDrop={(e) => {
 								e.preventDefault();
 								setOver(null);
+								// The dropped tile moves to another column, so its own dragend never comes.
+								setDragged(null);
 								if (dragged && canMove(dragged, col.id)) void move(dragged, col.id);
 							}}
 						>

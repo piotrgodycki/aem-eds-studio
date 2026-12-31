@@ -48,7 +48,10 @@ describe("personOn", () => {
 			expect(on("pr", column)).toBe("marta");
 	});
 	it("names the author once the work is done, whoever was on it", () => {
-		expect(on("issue", "done", ["anna"])).toBe("marta");
+		for (const kind of ["issue", "pr", "jira"] as const) {
+			expect(on(kind, "done")).toBe("marta");
+			expect(on(kind, "done", ["anna"])).toBe("marta");
+		}
 	});
 });
 
@@ -64,6 +67,11 @@ describe("tileTitle", () => {
 			"STUDIO-12 cards",
 			"Release: 0.4",
 			"STUDIO-12: ",
+			"STUDIO-: cards",
+			"studio-12: cards",
+			"A-1: cards",
+			"2A-1: cards",
+			"STUDIO-12 : cards",
 		])
 			expect(tileTitle(title)).toBe(title);
 	});
