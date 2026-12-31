@@ -52,7 +52,9 @@ function ConfirmDialog(props: ConfirmOptions & { onDone: (ok: boolean) => void }
 				</p>
 				{props.typed && (
 					<label className="field confirm-typed">
-						<span>Type {props.typed} to go on</span>
+						<span>
+							Type <strong className="mono">{props.typed}</strong> to go on
+						</span>
 						<input
 							autoComplete="off"
 							spellCheck={false}
