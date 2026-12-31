@@ -341,12 +341,16 @@ describe("the sitemap's settings", () => {
 			(await req("POST", `${url}/checks/sitemap`, { ticket: { type: "bug", number: "2" } })).json;
 		github();
 		expect((await ask()).pull).toEqual(pull);
-		vi.stubGlobal("fetch", async (at: string) =>
-			String(at).endsWith("/pulls")
-				? Response.json({ message: "Validation Failed" }, { status: 422 })
-				: Response.json(String(at).includes("/pulls?") ? [] : { default_branch: "main" }),
-		);
+		const refuse = (status: number, message: string) =>
+			vi.stubGlobal("fetch", async (at: string) =>
+				String(at).endsWith("/pulls")
+					? Response.json({ message }, { status })
+					: Response.json(String(at).includes("/pulls?") ? [] : { default_branch: "main" }),
+			);
+		refuse(422, "Validation Failed");
 		expect(await ask()).toMatchObject({ pull: null });
+		refuse(403, "Not allowed");
+		expect((await ask()).error).toContain("Not allowed");
 	});
 
 	it("are applied to the project's own site", async () => {
