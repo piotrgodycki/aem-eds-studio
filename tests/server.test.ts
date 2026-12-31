@@ -228,7 +228,7 @@ describe("studio API", () => {
 
 	it("refuses an eds that is too old", async () => {
 		// The release just below the minimum: a far older one would pass whatever the minimum is.
-		process.env.FAKE_EDS_VERSION = "0.4.185";
+		process.env.FAKE_EDS_VERSION = "0.5.8";
 		resetEds();
 		try {
 			const r = await req("GET", "/api/status");
@@ -236,7 +236,7 @@ describe("studio API", () => {
 				ok: false,
 				min: "0.5.9",
 				error: expect.stringMatching(
-					/0\.4\.185 is too old: the studio needs 0\.5\.6 or newer.*npm i -g edsx-kit$/,
+					/0\.5\.8 is too old: the studio needs 0\.5\.9 or newer.*npm i -g edsx-kit$/,
 				),
 			});
 		} finally {
