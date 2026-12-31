@@ -40,7 +40,6 @@ export function Projects(props: {
 				<div>
 					<span className="eyebrow">Studio</span>
 					<h1>Projects</h1>
-					<p className="muted">The Edge Delivery sites you work on.</p>
 				</div>
 				{onComputer && (
 					<div className="row">

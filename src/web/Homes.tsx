@@ -251,7 +251,6 @@ function ManagerHome(props: { project: Project; drafts: Draft[] | null }) {
 					<Icon name={copied ? "check" : "copy"} size={14} />{" "}
 					{copied ? "Copied" : "Copy the report"}
 				</button>
-				<span className="muted small">for the status meeting, as text</span>
 			</div>
 		</>
 	);

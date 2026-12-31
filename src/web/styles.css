@@ -1991,11 +1991,7 @@ button.side-label:focus-visible svg,
 	font-size: 22px;
 	letter-spacing: -0.02em;
 }
-.screen-head p {
-	margin: 2px 0 0;
-	max-width: 70ch;
-}
-/* The title with its line, and the screen's main action at the right when it has one. */
+/* The title, and the screen's main action at the right when it has one. */
 .screen-head {
 	display: flex;
 	flex-wrap: wrap;
@@ -5436,6 +5432,9 @@ ul.tour-list {
 	margin: 0 0 10px;
 	font-size: 14px;
 }
+.perf-section h3:last-child {
+	margin-bottom: 0;
+}
 .perf-table {
 	width: 100%;
 	border-collapse: collapse;
@@ -6834,9 +6833,6 @@ a.perf-fn:hover .perf-fn-name {
 .issue-tpl-head h2 {
 	margin: 0;
 	font-size: 17px;
-}
-.issue-tpl-head p {
-	margin: 2px 0 0;
 }
 .issue-tpl-body {
 	display: grid;
@@ -8308,18 +8304,7 @@ label.release-pick {
 	}
 }
 
-/* Analytics: a strip of counts on top and a line under each group. Setup: one fact a row (STUDIO-495). */
-.overview-group {
-	display: flex;
-	align-items: baseline;
-	gap: 10px;
-}
-.overview-group span {
-	font-size: 12px;
-	letter-spacing: 0;
-	text-transform: none;
-	font-weight: 400;
-}
+/* Analytics: a strip of counts on top. Setup: one fact a row (STUDIO-495). */
 .overview-empty {
 	margin: 0;
 }

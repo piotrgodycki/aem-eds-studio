@@ -142,29 +142,29 @@ export function Migration(props: { project: Project; onLink?: () => void }) {
 					<span className="label">The rest of the project</span>
 				</div>
 				<dl className="setup-rows">
-					<Rest label="Templates" hint="Each becomes a page template.">
+					<Rest label="Templates">
 						<strong>{scan.templates.editable + scan.templates.static}</strong>
 						<span className="muted small">
 							{scan.templates.editable} editable, {scan.templates.static} static, {scan.policies}{" "}
 							policies
 						</span>
 					</Rest>
-					<Rest label="Styles" hint="Style System and stylesheets.">
+					<Rest label="Styles">
 						<strong>{scan.styles}</strong>
 						<span className="muted small">
 							styles an author can pick become block variants. {scan.stylesheets} SCSS or LESS files
 							to compile.
 						</span>
 					</Rest>
-					<Rest label="Header and footer" hint="Kept in Experience Fragments.">
+					<Rest label="Header and footer">
 						<strong>{scan.fragments}</strong>
 						<span className="muted small">fragments, one per language and variation.</span>
 					</Rest>
-					<Rest label="Redirects" hint="Dispatcher rules.">
+					<Rest label="Redirects">
 						<strong>{scan.redirects}</strong>
 						<span className="muted small">rules to move into the redirects sheet.</span>
 					</Rest>
-					<Rest label="Backend" hint="Java that runs in AEM.">
+					<Rest label="Backend">
 						<strong>{scan.backend.slingModels} Sling Models</strong>
 						<span
 							className={
@@ -214,13 +214,10 @@ function Fact(props: { label: string; value: string | number; warn?: boolean }) 
 	);
 }
 
-function Rest(props: { label: string; hint: string; children: React.ReactNode }) {
+function Rest(props: { label: string; children: React.ReactNode }) {
 	return (
 		<div className="setup-row">
-			<dt>
-				{props.label}
-				<span className="muted small">{props.hint}</span>
-			</dt>
+			<dt>{props.label}</dt>
 			<dd>{props.children}</dd>
 			<span className="setup-row-action" />
 		</div>

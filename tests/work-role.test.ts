@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ROLE_CHAT } from "../src/web/chatRoles.js";
 import { href, parseRoute } from "../src/web/router.js";
-import { HOME_LEAD, SECTION_GROUPS, SECTIONS } from "../src/web/sections.js";
+import { SECTION_GROUPS, SECTIONS } from "../src/web/sections.js";
 import { ROLES } from "../src/web/workRole.js";
 
 describe("roles", () => {
 	it("opens a project on its chat, with the role's Home next to it", () => {
 		expect(parseRoute(href.project("abc"))).toEqual({ page: "project", id: "abc", tab: "chat" });
 		expect(parseRoute(href.home("abc"))).toEqual({ page: "project", id: "abc", tab: "home" });
-	});
-
-	it("says what Home holds for every role", () => {
-		for (const [role] of ROLES) expect(HOME_LEAD[role]).toMatch(/\.$/);
 	});
 
 	it("shapes the chat's welcome for each role, every starter leading somewhere", () => {
@@ -43,10 +39,5 @@ describe("the project's screens", () => {
 		expect(new Set(SECTIONS.map((s) => s.tab)).size).toBe(SECTIONS.length);
 		for (const s of SECTIONS)
 			expect(parseRoute(s.link("abc"))).toEqual({ page: "project", id: "abc", tab: s.tab });
-	});
-
-	it("says what every screen is for, the chat and Home apart", () => {
-		for (const s of SECTIONS.filter((x) => x.tab !== "chat" && x.tab !== "home"))
-			expect(s.lead.length).toBeGreaterThan(20);
 	});
 });

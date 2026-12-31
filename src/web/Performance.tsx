@@ -219,9 +219,7 @@ function Scale(props: { metric: Metric; value: number | null }) {
 function FixList(props: { fixes: Finding[] }) {
 	return (
 		<section className="perf-section">
-			<h3>
-				What to fix <span className="muted small">The biggest win first.</span>
-			</h3>
+			<h3>What to fix</h3>
 			{props.fixes.length === 0 && <p className="muted small">Nothing to fix.</p>}
 			<ol className="perf-fixes">
 				{props.fixes.map((f, i) => (
@@ -303,9 +301,7 @@ function Pages(props: { rum: RumResult; domain?: string }) {
 	const most = Math.max(...props.rum.pages.map((p) => p.views), 1);
 	return (
 		<section className="perf-section">
-			<h3>
-				Pages to look at <span className="muted small">The worst first.</span>
-			</h3>
+			<h3>Pages to look at</h3>
 			<table className="perf-table">
 				<thead>
 					<tr>

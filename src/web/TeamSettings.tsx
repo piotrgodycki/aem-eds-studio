@@ -222,7 +222,7 @@ export function SharePane(props: {
 	const problem = error || team?.error;
 	return (
 		<>
-			<PaneHead title="Share" lead="One setup for the whole team." />
+			<PaneHead title="Share" />
 			<Group title="In the repository">
 				{!team && !error && <Row label="Reading the repository…" />}
 				{team && !team.error && team.canShare && <FileRows state={props.state} />}
