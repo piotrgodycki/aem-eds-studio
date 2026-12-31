@@ -122,6 +122,32 @@ export const SECTION_GROUPS: Array<{ label?: string; sections: Section[] }> = [
 		],
 	},
 	{
+		label: "Checks",
+		sections: [
+			{
+				tab: "redirects",
+				label: "Redirects",
+				icon: "forward",
+				link: href.redirects,
+				lead: "Addresses that move, are missing or fail: 301, 302, 404 and 500.",
+			},
+			{
+				tab: "meta",
+				label: "Meta",
+				icon: "search",
+				link: href.meta,
+				lead: "What each page tells search engines and shares, and what is missing.",
+			},
+			{
+				tab: "sitemap",
+				label: "Sitemap",
+				icon: "board",
+				link: href.sitemap,
+				lead: "Whether search engines get the right list of pages.",
+			},
+		],
+	},
+	{
 		label: "Studio",
 		sections: [
 			{

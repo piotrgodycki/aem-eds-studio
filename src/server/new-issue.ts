@@ -196,12 +196,16 @@ export function acceptedIssue(v: unknown) {
 	return { kind: kindOf(b.kind), title: titleOf(b.title), body };
 }
 
+/** For an issue a crawl wrote, with no agent and no notes. */
+const FOUND_FOOTER = "Found by a crawl in EDSX Studio.";
 const FOOTER = "Written with EDSX Studio's agent from the Manager's notes, and accepted by them.";
+const footer = (found: boolean) => (found ? FOUND_FOOTER : FOOTER);
 
-export const githubBody = (markdown: string) => `${markdown}\n\n---\n_${FOOTER}_`;
+export const githubBody = (markdown: string, found = false) =>
+	`${markdown}\n\n---\n_${footer(found)}_`;
 
 /** The Markdown agents write (headings, lists, checklists, bold, code), in Jira's wiki markup. */
-export function jiraBody(markdown: string): string {
+export function jiraBody(markdown: string, found = false): string {
 	const inline = (s: string) =>
 		s
 			.replace(/[{}[\]|]/g, " ")
@@ -218,14 +222,14 @@ export function jiraBody(markdown: string): string {
 		if (numbered) return `# ${inline(numbered[1])}`;
 		return inline(line);
 	});
-	return `${lines.join("\n")}\n\n_${FOOTER}_`;
+	return `${lines.join("\n")}\n\n_${footer(found)}_`;
 }
 
 const escapeHtml = (v: string) =>
 	v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The same Markdown as HTML for Azure DevOps, the person's text escaped first. */
-export function htmlBody(markdown: string): string {
+export function htmlBody(markdown: string, found = false): string {
 	const inline = (s: string) =>
 		escapeHtml(s)
 			.replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -263,7 +267,7 @@ export function htmlBody(markdown: string): string {
 		} else close();
 	}
 	close();
-	out.push(`<p><i>${FOOTER}</i></p>`);
+	out.push(`<p><i>${footer(found)}</i></p>`);
 	return out.join("");
 }
 

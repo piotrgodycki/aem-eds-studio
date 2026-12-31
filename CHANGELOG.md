@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Redirects, Meta and Sitemap**, three screens for QA filled by one crawl of the site. It runs only when someone starts it, and only reads (STUDIO-603)
+  - Redirects: addresses that answer 301, 302, 404 or 500, with the pages that link to them. Report a failure as an issue, ask the agent to fix a link, or copy a row for the redirects sheet. Paste the addresses of the site before this one to see which lead nowhere
+  - Meta: each page's title, description, share image, canonical link and noindex, and what is wrong with them
+  - Sitemap: what is in it by mistake and what is missing. A pull request writes its settings, and after the merge *Apply to the site* makes the new one
+  - Both tables have a search and a CSV
+
+### Changed
+- The app comes with EDSX Kit 0.5.6, which crawls the site and writes the settings of the sitemap (STUDIO-603)
+
 ### Fixed
 - The Blocks screen shows the header and the footer, with the content of the site's `/nav` and `/footer` pages, where it said they can't be shown alone. It needs EDSX Kit 0.5.6 (STUDIO-604)
 - The site's download buttons give the installer its new name, `EDSX-Studio-mac-arm64.dmg`. They still fetched the copy under the old one (STUDIO-601)

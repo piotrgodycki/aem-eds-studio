@@ -9350,3 +9350,212 @@ button.sites-fold {
 		text-align: left;
 	}
 }
+
+/* Redirects, Meta and Sitemap (STUDIO-603). */
+.ck-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	max-width: 520px;
+	margin: 56px auto;
+	text-align: center;
+}
+.ck-empty p {
+	margin: 0 0 6px;
+}
+.ck-empty strong {
+	font-size: 18px;
+}
+.ck-warn {
+	color: var(--warn);
+}
+.ck-ok {
+	color: var(--ok);
+}
+.ck-text {
+	color: var(--text-2);
+}
+.ck-table {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	overflow: hidden;
+}
+.ck-row {
+	display: grid;
+	gap: 16px;
+	align-items: center;
+	padding: 9px 16px;
+	font-size: 14px;
+}
+.ck-row + .ck-row {
+	border-top: 1px solid var(--line);
+}
+.ck-row > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ck-row .mono {
+	font-size: 12.5px;
+}
+.ck-head {
+	background: var(--surface);
+	color: var(--muted);
+	font-size: 12px;
+}
+.ck-redirects .ck-row {
+	grid-template-columns: 52px minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) 116px;
+}
+.ck-meta .ck-row {
+	grid-template-columns: minmax(0, 1fr) 116px 122px 92px 78px 72px 56px;
+}
+.ck-row > span:last-child {
+	text-align: right;
+}
+.ck-code {
+	font: 500 13px var(--mono);
+	color: var(--text-2);
+}
+.ck-code.s4,
+.ck-code.s5 {
+	color: var(--bad);
+}
+.ck-code.c302 {
+	color: var(--warn);
+}
+.ck-page {
+	display: flex;
+	flex-direction: column;
+}
+.ck-page > * {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ck-line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 0;
+}
+.ck-line + .ck-line {
+	border-top: 1px solid var(--line);
+}
+.ck-paths {
+	display: block;
+	font-size: 12.5px;
+	margin-top: 3px;
+	white-space: pre-wrap;
+}
+.ck-mark {
+	flex: none;
+	width: 14px;
+}
+.overview .glance dd {
+	overflow-wrap: anywhere;
+}
+.ck-list .ck-line > span:nth-child(2) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.ck-tick {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+.ck-write {
+	gap: 10px;
+}
+.ck-write p {
+	max-width: 72ch;
+	margin: 0;
+}
+.ck-steps,
+.ck-again {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+.ck-again {
+	flex-direction: column;
+	align-items: stretch;
+}
+.ck-host {
+	max-width: 260px;
+	text-overflow: ellipsis;
+}
+.ck-progress {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 10px;
+}
+.ck-progress progress {
+	grid-column: 1 / -1;
+	width: 100%;
+	accent-color: var(--accent);
+}
+.ck-address {
+	overflow: hidden;
+	color: inherit;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ck-more {
+	margin-top: 10px;
+}
+.ck-old summary {
+	cursor: pointer;
+}
+.ck-old p {
+	margin: 10px 0;
+}
+.ck-old textarea {
+	width: 100%;
+	margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+	.ck-head {
+		display: none;
+	}
+	.ck-redirects .ck-row {
+		grid-template-columns: 44px minmax(0, 1fr);
+		gap: 4px 10px;
+		padding: 12px;
+	}
+	.ck-redirects .ck-row > span:nth-child(n + 3) {
+		grid-column: 2;
+		text-align: left;
+	}
+	.ck-redirects .ck-row > span:empty {
+		display: none;
+	}
+	.ck-meta .ck-row {
+		grid-template-columns: 1fr 1fr;
+		gap: 6px 12px;
+		padding: 12px;
+	}
+	.ck-meta .ck-page {
+		grid-column: 1 / -1;
+	}
+	.ck-meta .ck-row > span[data-label]::before {
+		content: attr(data-label) " ";
+		color: var(--muted);
+	}
+	.ck-meta .ck-row > span:last-child {
+		text-align: left;
+	}
+	.sites-tools .seg {
+		overflow-x: auto;
+	}
+	.sites-tools .seg button {
+		flex: none;
+	}
+	.ck-host {
+		max-width: none;
+	}
+}

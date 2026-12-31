@@ -16,6 +16,7 @@ import { Blocks } from "./Blocks.js";
 import { Board } from "./Board.js";
 import { Cdn } from "./Cdn.js";
 import { ChatView } from "./ChatView.js";
+import { Checks } from "./Checks.js";
 import { confirmAction } from "./Confirm.js";
 import { EditContent, useContent } from "./ContentLink.js";
 import { DraftState } from "./DraftState.js";
@@ -330,6 +331,9 @@ export function ProjectView(props: {
 					project={project}
 					onLink={onComputer ? () => setSettingsPane("linked") : undefined}
 				/>
+			)}
+			{(tab === "redirects" || tab === "meta" || tab === "sitemap") && (
+				<Checks project={project} tab={tab} />
 			)}
 			{tab === "sites" && <Sites project={project} />}
 			{tab === "setup" && <SiteSetup project={project} />}
