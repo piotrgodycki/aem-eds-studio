@@ -1173,8 +1173,8 @@ label.btn {
 	gap: 14px;
 	overflow-x: auto;
 	padding-bottom: 8px;
-	/* The columns share these rows, so their lists start on one line however long a hint is. */
-	grid-template-rows: auto auto 1fr;
+	/* The columns share these rows, so their lists start on one line. */
+	grid-template-rows: auto 1fr;
 }
 /* The studio's own work on the board: an accent edge tells it from GitHub's cards. */
 .board-card.studio-card {
@@ -1199,6 +1199,7 @@ label.btn {
 	min-width: 140px;
 }
 .board-col-head {
+	margin-bottom: 10px;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -1213,9 +1214,6 @@ label.btn {
 	border: 1px solid var(--line);
 	border-radius: 999px;
 	padding: 0 8px;
-}
-.board-col > p {
-	margin: 2px 0 12px;
 }
 .board-col ul {
 	list-style: none;
@@ -1270,6 +1268,17 @@ label.btn {
 	overflow-wrap: anywhere;
 	line-height: 1.35;
 }
+/* A tile's title gets three lines. The whole of it is in the tooltip and the details. */
+.board-card .board-title {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+}
+.board-tags:empty {
+	display: none;
+}
 .board-tags {
 	display: flex;
 	flex-wrap: wrap;
@@ -1295,8 +1304,10 @@ label.btn {
 }
 .board-meta {
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 2px 8px;
+	overflow-wrap: anywhere;
 }
 .board-meta b {
 	color: var(--text-2);

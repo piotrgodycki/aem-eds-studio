@@ -9,7 +9,15 @@ import {
 	type Job,
 } from "./api.js";
 import { CardDetails, CardTags, CI_TEXT } from "./BoardDetails.js";
-import { agentsOn, canMove, cardName, isMovable, waitsOn } from "./boardCard.js";
+import {
+	agentsOn,
+	canMove,
+	cardName,
+	isMovable,
+	personOn,
+	tileTitle,
+	waitsOn,
+} from "./boardCard.js";
 import { CardAgent } from "./CardAgent.js";
 import { daysAgo, draftLine } from "./drafts.js";
 import { timeLine } from "./duration.js";
@@ -91,11 +99,11 @@ function keepView(view: View) {
 	}
 }
 
-/** The card's title opens its details. As a tile the whole card is the link (styles.css). */
-function CardTitle({ card, to }: { card: BoardCard; to: Open }) {
+/** The card's title opens its details. As a tile the whole card is the link, and a long title is cut (styles.css). */
+function CardTitle({ card, to, tile }: { card: BoardCard; to: Open; tile?: boolean }) {
 	return (
-		<a href={to(card)} className="board-title board-open" draggable={false}>
-			{card.title}
+		<a href={to(card)} className="board-title board-open" title={card.title} draggable={false}>
+			{tile ? tileTitle(card.title) : card.title}
 		</a>
 	);
 }
@@ -128,7 +136,6 @@ function CardView(props: {
 	onChange: () => void;
 }) {
 	const { card, to } = props;
-	const waits = waitsOn(card);
 	const spent = timeLine(card.time);
 	return (
 		<li
@@ -146,13 +153,12 @@ function CardView(props: {
 				<CardName card={card} />
 				{card.ci && <span className={`ci ci-${card.ci}`} title={CI_TEXT[card.ci]} />}
 			</div>
-			<CardTitle card={card} to={to} />
+			<CardTitle card={card} to={to} tile />
 			<CardTags card={card} status={ownStatus(card)} />
 			<div className="board-meta small muted">
-				<span>
-					<b>{card.author}</b> · {daysAgo(card.updatedAt)}
-				</span>
-				{waits && <span>{waits}</span>}
+				<b title={[waitsOn(card), daysAgo(card.updatedAt)].filter(Boolean).join(" · ")}>
+					{personOn(card)}
+				</b>
 				{spent && <span className="mono board-time">{spent}</span>}
 			</div>
 			{(props.job || card.paused) && (
@@ -476,14 +482,11 @@ export function Board(props: { projectId: string; card?: string }) {
 							}}
 						>
 							<div className="board-col-head">
-								<span className="eyebrow">{col.title}</span>
+								<span className="eyebrow" title={col.hint}>
+									{dragged?.kind === "issue" && col.id === "done" ? "Close issue" : col.title}
+								</span>
 								<span className="count">{cards.length + own.length}</span>
 							</div>
-							<p className="muted small">
-								{dragged?.kind === "issue" && col.id === "done"
-									? "Drop to close the issue"
-									: col.hint}
-							</p>
 							<ul>
 								{own.map((c) => (
 									<StudioCardView key={c.key} card={c} />
@@ -513,9 +516,10 @@ export function Board(props: { projectId: string; card?: string }) {
 					{columns.map(({ col, cards, own }) => (
 						<section key={col.id}>
 							<div className="board-list-head">
-								<span className="eyebrow">{col.title}</span>
+								<span className="eyebrow" title={col.hint}>
+									{col.title}
+								</span>
 								<span className="count">{cards.length + own.length}</span>
-								<span className="muted small">{col.hint}</span>
 							</div>
 							<ul>
 								{own.map((c) => (

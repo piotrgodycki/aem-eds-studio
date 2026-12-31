@@ -21,6 +21,20 @@ export function waitsOn(
 	return card.column === "prepared" || card.kind === "jira" ? "Unassigned" : null;
 }
 
+/**
+ * The same for a tile, in a word or two: the column says what the person is there for.
+ * With no one on it, a pull request in the other columns is its author's.
+ */
+export function personOn(card: Pick<BoardCard, "kind" | "column" | "next" | "author">): string {
+	if (card.column === "done") return card.author;
+	if (card.next.length) return card.next.join(", ");
+	if (card.kind !== "pr") return "Unassigned";
+	return card.column === "review" ? "No reviewer" : card.author;
+}
+
+/** The title without the ticket key it starts with ("STUDIO-12: "): a tile has little room. */
+export const tileTitle = (title: string) => title.replace(/^[A-Z][A-Z0-9]+-\d+:\s*(?=\S)/, "");
+
 /** A card as text for a chat or a note: what it is, its address, where it stands, and the description. */
 export function cardText(card: BoardCard, status: string): string {
 	const time = timeLine(card.time);
