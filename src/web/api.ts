@@ -711,7 +711,7 @@ export interface BlockGallery {
 		frame: string;
 		page: string;
 		/** Why it can't be shown alone. */
-		needs?: "store" | "page";
+		needs?: "store";
 	}>;
 }
 

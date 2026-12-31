@@ -14,9 +14,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Both tables have a search and a CSV
 
 ### Changed
-- The app comes with EDSX Kit 0.5.5, which crawls the site and writes the settings of the sitemap (STUDIO-603)
+- The app comes with EDSX Kit 0.5.6, which crawls the site and writes the settings of the sitemap (STUDIO-603)
 
 ### Fixed
+- The Blocks screen shows the header and the footer, with the content of the site's `/nav` and `/footer` pages, where it said they can't be shown alone. It needs EDSX Kit 0.5.6 (STUDIO-604)
 - The site's download buttons give the installer its new name, `EDSX-Studio-mac-arm64.dmg`. They still fetched the copy under the old one (STUDIO-601)
 
 ## [0.4.16] - 2026-12-30

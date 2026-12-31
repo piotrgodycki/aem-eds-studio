@@ -20,7 +20,7 @@ importers:
         specifier: ^2.1.13
         version: 2.1.13(hono@4.13.28)
       edsx-kit:
-        specifier: ^0.5.5
+        specifier: ^0.5.6
         version: 0.5.6(@types/node@22.20.8)
       electron-updater:
         specifier: ^6.8.11

@@ -54,6 +54,7 @@ export function BlockPreview(props: {
 	const shown = only === null ? variants : [only];
 	const base = gallery.url.replace(/\/$/, "") + block.frame;
 	const problem = problemOf(block, frame);
+	const note = footNote(block);
 	const widest = width * (kind === "mobile" && shown.length > 1 && !phone ? PHONE_SCALE : 1);
 
 	return (
@@ -145,13 +146,19 @@ export function BlockPreview(props: {
 					onCancel={() => setElement(null)}
 				/>
 			)}
-			{!problem && !element && block.sample && (
-				<p className="block-foot muted small">
-					Sample text. A missing picture shows the site's placeholder.
-				</p>
-			)}
+			{!problem && !element && note && <p className="block-foot muted small">{note}</p>}
 		</>
 	);
+}
+
+/** The site's page the header or the footer shows. */
+const SITE_PAGE: Record<string, string> = { header: "/nav", footer: "/footer" };
+
+/** Where the preview's content comes from, when the block has none of its own. */
+function footNote(block: GalleryBlock): string | null {
+	const page = SITE_PAGE[block.name];
+	if (page) return `From the site's ${page} page. If it can't be read, a stand-in shows.`;
+	return block.sample ? "Sample text. A missing picture shows the site's placeholder." : null;
 }
 
 interface ProblemText {
@@ -166,11 +173,6 @@ function problemOf(block: GalleryBlock, frame: FrameState): ProblemText | null {
 		return {
 			title: "This block needs the store's data",
 			text: "It needs data from the shop. See it on a page of the site.",
-		};
-	if (block.needs === "page")
-		return {
-			title: `The ${block.name} belongs to the whole page`,
-			text: "It can't be shown alone. Every page of the site has it.",
 		};
 	if (frame.state === "failed")
 		return {
