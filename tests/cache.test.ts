@@ -5,13 +5,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { createPairCode } from "../src/server/devices.js";
 import { resetEds } from "../src/server/eds.js";
 import { stopAll } from "../src/server/jobs.js";
+import { aemToken, setProjectSecretStores } from "../src/server/project-secrets.js";
 import type { CacheSite, ClearedPage } from "../src/web/api.js";
 import { isOwnHost, lockedBecause, outcome, pathsIn, summary } from "../src/web/cache.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = createApp({ key: null, webDir: undefined });
+const HEADERS = { host: "127.0.0.1:4600", "content-type": "application/json" };
 const KEY = "a-purge-key-of-adobes-cdn";
 let tmp: string;
 let site: string;
@@ -19,16 +22,12 @@ let id: string;
 
 type Answer = CacheSite & { id: string; error?: string; pages?: ClearedPage[] };
 
-async function req(method: string, url: string, body?: unknown, env?: object) {
-	const res = await app.request(
-		`http://127.0.0.1:4600${url}`,
-		{
-			method,
-			headers: { host: "127.0.0.1:4600", "content-type": "application/json" },
-			body: body === undefined ? undefined : JSON.stringify(body),
-		},
-		env,
-	);
+async function req(method: string, url: string, body?: unknown) {
+	const res = await app.request(`http://127.0.0.1:4600${url}`, {
+		method,
+		headers: HEADERS,
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
 	return { status: res.status, json: (await res.json()) as Answer };
 }
 
@@ -84,6 +83,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
 	stopAll();
+	setProjectSecretStores(null);
 	vi.unstubAllEnvs();
 	await rm(tmp, { recursive: true, force: true, maxRetries: 5 });
 });
@@ -92,8 +92,6 @@ describe("clearing the cache", () => {
 	it("clears pages of the repository's site and looks at its domain", async () => {
 		onGithub();
 		await req("PATCH", `/api/projects/${id}`, { rumDomain: "www.acme.com" });
-		vi.stubEnv("EDS_ADMIN_TOKEN", "the-persons-own-token");
-		vi.stubEnv("EDS_CDN_PURGE_KEY", KEY);
 		const r = await clear({ how: "hard", paths: ["/", "/products/espresso", "/"] });
 		expect(r.status).toBe(200);
 		expect(r.json.pages?.map((p) => p.path)).toEqual(["/", "/products/espresso"]);
@@ -101,7 +99,6 @@ describe("clearing the cache", () => {
 			// biome-ignore format: a command reads better on one line.
 			["cache", "clear", "/", "/products/espresso", "--org", "acme", "--site", "site", "--domain", "www.acme.com"],
 		]);
-		expect((await secrets()).token).toBe("the-persons-own-token");
 	});
 
 	it("goes without a domain when the site has none", async () => {
@@ -138,7 +135,40 @@ describe("clearing the cache", () => {
 		const [args] = await calls();
 		expect(args).toContain("--soft");
 		expect(args.join(" ")).not.toContain(KEY);
-		expect((await secrets()).key).toBe(KEY);
+	});
+
+	it("hands eds the secrets of the keychain, each only for its own way", async () => {
+		const kept = new Map<string, string>();
+		setProjectSecretStores((name) => ({
+			read: async () => kept.get(name) ?? null,
+			write: async (secret) => void kept.set(name, secret),
+			clear: async () => void kept.delete(name),
+		}));
+		onGithub();
+		await req("PATCH", `/api/projects/${id}`, { rumDomain: "www.acme.com" });
+		await aemToken.save(id, "the-persons-own-token");
+		expect((await req("PUT", `/api/projects/${id}/cdn/token`, { token: KEY })).status).toBe(200);
+		await clear({ how: "hard", paths: ["/a"] });
+		expect(await secrets()).toEqual({ token: "the-persons-own-token", key: "" });
+		await clear({ how: "soft", paths: ["/a"] });
+		expect(await secrets()).toEqual({ token: "", key: KEY });
+	});
+
+	it("never clears a whole site without a domain, even when none was typed", async () => {
+		onGithub();
+		vi.stubEnv("EDS_CDN_PURGE_KEY", KEY);
+		expect((await clear({ how: "all" })).status).toBe(400);
+		await twoEnvironments();
+		expect((await clear({ environment: "Stage", how: "all" })).status).toBe(400);
+		expect(await calls()).toEqual([]);
+	});
+
+	it("refuses an unknown way on a site where every way works", async () => {
+		onGithub();
+		await req("PATCH", `/api/projects/${id}`, { rumDomain: "www.acme.com" });
+		vi.stubEnv("EDS_CDN_PURGE_KEY", KEY);
+		expect((await clear({ how: "purge", paths: ["/a"] })).status).toBe(400);
+		expect(await calls()).toEqual([]);
 	});
 
 	it("clears the whole site only when its domain was typed", async () => {
@@ -198,14 +228,19 @@ describe("clearing the cache", () => {
 		expect((await clear({ how: "hard", paths })).status).toBe(200);
 	});
 
-	it("isn't for a paired device", async () => {
-		const r = await req(
-			"POST",
-			`/api/projects/${id}/cache`,
-			{ how: "hard", paths: ["/a"] },
-			{ remote: true },
-		);
-		expect([401, 403]).toContain(r.status);
+	it("isn't for a device that has paired", async () => {
+		const env = { remote: true, incoming: { socket: { remoteAddress: "192.168.1.20" } } };
+		const post = (url: string, body: object, cookie = "") =>
+			app.request(
+				`http://127.0.0.1:4600${url}`,
+				{ method: "POST", headers: { ...HEADERS, cookie }, body: JSON.stringify(body) },
+				env,
+			);
+		const paired = await post("/api/pair", { code: createPairCode().code, name: "phone" });
+		expect(paired.status).toBe(200);
+		const cookie = paired.headers.get("set-cookie")?.split(";")[0];
+		const r = await post(`/api/projects/${id}/cache`, { how: "hard", paths: ["/a"] }, cookie);
+		expect(r.status).toBe(403);
 		expect(await calls()).toEqual([]);
 	});
 });
@@ -239,7 +274,11 @@ describe("the links pasted into the card", () => {
 	it("become paths, without the query, the anchor and what is there twice", () => {
 		const text =
 			"https://www.acme.com/a?x=1#top\n/a\n  b/c  https://acme.com\nhttps://main--site--acme.aem.live/d";
-		expect(pathsIn(text, SITE)).toEqual({ paths: ["/a", "/b/c", "/", "/d"], foreign: [] });
+		expect(pathsIn(text, SITE)).toEqual({
+			paths: ["/a", "/b/c", "/", "/d"],
+			foreign: [],
+			wrong: [],
+		});
 	});
 
 	it("are left out when they are another site's", () => {
@@ -247,6 +286,16 @@ describe("the links pasted into the card", () => {
 		expect(pathsIn(text, SITE)).toEqual({
 			paths: ["/c"],
 			foreign: ["www.other.com", "main--site--other.aem.live"],
+			wrong: [],
+		});
+	});
+
+	it("work without https://, and name what isn't a page", () => {
+		const text = "www.acme.com/a\nother.com/b\nhttps://www.acme.com/file.pdf\n/*\n/c";
+		expect(pathsIn(text, SITE)).toEqual({
+			paths: ["/a", "/c"],
+			foreign: ["other.com"],
+			wrong: ["https://www.acme.com/file.pdf", "/*"],
 		});
 	});
 
@@ -290,6 +339,7 @@ describe("how a page went", () => {
 		const refused = { ok: false, status: 403, message: "Not allowed" };
 		expect(of(refused)).toMatchObject({ status: "fail", detail: "Not allowed." });
 		expect(of(refused).fix).toContain("AEM token");
+		expect(of({ ...refused, status: 401 }).fix).toContain("AEM token");
 		expect(of(refused, "soft").fix).toBeUndefined();
 		expect(of({ ...refused, status: 500 }).fix).toBeUndefined();
 	});

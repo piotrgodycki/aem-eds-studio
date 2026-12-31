@@ -35,6 +35,7 @@ afterEach(() => {
 	delete process.env.EDS_RUM_DOMAINKEY;
 	delete process.env.DA_TOKEN;
 	delete process.env.EDS_ADMIN_TOKEN;
+	delete process.env.EDS_CDN_PURGE_KEY;
 });
 
 describe("the person's AEM token", () => {
@@ -59,6 +60,7 @@ describe("the purge key of Adobe's CDN", () => {
 		await cdnPurgeKey.save("p1", " an+example/purge=key ");
 		expect(await cdnPurgeKey.get("p1")).toBe("an+example/purge=key");
 		expect(await cdnPurgeKey.get("p2")).toBeUndefined();
+		expect(await aemToken.get("p1")).toBeUndefined();
 		for (const wrong of ["short", "two keys in one line", ""])
 			await expect(cdnPurgeKey.save("p1", wrong)).rejects.toThrow(InputError);
 	});

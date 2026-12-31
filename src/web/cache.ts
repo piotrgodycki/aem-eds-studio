@@ -10,24 +10,40 @@ export function isOwnHost(host: string, { site, domain }: CacheSite): boolean {
 	return !!name && [`${at}live`, `${at}page`].some((end) => host.toLowerCase().endsWith(end));
 }
 
+export interface Pasted {
+	paths: string[];
+	/** The hosts of links to another site. */
+	foreign: string[];
+	/** What isn't the address of a page, as pasted. */
+	wrong: string[];
+}
+
+/** A link as the browser copies it, or without its https://, as some address bars do. */
+const LINK = /^(?:https?:\/\/([^/?#]+)|((?:[\w-]+\.)+[a-z]{2,}(?::\d+)?)(?=[/?#]|$))(.*)$/i;
+
 /**
  * The pages as pasted: one a line, as a link from the browser or a path.
- * Query strings and anchors don't name a cached page, so they are dropped.
- * Links to another site are left out and handed back to be pointed out.
+ * Query strings and anchors don't name a cached page, so they are dropped. What can't be
+ * cleared from here is left out and handed back to be pointed out.
  */
-export function pathsIn(text: string, site: CacheSite): { paths: string[]; foreign: string[] } {
+export function pathsIn(text: string, site: CacheSite): Pasted {
 	const paths = new Set<string>();
 	const foreign = new Set<string>();
+	const wrong = new Set<string>();
 	for (const line of text.split(/\s+/).filter(Boolean)) {
-		const link = /^https?:\/\/([^/?#]+)(.*)$/i.exec(line);
-		if (link && !isOwnHost(link[1], site)) {
-			foreign.add(link[1].toLowerCase());
+		const link = LINK.exec(line);
+		const host = link?.[1] ?? link?.[2];
+		if (host && !isOwnHost(host, site)) {
+			foreign.add(host.toLowerCase());
 			continue;
 		}
-		const path = (link ? link[2] : line).replace(/[?#].*$/, "");
-		paths.add(path.startsWith("/") ? path : `/${path}`);
+		const typed = (link ? link[3] : line).replace(/[?#].*$/, "");
+		const path = typed.startsWith("/") ? typed : `/${typed}`;
+		// The same rule as the server's, which would refuse all the pages for one of these.
+		if (/^\/[a-z0-9/_-]*$/i.test(path)) paths.add(path);
+		else wrong.add(line);
 	}
-	return { paths: [...paths], foreign: [...foreign] };
+	return { paths: [...paths], foreign: [...foreign], wrong: [...wrong] };
 }
 
 export interface Outcome {

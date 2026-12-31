@@ -8,7 +8,7 @@ import {
 	type Project,
 } from "./api.js";
 import { confirmAction } from "./Confirm.js";
-import { lockedBecause, type Outcome, outcome, pathsIn, summary } from "./cache.js";
+import { lockedBecause, type Outcome, outcome, type Pasted, pathsIn, summary } from "./cache.js";
 import { useEnvironment } from "./environments.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
@@ -100,6 +100,7 @@ function Ways(props: {
 	how: CacheClear;
 	/** Why the ways of Adobe's CDN can't be picked. Null when they can. */
 	locked: ReturnType<typeof lockedBecause>;
+	busy: boolean;
 	/** It isn't known yet which ways work. */
 	reading: boolean;
 	onPick: (how: CacheClear) => void;
@@ -108,7 +109,7 @@ function Ways(props: {
 	const { reading, locked: why } = props;
 	return (
 		<>
-			<fieldset className="cache-ways">
+			<fieldset className="cache-ways" disabled={props.busy}>
 				<legend className="sr-only">How to clear it</legend>
 				{WAYS.map((w) => {
 					const locked = w.how !== "hard" && (reading || !!why);
@@ -148,10 +149,23 @@ function Ways(props: {
 	);
 }
 
+function LeftOut(props: { why: string; what: string[] }) {
+	return (
+		<p className="cache-foreign small">
+			<span className="ni" aria-hidden="true">
+				{MARK.warn}
+			</span>
+			<span>
+				Left out, {props.why}: <span className="mono">{props.what.join(", ")}</span>
+			</span>
+		</p>
+	);
+}
+
 /** What will be cleared, as it is typed: the pages, and the links that are left out. */
-function Preview(props: { paths: string[]; foreign: string[]; domain: string | null }) {
-	const { paths, foreign } = props;
-	if (!paths.length && !foreign.length) return null;
+function Preview(props: { pasted: Pasted; domain: string | null }) {
+	const { paths, foreign, wrong } = props.pasted;
+	if (!paths.length && !foreign.length && !wrong.length) return null;
 	return (
 		<div className="cache-preview" aria-live="polite">
 			{paths.length > 0 && (
@@ -170,15 +184,13 @@ function Preview(props: { paths: string[]; foreign: string[]; domain: string | n
 				</>
 			)}
 			{foreign.length > 0 && (
-				<p className="cache-foreign small">
-					<span className="ni" aria-hidden="true">
-						{MARK.warn}
-					</span>
-					<span>
-						Left out, {foreign.length === 1 ? "it is another site" : "these are other sites"}:{" "}
-						<span className="mono">{foreign.join(", ")}</span>
-					</span>
-				</p>
+				<LeftOut
+					why={foreign.length === 1 ? "it is another site" : "these are other sites"}
+					what={foreign}
+				/>
+			)}
+			{wrong.length > 0 && (
+				<LeftOut why={wrong.length === 1 ? "it isn't a page" : "these aren't pages"} what={wrong} />
 			)}
 		</div>
 	);
@@ -243,6 +255,8 @@ function Trouble(props: { outcome: Outcome; always?: boolean }) {
 	);
 }
 
+const NO_SITE: CacheSite = { site: null, domain: null, hasKey: false };
+
 interface Cleared {
 	pages: ClearedPage[];
 	how: CacheClear;
@@ -273,15 +287,22 @@ function useCacheSite(project: Project, env: Environment | undefined, settingsCl
 	return { site, error };
 }
 
-/** The CDN screen's Clear the cache: for a published change visitors don't see yet. */
-export function ClearCache(props: {
+interface Props {
 	project: Project;
 	/** Changes when Project settings closes. */
 	settingsClosed: number;
 	onKey?: () => void;
-}) {
-	const { project } = props;
-	const env = useEnvironment(project);
+}
+
+/** The CDN screen's Clear the cache: for a published change visitors don't see yet. */
+export function ClearCache(props: Props) {
+	const env = useEnvironment(props.project);
+	// A new environment starts afresh: another one's result, or its Whole site, must not stay picked.
+	return <ClearIn key={env?.name} {...props} env={env} />;
+}
+
+function ClearIn(props: Props & { env: Environment | undefined }) {
+	const { project, env } = props;
 	const onComputer = useOnComputer();
 	const { site, error: siteError } = useCacheSite(project, env, props.settingsClosed);
 	const [text, setText] = useState("");
@@ -294,11 +315,13 @@ export function ClearCache(props: {
 	const how = !site || locked ? "hard" : (picked ?? "soft");
 	const domain = site?.domain ?? null;
 	const whole = how === "all";
-	const { paths, foreign } = site && !whole ? pathsIn(text, site) : { paths: [], foreign: [] };
+	const pasted = pathsIn(site && !whole ? text : "", site ?? NO_SITE);
+	const { paths } = pasted;
 	const tooMany = paths.length > MOST;
 	const clear = async () => {
 		setBusy(true);
 		setError("");
+		setCleared(null);
 		try {
 			const pages = await clearCache(project, env, paths, how);
 			if (pages) setCleared({ pages, how, domain });
@@ -323,10 +346,12 @@ export function ClearCache(props: {
 						how={how}
 						locked={locked}
 						reading={!site}
+						busy={busy}
 						onKey={props.onKey}
 						onPick={(way) => {
 							setPicked(way);
 							setCleared(null);
+							setError("");
 						}}
 					/>
 					{whole ? (
@@ -368,7 +393,7 @@ export function ClearCache(props: {
 								value={text}
 								onChange={(e) => setText(e.target.value)}
 							/>
-							<Preview paths={paths} foreign={foreign} domain={domain} />
+							<Preview pasted={pasted} domain={domain} />
 							<div className="cache-actions">
 								<button
 									type="button"
