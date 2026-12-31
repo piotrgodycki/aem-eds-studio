@@ -42,7 +42,7 @@ import { href, type ProjectTab } from "./router.js";
 import { SiteSetup } from "./SiteSetup.js";
 import { Sites } from "./Sites.js";
 import { providerOf, SourcePicker } from "./SourcePicker.js";
-import { HOME_LEAD, SECTIONS } from "./sections.js";
+import { SECTIONS } from "./sections.js";
 import { useTeamSettings } from "./TeamSettings.js";
 import { Templates } from "./Templates.js";
 import { TicketField, usesTickets } from "./TicketField.js";
@@ -285,12 +285,7 @@ export function ProjectView(props: {
 
 				{section && tab !== "chat" && tab !== "code" && (
 					<div className="screen-head">
-						<div>
-							<h2>{section.label}</h2>
-							<p className="muted">
-								{tab === "home" ? HOME_LEAD[workRole ?? "developer"] : section.lead}
-							</p>
-						</div>
+						<h2>{section.label}</h2>
 						{tab === "blocks" && !props.newBlock && (
 							<a className="btn btn-accent btn-sm" href={href.newBlock(project.id)}>
 								<Icon name="plus" size={14} /> New block from a design

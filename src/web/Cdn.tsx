@@ -136,8 +136,7 @@ function GoLiveCheck(props: { projectId: string; domain: string }) {
 	return (
 		<section className="perf-section">
 			<h3>
-				Go-live check{" "}
-				<span className="muted small">{props.domain}, against Adobe's CDN guides</span>
+				Go-live check <span className="muted small">{props.domain}</span>
 				<button
 					type="button"
 					className="btn btn-outline btn-sm push-right"
@@ -157,9 +156,6 @@ function GoLiveCheck(props: { projectId: string; domain: string }) {
 					{busy ? <span className="spinner spinner-sm" aria-hidden="true" /> : null} Check the CDN
 				</button>
 			</h3>
-			{!checks && !error && (
-				<p className="muted small">Checks redirects, headers, robots.txt, the sitemap and more.</p>
-			)}
 			{checks && (
 				<>
 					<p className={`small ${failed ? "poor" : "good"}`}>

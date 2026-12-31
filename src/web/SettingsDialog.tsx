@@ -310,14 +310,7 @@ export function SettingsDialog(props: {
 		>
 			{tab === "general" && (
 				<>
-					<PaneHead
-						title="General"
-						lead={
-							device
-								? "What this device keeps for itself."
-								: "How the studio behaves on this computer."
-						}
-					/>
+					<PaneHead title="General" />
 					<Group>
 						<RoleRow />
 					</Group>
@@ -377,7 +370,7 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "connections" && (
 				<>
-					<PaneHead title="Connections" lead="Your accounts. Tokens stay in the system keychain." />
+					<PaneHead title="Connections" lead="Tokens stay in the system keychain." />
 					<Group title="GitHub">
 						<SwitchRow
 							label="Use GitHub"
@@ -404,10 +397,7 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "network" && (
 				<>
-					<PaneHead
-						title="Network access"
-						lead="Open the studio on another device, once it is paired."
-					/>
+					<PaneHead title="Network access" />
 					<Group>
 						<SwitchRow
 							label="Reach the studio from other devices"
@@ -423,7 +413,7 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "setup" && (
 				<>
-					<PaneHead title="Setup" lead="What the studio needs to work, each with its fix." />
+					<PaneHead title="Setup" />
 					<SetupPanel
 						onChecked={props.onChecked}
 						onConnectFigma={() => {
@@ -435,19 +425,13 @@ export function SettingsDialog(props: {
 			)}
 			{tab === "logs" && (
 				<>
-					<PaneHead
-						title="Logs"
-						lead="What the studio did since it started. Tokens are masked. Older lines are in the log files."
-					/>
+					<PaneHead title="Logs" lead="Tokens are masked. Older lines are in the log files." />
 					<StudioLogs />
 				</>
 			)}
 			{tab === "about" && (
 				<>
-					<PaneHead
-						title="About"
-						lead="What is running here. For use with Adobe® Experience Manager software."
-					/>
+					<PaneHead title="About" lead="For use with Adobe® Experience Manager software." />
 					<Group>
 						<Row label="Engine" hint="Runs on the eds command line from EDSX Kit.">
 							<span className="mono small">

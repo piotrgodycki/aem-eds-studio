@@ -32,7 +32,7 @@ export function Analytics(props: { project: Project }) {
 			</div>
 			{error && <p className="error small">{error}</p>}
 
-			<Group title="Tags" hint="What loads from outside the site." />
+			<Group title="Tags" />
 			{a.gtmSheet && <GtmSheetLine project={props.project} sheet={a.gtmSheet} />}
 			<Findings title="Tag IDs" list={a.ids} />
 			<Findings title="Third parties" list={inv.thirdParties} />
@@ -40,11 +40,11 @@ export function Analytics(props: { project: Project }) {
 				<Empty text="No tags or third parties found in the code." />
 			)}
 
-			<Group title="Every page" hint="Sent once when a page opens." />
+			<Group title="Every page" />
 			<PageMetaCard project={props.project} />
 			<Findings title="Page metadata read" list={a.metadata} />
 
-			<Group title="Events" hint="Sent when a visitor does something." />
+			<Group title="Events" />
 			<EventsCard project={props.project} />
 			<Findings title="Events in code" list={a.events} />
 			<Findings title="Data layer" list={a.dataLayer} />
@@ -66,12 +66,8 @@ function Empty(props: { text: string }) {
 	return <p className="muted small overview-empty">{props.text}</p>;
 }
 
-function Group(props: { title: string; hint: string }) {
-	return (
-		<h3 className="overview-group">
-			{props.title} <span>{props.hint}</span>
-		</h3>
-	);
+function Group(props: { title: string }) {
+	return <h3 className="overview-group">{props.title}</h3>;
 }
 
 /** Every card starts folded. What you open or close afterwards is remembered on this computer. */

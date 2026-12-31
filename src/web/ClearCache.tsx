@@ -334,12 +334,7 @@ function ClearIn(props: Props & { env: Environment | undefined }) {
 	const example = domain ?? "www.example.com";
 	return (
 		<section className="perf-section cache">
-			<h3>
-				Clear the cache{" "}
-				<span className="muted small">
-					{env ? `${env.name}, for` : "For"} a published change that doesn't show yet
-				</span>
-			</h3>
+			<h3>Clear the cache {env && <span className="muted small">{env.name}</span>}</h3>
 			{onComputer ? (
 				<div className="cache-form">
 					<Ways
@@ -378,9 +373,7 @@ function ClearIn(props: Props & { env: Environment | undefined }) {
 							<div className="cache-pages-head">
 								<label htmlFor="cache-links">Pages</label>
 								<span className={tooMany ? "error small" : "muted small"}>
-									{tooMany
-										? `${paths.length} pages, up to ${MOST} at a time`
-										: "Paste the links from the browser, one a line"}
+									{tooMany ? `${paths.length} pages, up to ${MOST} at a time` : "One link a line"}
 								</span>
 							</div>
 							<textarea

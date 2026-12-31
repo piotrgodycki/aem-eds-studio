@@ -37,7 +37,6 @@ export function HelpDialog(props: {
 					<Icon name="help" size={13} /> Help
 				</span>
 				<h2 id="help-title">Tours of the studio</h2>
-				<p className="muted">One minute each, on the real screen.</p>
 				<ul className="help-list">
 					{ROLES.map(([r, name]) => (
 						<li key={r}>

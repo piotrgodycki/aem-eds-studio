@@ -281,10 +281,7 @@ export function ProjectSettings(props: {
 		>
 			{pane === "general" && (
 				<>
-					<PaneHead
-						title="General"
-						lead="The project's name, and what every job in it starts from."
-					/>
+					<PaneHead title="General" />
 					<Group title="Project">
 						<Row
 							label="Name in the studio"
@@ -336,10 +333,7 @@ export function ProjectSettings(props: {
 			)}
 			{pane === "content" && (
 				<>
-					<PaneHead
-						title="Content"
-						lead="Where the site's pages are edited, and the tokens for it."
-					/>
+					<PaneHead title="Content" />
 					{draft.environments.length > 0 ? (
 						<Group title="Environments">
 							<EnvironmentRows value={draft.environments} onChange={editEnvironments} />
@@ -368,10 +362,7 @@ export function ProjectSettings(props: {
 			)}
 			{pane === "performance" && (
 				<>
-					<PaneHead
-						title="Performance"
-						lead="Where the Performance tab reads the site's real visits from, and the key that clears its CDN."
-					/>
+					<PaneHead title="Performance" />
 					<Group title="Speed data (RUM)">
 						<RumRows
 							project={project}
@@ -386,10 +377,7 @@ export function ProjectSettings(props: {
 			)}
 			{pane === "repository" && (
 				<>
-					<PaneHead
-						title="Repository"
-						lead="The rules GitHub keeps on this project's repository."
-					/>
+					<PaneHead title="Repository" />
 					<Group>
 						<RepoCheckSetting project={project} />
 					</Group>
@@ -418,7 +406,7 @@ export function ProjectSettings(props: {
 				))}
 			{pane === "remove" && (
 				<>
-					<PaneHead title="Remove" lead="Take the project out of the studio." />
+					<PaneHead title="Remove" />
 					<Group danger>
 						<Row label="Remove from studio" hint="Its folder and repository stay as they are.">
 							<button type="button" className="btn btn-outline btn-danger btn-sm" onClick={remove}>

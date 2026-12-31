@@ -61,12 +61,7 @@ export function IssueTemplatesDialog(props: {
 		<div className="dialog-backdrop">
 			<dialog open className="issue-tpl" aria-modal="true" aria-labelledby="issue-tpl-title">
 				<div className="issue-tpl-head">
-					<div>
-						<h2 id="issue-tpl-title">Issue templates</h2>
-						<p className="muted small">
-							Every issue of a type is written with the same sections, whoever writes it.
-						</p>
-					</div>
+					<h2 id="issue-tpl-title">Issue templates</h2>
 					<button
 						type="button"
 						className="icon-btn icon-btn-sm push-right"

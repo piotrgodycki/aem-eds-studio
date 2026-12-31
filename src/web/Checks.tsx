@@ -177,11 +177,7 @@ function Empty(props: {
 		<div className="ck-empty">
 			<Icon name="search" size={26} />
 			<strong>No crawl yet</strong>
-			<p className="muted">
-				A crawl opens every published page, the links on them, the redirects and the sitemap. It
-				fills Redirects, Meta and Sitemap at once. It only reads, and it runs only when you start
-				it.
-			</p>
+			<p className="muted">One crawl fills Redirects, Meta and Sitemap. It only reads the site.</p>
 			<div className="ck-again">
 				{props.which}
 				<button type="button" className="btn btn-accent" onClick={props.onStart}>

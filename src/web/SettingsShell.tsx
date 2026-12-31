@@ -83,12 +83,12 @@ export function SettingsShell<Id extends string>(props: {
 	);
 }
 
-/** A pane's heading: what this part of the settings is, in a line. */
-export function PaneHead(props: { title: string; lead: string }) {
+/** A pane's heading. `lead` is only for what its rows don't say. */
+export function PaneHead(props: { title: string; lead?: string }) {
 	return (
 		<header className="set-pane-head">
 			<h3>{props.title}</h3>
-			<p className="muted small">{props.lead}</p>
+			{props.lead && <p className="muted small">{props.lead}</p>}
 		</header>
 	);
 }

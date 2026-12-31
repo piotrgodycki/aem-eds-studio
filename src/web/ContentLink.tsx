@@ -50,7 +50,7 @@ export function ContentRows(props: {
 	const { info, value } = props;
 	return (
 		<>
-			<Row label="Edited in" hint="Where authors edit this site's pages.">
+			<Row label="Edited in">
 				<fieldset className="seg">
 					<legend className="sr-only">Where the content is edited</legend>
 					{(["da", "ue"] as const).map((s) => (
