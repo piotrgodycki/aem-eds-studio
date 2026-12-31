@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The site says the idea behind the studio: everyone is full stack. One person takes a change from the first words to a pull request, even without knowing how to code, and a developer approves it (STUDIO-610)
+
 ## [0.4.17] - 2026-12-31
 
 ### Added
