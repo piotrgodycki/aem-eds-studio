@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- The site's download buttons give the installer its new name, `EDSX-Studio-mac-arm64.dmg`. They still fetched the copy under the old one (STUDIO-601)
+
 ## [0.4.16] - 2026-12-30
 
 ### Changed

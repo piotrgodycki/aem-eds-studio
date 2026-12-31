@@ -11,7 +11,7 @@ The studio ships only as the desktop app; `package.json` is `private`, so it can
 3. The installers are kept as workflow artifacts.
 4. On a `v*` tag they are attached to a **draft** GitHub release.
 
-The installer names carry no version (`EDSX-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/edsx-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the EDSX Kit site use these links. A release also holds the Mac installers under the names from before the rename (`AEM-EDS-Studio-…`), because older versions of the app and links elsewhere ask for those.
+The installer names carry no version (`EDSX-Studio-mac-arm64.dmg`, `…-mac-x64.dmg`), so a download link to `https://github.com/piotrgodycki/edsx-studio/releases/latest/download/<name>` always gives the newest published release (drafts and pre-releases don't count). The studio's site and the EDSX Kit site use these links. A release also holds the Mac installers under the names from before the rename (`AEM-EDS-Studio-…`), because the early, unsigned versions of the app and links elsewhere ask for those.
 
 To release, use **Actions → Release → Run workflow**, choose `patch`, `minor` or `major`, and run it. One run does everything:
 
