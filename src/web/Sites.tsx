@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AemAccounts } from "./AemAccount.js";
 import { api, type Environment, type Project, type SitePage, type SitePages } from "./api.js";
+import { clearCache } from "./ClearCache.js";
 import { confirmAction } from "./Confirm.js";
 import { startMessage } from "./chatAttachments.js";
 import { daysAgo } from "./drafts.js";
@@ -348,6 +349,7 @@ function PageDetails(props: {
 						Live page
 					</PageLink>
 				)}
+				{live && path && <Clear project={project} env={env} path={path} />}
 				{path && site.live && page.state !== "live" && (
 					<Publish
 						project={project}
@@ -499,6 +501,39 @@ function Publish(props: {
 			)}
 			{error && <p className={signIn ? "small" : "error small"}>{error}</p>}
 			{signIn && <AemAccounts />}
+		</>
+	);
+}
+
+/** Clears the CDN's copy of the page, when a published change doesn't show yet. */
+function Clear(props: { project: Project; env: Environment | undefined; path: string }) {
+	const onComputer = useOnComputer();
+	const [busy, setBusy] = useState(false);
+	const [said, setSaid] = useState<{ text: string; ok: boolean } | null>(null);
+	if (!onComputer) return null;
+	const clear = async () => {
+		setBusy(true);
+		setSaid(null);
+		try {
+			const pages = await clearCache(props.project, props.env, [props.path]);
+			if (pages) setSaid({ text: pages[0].detail, ok: pages[0].status === "pass" });
+		} catch (e) {
+			setSaid({ text: (e as Error).message, ok: false });
+		} finally {
+			setBusy(false);
+		}
+	};
+	return (
+		<>
+			<button
+				type="button"
+				className="btn btn-outline btn-sm"
+				disabled={busy}
+				onClick={() => void clear()}
+			>
+				<Icon name="redo" size={14} /> {busy ? "Clearing…" : "Clear cache"}
+			</button>
+			{said && <p className={`small ${said.ok ? "good" : "error"}`}>{said.text}</p>}
 		</>
 	);
 }

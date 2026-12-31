@@ -9350,3 +9350,20 @@ button.sites-fold {
 		text-align: left;
 	}
 }
+
+/* The CDN screen's Clear the cache: the pages to clear, and how each went. */
+.cache-form textarea {
+	width: 100%;
+	font-size: 13px;
+}
+.cache-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-top: 8px;
+}
+.cache-result {
+	margin-top: 14px;
+}

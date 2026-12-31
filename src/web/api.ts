@@ -761,6 +761,14 @@ export interface CdnSource {
 	};
 }
 
+/** One page after its cache was cleared, and what the site's domain serves for it now. */
+export interface ClearedPage {
+	path: string;
+	status: "pass" | "warn" | "fail";
+	detail: string;
+	fix?: string;
+}
+
 /** One finding of the go-live check of the site's domain (eds cdn check). */
 export interface CdnCheck {
 	id: string;
@@ -1151,6 +1159,8 @@ export const api = {
 	today: () => call<AgentTotals>("GET", "/api/metrics/today"),
 	cdn: (id: string) => call<{ source: CdnSource | null }>("GET", `${p(id)}/cdn`),
 	setUpCdn: (id: string, type: string) => call<object>("POST", `${p(id)}/cdn`, { type }),
+	clearCache: (id: string, paths: string[], environment?: string) =>
+		call<{ pages: ClearedPage[] }>("POST", `${p(id)}/cache`, { paths, environment }),
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),

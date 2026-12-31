@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api, type CdnCheck, type CdnRule, type CdnSource, type Project } from "./api.js";
+import { ClearCache } from "./ClearCache.js";
 import { Icon } from "./Icon.js";
 import { MARK, TONE } from "./Performance.js";
 import { href } from "./router.js";
@@ -70,6 +71,7 @@ export function Cdn(props: { project: Project; onSettings: OpenSettings }) {
 			) : (
 				<NoDomain onSettings={props.onSettings} />
 			)}
+			<ClearCache project={props.project} />
 			{error && <p className="error small">{error}</p>}
 			{state === "reading" && !source && <p className="muted">Reading the CDN settings…</p>}
 			{source && <Settings project={props.project} source={source} code={!!props.onSettings} />}
