@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardCard, Job } from "../src/web/api.js";
-import { agentsOn, canMove, cardText, waitsOn } from "../src/web/boardCard.js";
+import { agentsOn, canMove, cardText, personOn, tileTitle, waitsOn } from "../src/web/boardCard.js";
 import { attachCard, attachmentsKey } from "../src/web/chatAttachments.js";
 
 describe("waitsOn", () => {
@@ -22,6 +22,50 @@ describe("waitsOn", () => {
 	});
 	it("says nothing once the work is done", () => {
 		expect(waitsOn({ column: "done", next: ["anna"] })).toBeNull();
+	});
+});
+
+describe("personOn", () => {
+	const on = (
+		kind: BoardCard["kind"],
+		column: BoardCard["column"],
+		next: string[] = [],
+		author = "marta",
+	) => personOn({ kind, column, next, author });
+
+	it("names who the card waits for, without saying as what", () => {
+		expect(on("pr", "review", ["tomek", "anna"])).toBe("tomek, anna");
+		expect(on("issue", "prepared", ["ola"])).toBe("ola");
+	});
+	it("says when a review or an issue has no one", () => {
+		expect(on("pr", "review")).toBe("No reviewer");
+		expect(on("issue", "prepared")).toBe("Unassigned");
+		expect(on("issue", "progress")).toBe("Unassigned");
+		expect(on("jira", "review")).toBe("Unassigned");
+	});
+	it("names the author of a pull request nobody else is on", () => {
+		for (const column of ["progress", "qa", "release"] as const)
+			expect(on("pr", column)).toBe("marta");
+	});
+	it("names the author once the work is done, whoever was on it", () => {
+		expect(on("issue", "done", ["anna"])).toBe("marta");
+	});
+});
+
+describe("tileTitle", () => {
+	it("leaves out the ticket key a title starts with", () => {
+		expect(tileTitle("STUDIO-12: Shorter cards")).toBe("Shorter cards");
+		expect(tileTitle("AB2-7:Shorter cards")).toBe("Shorter cards");
+	});
+	it("keeps every other title whole", () => {
+		for (const title of [
+			"Shorter cards",
+			"Fix STUDIO-12: cards",
+			"STUDIO-12 cards",
+			"Release: 0.4",
+			"STUDIO-12: ",
+		])
+			expect(tileTitle(title)).toBe(title);
 	});
 });
 

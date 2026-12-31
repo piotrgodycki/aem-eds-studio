@@ -274,11 +274,13 @@ function StudioCardView({ card }: { card: StudioCard }) {
 				{card.running && <span className="spinner" title="Running" aria-hidden="true" />}
 			</div>
 			{card.link ? (
-				<a href={card.link} className="board-title">
+				<a href={card.link} className="board-title" title={card.title}>
 					{card.title}
 				</a>
 			) : (
-				<span className="board-title">{card.title}</span>
+				<span className="board-title" title={card.title}>
+					{card.title}
+				</span>
 			)}
 			<div className="board-meta small muted">{card.meta}</div>
 		</li>

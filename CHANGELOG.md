@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - The app comes with EDSX Kit 0.5.10, which clears the cache (STUDIO-608)
 - Fewer descriptions. The line under a screen's title is gone, and so are the notes beside headings that repeated them, in Settings too. Warnings and hints that say something new stay (STUDIO-612)
+- Shorter cards on the Work board. A title takes up to three lines, without the ticket key it starts with. Under it is only the person the card waits for, or a pull request's author, and the time. The whole title, the author and the date are in the card's details, in List and in the tooltips. The lines under the columns' names are now tooltips too (STUDIO-615)
 
 ## [0.4.17] - 2026-12-31
 
