@@ -8304,7 +8304,7 @@ label.release-pick {
 	}
 }
 
-/* Analytics: a strip of counts on top and a line under each group. Setup: one fact a row (STUDIO-495). */
+/* Analytics: a strip of counts on top. Setup: one fact a row (STUDIO-495). */
 .overview-empty {
 	margin: 0;
 }
