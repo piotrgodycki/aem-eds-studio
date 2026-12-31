@@ -10,6 +10,7 @@ import { aemConnections, connectAem, disconnectAem } from "./aem-connection.js";
 import { AemSignInNeeded, aemFlags } from "./aem-content.js";
 import { authState, cancelAuth, sendAuthCode, startAuth } from "./agent-auth.js";
 import { type Board, fetchBoard, finished, previewUrl } from "./board.js";
+import { cacheArgs, cacheRequest } from "./cache.js";
 import { type CdnConfig, cdnPlaces, pickCdn, setupType } from "./cdn.js";
 import { changeState, endChange, openChangeOf, startChange } from "./changes.js";
 import {
@@ -150,7 +151,7 @@ import {
 } from "./new-issue.js";
 import { addNote, asFeedback, listNotes, removeNotes } from "./notes.js";
 import { pageMetaArg, readPageMeta } from "./page-meta.js";
-import { aemToken, daToken, rumKey, slackWebhook } from "./project-secrets.js";
+import { aemToken, cdnPurgeKey, daToken, rumKey, slackWebhook } from "./project-secrets.js";
 import {
 	addGithubProject,
 	addLocalProject,
@@ -1489,6 +1490,7 @@ export function createApp(opts: {
 	// The person's own AEM token: their role on the site decides whether they may publish.
 	secretRoutes("aem/token", aemToken, "token");
 	secretRoutes("rum/key", rumKey, "key");
+	secretRoutes("cdn/token", cdnPurgeKey, "token");
 	// The Slack webhook a new issue is announced through.
 	secretRoutes("slack/token", slackWebhook, "token");
 	// A page change in three steps, each after the person's yes: the agent makes it
@@ -1910,6 +1912,49 @@ export function createApp(opts: {
 		if (!done.events.some((e) => e.type === "cdn-setup"))
 			return c.json({ error: jobError(done) }, 500);
 		return c.json({}, 201);
+	});
+
+	// Which site the cache card clears in an environment, and whether the ways of Adobe's CDN work there.
+	app.get("/api/projects/:id/cache", async (c) => {
+		const p = await project(c.req.param("id"));
+		const env = pickEnvironment(p, c.req.query("environment"));
+		const repo = await repoOf(p);
+		return c.json({
+			site: repo ? siteOf(repo, env) : null,
+			domain: productionDomain(p, env) ?? null,
+			hasKey: !!(await cdnPurgeKey.get(p.id)),
+		});
+	});
+
+	// Clears pages, or the whole site, from the caches (eds cache clear). The job fails when one
+	// page does, so how each went is read from its event.
+	app.post("/api/projects/:id/cache", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const env = pickEnvironment(p, b.environment);
+		const domain = productionDomain(p, env);
+		const wanted = cacheRequest(b, domain);
+		const repo = await repoOf(p);
+		if (!repo)
+			return c.json(
+				{ error: "This project has no GitHub repository, so its site isn't known." },
+				400,
+			);
+		const hard = wanted.how === "hard";
+		const secret = await (hard ? aemToken : cdnPurgeKey).get(p.id);
+		if (!hard && !secret)
+			return c.json({ error: "Add the purge key of Adobe's CDN in Project settings first." }, 400);
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: cacheArgs(wanted, siteOf(repo, env), domain),
+			env: secret ? { [hard ? "EDS_ADMIN_TOKEN" : "EDS_CDN_PURGE_KEY"]: secret } : {},
+		});
+		const done = await waitForJob(job.id);
+		const pages = done.events.find((e) => e.type === "cache-clear")?.pages;
+		if (!pages) return c.json({ error: jobError(done) }, 500);
+		return c.json({ pages });
 	});
 
 	// page_meta: the properties the team added, and which functions the agent has written.

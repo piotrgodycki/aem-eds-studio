@@ -31,7 +31,7 @@ Describe a block in the chat, or drop in a Figma link, a web page or a screensho
 
 Managers, developers, QA, DevOps and authors each get their own Home and a chat that answers for their work. The work board shows pull requests and issues from To do to Done, next to your Jira issues. Releases merges what is ready, publishes the pages and checks the live site.
 
-Authors change page texts and create pages from templates, with content in Document Authoring or AEM. Every block has a preview of its variants, its docs and its analytics, and Code opens the project's files in VS Code's editor. The studio also checks the site's performance and CDN, crawls it for broken links, page metadata and sitemap mistakes, and plans a migration from AEM 6.5 or Cloud Service.
+Authors change page texts and create pages from templates, with content in Document Authoring or AEM. Every block has a preview of its variants, its docs and its analytics, and Code opens the project's files in VS Code's editor. The studio also checks the site's performance and CDN, clears its cache, crawls it for broken links, page metadata and sitemap mistakes, and plans a migration from AEM 6.5 or Cloud Service.
 
 You can follow a project from your phone, and share one setup with the whole team. Agents work only inside the project, and tokens stay in the system keychain.
 

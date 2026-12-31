@@ -835,6 +835,29 @@ export interface CdnSource {
 	};
 }
 
+/** How Adobe's CDN clears: pages kept until a new copy is there, pages at once, or everything. */
+export type CacheClear = "soft" | "hard" | "all";
+
+/** One page after its cache was cleared, and what the site's domain serves for it now. */
+export interface ClearedPage {
+	path: string;
+	ok: boolean;
+	/** What the Admin API or the CDN answered. */
+	status: number;
+	message?: string;
+	served?: "same" | "different" | "unknown";
+}
+
+/** The site the cache card clears in an environment. */
+export interface CacheSite {
+	/** owner/site, as in its aem.live address. Null without a GitHub repository. */
+	site: string | null;
+	/** The domain visitors use. Null on an environment they don't see. */
+	domain: string | null;
+	/** The purge key of Adobe's CDN is saved. */
+	hasKey: boolean;
+}
+
 /** One finding of the go-live check of the site's domain (eds cdn check). */
 export interface CdnCheck {
 	id: string;
@@ -1225,6 +1248,16 @@ export const api = {
 	today: () => call<AgentTotals>("GET", "/api/metrics/today"),
 	cdn: (id: string) => call<{ source: CdnSource | null }>("GET", `${p(id)}/cdn`),
 	setUpCdn: (id: string, type: string) => call<object>("POST", `${p(id)}/cdn`, { type }),
+	cacheSite: (id: string, environment?: string) =>
+		call<CacheSite>(
+			"GET",
+			`${p(id)}/cache${environment ? `?environment=${encodeURIComponent(environment)}` : ""}`,
+		),
+	/** The whole site takes its `domain`, as typed, in place of the paths. */
+	clearCache: (
+		id: string,
+		what: { how: CacheClear; paths?: string[]; domain?: string; environment?: string },
+	) => call<{ pages: ClearedPage[] }>("POST", `${p(id)}/cache`, what),
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),
@@ -1691,7 +1724,7 @@ export function useRole(projectId: string): Role | null {
 	return role;
 }
 
-export type ProjectTokenKind = "da" | "aem" | "slack";
+export type ProjectTokenKind = "da" | "aem" | "slack" | "cdn";
 
 export type IssueKind = "epic" | "feature" | "bug" | "task";
 

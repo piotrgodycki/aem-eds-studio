@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "./Icon.js";
 
@@ -18,12 +18,15 @@ export interface ConfirmOptions {
 	/** The red button's label, e.g. "Delete". */
 	action: string;
 	icon?: Parameters<typeof Icon>[0]["name"];
+	/** What the person has to type before the action works, for the few that can hurt a live site. */
+	typed?: string;
 }
 
 function ConfirmDialog(props: ConfirmOptions & { onDone: (ok: boolean) => void }) {
 	const { onDone } = props;
 	// Focus starts on Cancel, so Enter never deletes by accident.
 	const cancel = useRef<HTMLButtonElement>(null);
+	const [typed, setTyped] = useState("");
 	useEffect(() => {
 		cancel.current?.focus();
 		const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDone(false);
@@ -47,6 +50,19 @@ function ConfirmDialog(props: ConfirmOptions & { onDone: (ok: boolean) => void }
 				<p id="confirm-detail" className="muted">
 					{props.detail}
 				</p>
+				{props.typed && (
+					<label className="field confirm-typed">
+						<span>
+							Type <strong className="mono">{props.typed}</strong> to go on
+						</span>
+						<input
+							autoComplete="off"
+							spellCheck={false}
+							value={typed}
+							onChange={(e) => setTyped(e.target.value)}
+						/>
+					</label>
+				)}
 				<div className="row confirm-actions">
 					<button
 						ref={cancel}
@@ -56,7 +72,12 @@ function ConfirmDialog(props: ConfirmOptions & { onDone: (ok: boolean) => void }
 					>
 						Cancel
 					</button>
-					<button type="button" className="btn btn-bad" onClick={() => onDone(true)}>
+					<button
+						type="button"
+						className="btn btn-bad"
+						disabled={!!props.typed && typed.trim() !== props.typed}
+						onClick={() => onDone(true)}
+					>
 						{props.action}
 					</button>
 				</div>

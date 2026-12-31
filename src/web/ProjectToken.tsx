@@ -9,6 +9,11 @@ const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: strin
 		text: "An incoming webhook of your Slack channel (https://hooks.slack.com/services/…). A new issue can be announced there. Kept in the keychain.",
 		env: "EDS_SLACK_WEBHOOK",
 	},
+	cdn: {
+		title: "CDN purge key",
+		text: "Only for Adobe's CDN of AEM as a Cloud Service, from its settings in Cloud Manager. The Soft and Whole site ways of clearing the cache use it. Kept in the keychain.",
+		env: "EDS_CDN_PURGE_KEY",
+	},
 	da: {
 		title: "DA token",
 		text: "For changing pages from the chat, once you accept a change. Kept in the keychain.",
@@ -22,7 +27,7 @@ const TOKENS: Record<ProjectTokenKind, { title: string; text: string; env: strin
 };
 
 /**
- * A project token (DA, the person's AEM token, or the Slack webhook) in Project settings. It is
+ * A project token (DA, the person's AEM token, the CDN's purge key or the Slack webhook) in Project settings. It is
  * kept in the keychain on the studio's computer and never comes back to the page.
  */
 export function ProjectTokenSetting(props: { project: Project; kind: ProjectTokenKind }) {
