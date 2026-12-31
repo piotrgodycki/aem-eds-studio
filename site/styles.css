@@ -518,6 +518,101 @@ img {
 	color: var(--text-2);
 }
 
+/* The idea: four separate parts with a person each, then the same four as one. */
+.stack {
+	display: grid;
+	gap: 32px;
+	margin-top: 48px;
+}
+
+.stack-row h3 {
+	margin-bottom: 12px;
+	font-size: 17px;
+	font-weight: 500;
+	color: var(--text-2);
+}
+
+.stack-parts,
+.stack-whole ul {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.stack-parts {
+	gap: clamp(8px, 3vw, 40px);
+}
+
+.stack-parts li {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 18px 20px;
+	border: 1px dashed var(--line-strong);
+	border-radius: 12px;
+	color: var(--muted);
+	font-size: 15px;
+	line-height: 1.35;
+}
+
+.stack-parts b {
+	color: var(--text-2);
+	font-size: 20px;
+	font-weight: 600;
+}
+
+.stack-whole {
+	overflow: hidden;
+	border-radius: 14px;
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.stack-whole li {
+	padding: 22px 20px;
+	font-size: clamp(14px, 2.4vw, 28px);
+	font-weight: 600;
+	letter-spacing: -0.03em;
+}
+
+.stack-whole p {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 24px;
+	padding: 14px 20px;
+	border-top: 1px solid rgba(13, 13, 12, 0.25);
+	font-size: 17px;
+}
+
+.stack-whole p b {
+	font-weight: 600;
+}
+
+.builders {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	gap: 32px 40px;
+	margin: 48px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.builders h3 {
+	margin-bottom: 8px;
+	font-size: 22px;
+	letter-spacing: -0.02em;
+	font-weight: 600;
+}
+
+.builders p {
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--text-2);
+}
+
 /* Five steps on one line. The developer's step is the accent one. */
 .steps {
 	display: grid;
@@ -1833,6 +1928,24 @@ img {
 
 	.home-diff p span {
 		display: none;
+	}
+
+	.stack-parts li,
+	.stack-whole li {
+		padding: 14px 10px;
+	}
+
+	.stack-parts li {
+		font-size: 13px;
+	}
+
+	.stack-parts b {
+		font-size: 14px;
+	}
+
+	.stack-whole p {
+		padding: 12px 10px;
+		font-size: 15px;
 	}
 }
 
