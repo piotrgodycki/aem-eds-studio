@@ -1,43 +1,21 @@
 import { useEffect, useState } from "react";
-import { api, type CacheClear, type ClearedPage, type Environment, type Project } from "./api.js";
+import {
+	api,
+	type CacheClear,
+	type CacheSite,
+	type ClearedPage,
+	type Environment,
+	type Project,
+} from "./api.js";
 import { confirmAction } from "./Confirm.js";
+import { lockedBecause, type Outcome, outcome, pathsIn, summary } from "./cache.js";
 import { useEnvironment } from "./environments.js";
 import { Icon } from "./Icon.js";
 import { useOnComputer } from "./Pairing.js";
 import { MARK, TONE } from "./Performance.js";
 
-/** Enough for a menu or a campaign. The whole site isn't cleared from here. */
+/** Enough for a menu or a campaign. The server takes no more either. */
 const MOST = 20;
-
-/** The addresses Adobe gives every site, next to its own domain. */
-const ADOBE_HOSTS = /\.aem\.(page|live)$/;
-
-const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
-
-/** With no domain set there is nothing to compare a link with, so every link counts as the site's. */
-function isOwnHost(host: string, domain: string | undefined): boolean {
-	return !domain || ADOBE_HOSTS.test(host.toLowerCase()) || bare(host) === bare(domain);
-}
-
-/**
- * The pages as pasted: one a line, as a link from the browser or a path.
- * Query strings and anchors don't name a cached page, so they are dropped.
- * Links to another site are left out and handed back to be pointed out.
- */
-export function pathsIn(text: string, domain?: string): { paths: string[]; foreign: string[] } {
-	const paths = new Set<string>();
-	const foreign = new Set<string>();
-	for (const line of text.split(/\s+/).filter(Boolean)) {
-		const link = /^https?:\/\/([^/?#]+)(.*)$/i.exec(line);
-		if (link && !isOwnHost(link[1], domain)) {
-			foreign.add(link[1].toLowerCase());
-			continue;
-		}
-		const path = (link ? link[2] : line).replace(/[?#].*$/, "");
-		paths.add(path.startsWith("/") ? path : `/${path}`);
-	}
-	return { paths: [...paths], foreign: [...foreign] };
-}
 
 /** The three ways, from the gentlest to the one that can hurt a live site. */
 const WAYS: Array<{
@@ -70,9 +48,6 @@ const WAYS: Array<{
 	},
 ];
 
-/** How a page ended, in two words, next to its path. */
-const OUTCOME = { pass: "New version", warn: "Still older", fail: "Refused" } as const;
-
 const pagesText = (n: number) => (n === 1 ? "1 page" : `${n} pages`);
 
 /** Asks first where visitors are, then clears. Null when the answer was no. */
@@ -102,7 +77,12 @@ export async function clearCache(
 		});
 		if (!sure) return null;
 	}
-	return (await api.clearCache(project.id, how, paths, env?.name)).pages;
+	const { pages } = await api.clearCache(project.id, {
+		how,
+		environment: env?.name,
+		...(how === "all" ? { domain: project.rumDomain } : { paths }),
+	});
+	return pages;
 }
 
 /** The risk of a way as one, two or three bars, so it reads before the text does. */
@@ -118,16 +98,20 @@ function Risk(props: { level: number }) {
 
 function Ways(props: {
 	how: CacheClear;
-	hasKey: boolean | null;
+	/** Why the ways of Adobe's CDN can't be picked. Null when they can. */
+	locked: ReturnType<typeof lockedBecause>;
+	/** It isn't known yet which ways work. */
+	reading: boolean;
 	onPick: (how: CacheClear) => void;
 	onKey?: () => void;
 }) {
+	const { reading, locked: why } = props;
 	return (
 		<>
 			<fieldset className="cache-ways">
 				<legend className="sr-only">How to clear it</legend>
 				{WAYS.map((w) => {
-					const locked = w.how !== "hard" && !props.hasKey;
+					const locked = w.how !== "hard" && (reading || !!why);
 					return (
 						<label key={w.how} className={`cache-way cache-way-${w.how}`}>
 							<input
@@ -136,13 +120,13 @@ function Ways(props: {
 								className="sr-only"
 								checked={props.how === w.how}
 								disabled={locked}
-								aria-describedby={locked ? "cache-key" : undefined}
+								aria-describedby={locked && why ? "cache-key" : undefined}
 								onChange={() => props.onPick(w.how)}
 							/>
 							<span className="cache-way-top">
 								<Risk level={w.level} />
 								<span className="cache-way-risk">{w.risk}</span>
-								{locked && props.hasKey === false && <span className="pill">Needs the key</span>}
+								{locked && why && <span className="pill">{why.pill}</span>}
 							</span>
 							<strong>{w.label}</strong>
 							<span className="muted small">{w.says}</span>
@@ -150,12 +134,12 @@ function Ways(props: {
 					);
 				})}
 			</fieldset>
-			{props.hasKey === false && (
+			{why && (
 				<p id="cache-key" className="cache-key small">
-					<span>Soft and Whole site need the purge key of Adobe's CDN. Hard works without it.</span>
-					{props.onKey && (
+					<span>{why.text}</span>
+					{why.inSettings && props.onKey && (
 						<button type="button" className="btn btn-outline btn-sm" onClick={props.onKey}>
-							Add the key
+							Open settings
 						</button>
 					)}
 				</p>
@@ -165,7 +149,7 @@ function Ways(props: {
 }
 
 /** What will be cleared, as it is typed: the pages, and the links that are left out. */
-function Preview(props: { paths: string[]; foreign: string[]; domain?: string }) {
+function Preview(props: { paths: string[]; foreign: string[]; domain: string | null }) {
 	const { paths, foreign } = props;
 	if (!paths.length && !foreign.length) return null;
 	return (
@@ -200,59 +184,57 @@ function Preview(props: { paths: string[]; foreign: string[]; domain?: string })
 	);
 }
 
-function summary(pages: ClearedPage[]): string {
-	const fresh = pages.filter((p) => p.status === "pass").length;
-	if (pages.length === 1) return `${OUTCOME[pages[0].status]}: ${pages[0].path}`;
-	if (fresh === pages.length) return `All ${pages.length} pages serve the new version.`;
-	return `${fresh} of ${pages.length} pages serve the new version.`;
-}
-
 /** How it went: one line for all of it, then every page with what to do about it. */
-function Result(props: { pages: ClearedPage[] }) {
-	const { pages } = props;
-	const worst = pages.some((p) => p.status === "fail")
-		? "fail"
-		: pages.some((p) => p.status === "warn")
-			? "warn"
-			: "pass";
+function Result(props: { cleared: Cleared }) {
+	const { how, domain } = props.cleared;
+	const pages = props.cleared.pages.map((page) => ({
+		path: page.path,
+		outcome: outcome(page, how, domain),
+	}));
+	const labels = [...new Set(pages.map((p) => p.outcome.label))];
+	const worst = (["fail", "warn"] as const).find((s) => pages.some((p) => p.outcome.status === s));
+	const status = worst ?? "pass";
 	return (
 		<div className="cache-result" role="status">
-			<p className={`cache-summary cache-summary-${worst}`}>
-				<span className={TONE[worst]} aria-hidden="true">
-					{MARK[worst]}
+			<p className={`cache-summary cache-summary-${status}`}>
+				<span className={TONE[status]} aria-hidden="true">
+					{MARK[status]}
 				</span>
-				<strong>{summary(pages)}</strong>
-				{(["warn", "fail"] as const).map((status) => {
-					const n = pages.filter((p) => p.status === status).length;
-					return (
-						n > 0 &&
-						pages.length > 1 && (
-							<span key={status} className={`perf-chip perf-chip-${TONE[status]}`}>
-								{n} {OUTCOME[status].toLowerCase()}
-							</span>
-						)
-					);
-				})}
+				<strong>{summary(pages, how)}</strong>
+				{worst &&
+					pages.length > 1 &&
+					labels.map((label) => {
+						const some = pages.filter((p) => p.outcome.label === label);
+						return (
+							some[0].outcome.status !== "pass" && (
+								<span key={label} className={`perf-chip perf-chip-${TONE[some[0].outcome.status]}`}>
+									{some.length} {label.toLowerCase()}
+								</span>
+							)
+						);
+					})}
 			</p>
 			{pages.length > 1 && (
 				<ul className="cache-pages">
 					{pages.map((p) => (
 						<li key={p.path}>
 							<span className="mono">{p.path}</span>
-							<span className={`perf-chip perf-chip-${TONE[p.status]}`}>{OUTCOME[p.status]}</span>
-							{p.status !== "pass" && <Trouble page={p} />}
+							<span className={`perf-chip perf-chip-${TONE[p.outcome.status]}`}>
+								{p.outcome.label}
+							</span>
+							{p.outcome.status !== "pass" && <Trouble outcome={p.outcome} />}
 						</li>
 					))}
 				</ul>
 			)}
-			{pages.length === 1 && <Trouble page={pages[0]} always />}
+			{pages.length === 1 && <Trouble outcome={pages[0].outcome} always />}
 		</div>
 	);
 }
 
 /** What the CDN said about a page, and the way out when there is one. */
-function Trouble(props: { page: ClearedPage; always?: boolean }) {
-	const { detail, fix } = props.page;
+function Trouble(props: { outcome: Outcome; always?: boolean }) {
+	const { detail, fix } = props.outcome;
 	return (
 		<span className={`cache-trouble small${props.always ? " cache-trouble-only" : ""}`}>
 			<span className="ck-text">{detail}</span>
@@ -261,45 +243,72 @@ function Trouble(props: { page: ClearedPage; always?: boolean }) {
 	);
 }
 
+interface Cleared {
+	pages: ClearedPage[];
+	how: CacheClear;
+	domain: string | null;
+}
+
+/** The site in this environment, read again when Project settings closes, where the key is saved. */
+function useCacheSite(project: Project, env: Environment | undefined, settingsClosed: number) {
+	const [site, setSite] = useState<CacheSite | null>(null);
+	const [error, setError] = useState("");
+	const name = env?.name;
+	const { id, rumDomain } = project;
+	const onComputer = useOnComputer();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the settings may have changed the domain or the key.
+	useEffect(() => {
+		if (!onComputer) return;
+		let old = false;
+		setSite(null);
+		setError("");
+		api.cacheSite(id, name).then(
+			(read) => !old && setSite(read),
+			(e: Error) => !old && setError(e.message),
+		);
+		return () => {
+			old = true;
+		};
+	}, [id, name, rumDomain, settingsClosed, onComputer]);
+	return { site, error };
+}
+
 /** The CDN screen's Clear the cache: for a published change visitors don't see yet. */
-export function ClearCache(props: { project: Project; onKey?: () => void }) {
+export function ClearCache(props: {
+	project: Project;
+	/** Changes when Project settings closes. */
+	settingsClosed: number;
+	onKey?: () => void;
+}) {
 	const { project } = props;
-	const domain = project.rumDomain;
 	const env = useEnvironment(project);
 	const onComputer = useOnComputer();
+	const { site, error: siteError } = useCacheSite(project, env, props.settingsClosed);
 	const [text, setText] = useState("");
-	const [pages, setPages] = useState<ClearedPage[] | null>(null);
+	const [cleared, setCleared] = useState<Cleared | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const [how, setHow] = useState<CacheClear>("hard");
-	/** Adobe's CDN takes the other two only with its purge key. Null until it is known. */
-	const [hasKey, setHasKey] = useState<boolean | null>(null);
-	useEffect(() => {
-		api.purgeKey(project.id).then(
-			(k) => {
-				const has = k.saved || k.env;
-				setHasKey(has);
-				if (has) setHow("soft");
-			},
-			() => setHasKey(false),
-		);
-	}, [project.id]);
+	/** The way the person picked. Until then it is the gentlest one that works. */
+	const [picked, setPicked] = useState<CacheClear | null>(null);
+	const locked = site && lockedBecause(site, !!env && !env.live);
+	const how = !site || locked ? "hard" : (picked ?? "soft");
+	const domain = site?.domain ?? null;
 	const whole = how === "all";
-	const { paths, foreign } = whole ? { paths: [], foreign: [] } : pathsIn(text, domain);
+	const { paths, foreign } = site && !whole ? pathsIn(text, site) : { paths: [], foreign: [] };
 	const tooMany = paths.length > MOST;
 	const clear = async () => {
 		setBusy(true);
 		setError("");
 		try {
-			const cleared = await clearCache(project, env, paths, how);
-			if (cleared) setPages(cleared);
+			const pages = await clearCache(project, env, paths, how);
+			if (pages) setCleared({ pages, how, domain });
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
 			setBusy(false);
 		}
 	};
-	const site = domain ?? "www.example.com";
+	const example = domain ?? "www.example.com";
 	return (
 		<section className="perf-section cache">
 			<h3>
@@ -312,18 +321,19 @@ export function ClearCache(props: { project: Project; onKey?: () => void }) {
 				<div className="cache-form">
 					<Ways
 						how={how}
-						hasKey={hasKey}
+						locked={locked}
+						reading={!site}
 						onKey={props.onKey}
-						onPick={(picked) => {
-							setHow(picked);
-							setPages(null);
+						onPick={(way) => {
+							setPicked(way);
+							setCleared(null);
 						}}
 					/>
 					{whole ? (
 						<div className="cache-whole">
 							<Icon name="globe" size={18} />
 							<p>
-								<strong>Everything on {domain ?? "the site"}</strong>
+								<strong>Everything on {domain}</strong>
 								<span className="small">
 									All traffic goes to the site until the cache fills again. It asks you to type the
 									domain first.
@@ -352,7 +362,7 @@ export function ClearCache(props: { project: Project; onKey?: () => void }) {
 								id="cache-links"
 								className="mono"
 								rows={Math.max(3, Math.min(8, text.split("\n").length))}
-								placeholder={`https://${site}/products/espresso\nhttps://${site}/products/filter`}
+								placeholder={`https://${example}/products/espresso\nhttps://${example}/products/filter`}
 								spellCheck={false}
 								aria-invalid={tooMany}
 								value={text}
@@ -380,8 +390,8 @@ export function ClearCache(props: { project: Project; onKey?: () => void }) {
 			) : (
 				<p className="muted small">It is done on the studio's computer.</p>
 			)}
-			{pages && <Result pages={pages} />}
-			{error && <p className="error small cache-error">{error}</p>}
+			{cleared && <Result cleared={cleared} />}
+			{(error || siteError) && <p className="error small cache-error">{error || siteError}</p>}
 		</section>
 	);
 }

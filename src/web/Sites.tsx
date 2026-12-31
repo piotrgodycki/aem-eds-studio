@@ -11,6 +11,7 @@ import { AemAccounts } from "./AemAccount.js";
 import { api, type Environment, type Project, type SitePage, type SitePages } from "./api.js";
 import { clearCache } from "./ClearCache.js";
 import { confirmAction } from "./Confirm.js";
+import { outcome } from "./cache.js";
 import { startMessage } from "./chatAttachments.js";
 import { daysAgo } from "./drafts.js";
 import { useEnvironment } from "./environments.js";
@@ -516,7 +517,10 @@ function Clear(props: { project: Project; env: Environment | undefined; path: st
 		setSaid(null);
 		try {
 			const pages = await clearCache(props.project, props.env, [props.path]);
-			if (pages) setSaid({ text: pages[0].detail, ok: pages[0].status === "pass" });
+			if (!pages) return;
+			const domain = !props.env || props.env.live ? props.project.rumDomain : undefined;
+			const { status, detail, fix } = outcome(pages[0], "hard", domain ?? null);
+			setSaid({ text: fix ? `${detail} ${fix}` : detail, ok: status === "pass" });
 		} catch (e) {
 			setSaid({ text: (e as Error).message, ok: false });
 		} finally {

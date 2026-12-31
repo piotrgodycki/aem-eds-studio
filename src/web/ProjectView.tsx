@@ -347,6 +347,7 @@ export function ProjectView(props: {
 			{tab === "cdn" && (
 				<Cdn
 					project={project}
+					settingsClosed={settingsClosed}
 					onSettings={onComputer ? (pane) => setSettingsPane(pane) : undefined}
 				/>
 			)}
