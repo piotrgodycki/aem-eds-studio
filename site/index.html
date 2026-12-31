@@ -170,25 +170,28 @@
       <h2 class="h2">Everyone is full stack now</h2>
       <p class="lead">There is no frontend developer and backend developer here, only people who build. That is the idea behind EDSX Studio: one person takes a change from the first words to a pull request, even if they have never written code.</p>
       <div class="stack">
-        <div class="stack-row">
+        <div class="stack-before">
           <h3>Before, everyone had one part</h3>
-          <ul class="stack-parts">
-            <li><b>Design</b><span>Designer</span></li>
-            <li><b>Frontend</b><span>Frontend developer</span></li>
-            <li><b>Backend</b><span>Backend developer</span></li>
-            <li><b>Testing</b><span>Tester</span></li>
+          <ul>
+            <li style="--i: 0"><span class="sheet" aria-hidden="true"><i></i><i></i><i></i></span><b>Design</b><span>Designer</span></li>
+            <li style="--i: 1"><span class="sheet" aria-hidden="true"><i></i><i></i><i></i></span><b>Frontend</b><span>Frontend developer</span></li>
+            <li style="--i: 2"><span class="sheet" aria-hidden="true"><i></i><i></i><i></i></span><b>Backend</b><span>Backend developer</span></li>
+            <li style="--i: 3"><span class="sheet" aria-hidden="true"><i></i><i></i><i></i></span><b>Testing</b><span>Tester</span></li>
           </ul>
         </div>
-        <div class="stack-row">
+        <div class="stack-now">
           <h3>Now, one person builds it all</h3>
-          <div class="stack-whole">
-            <ul>
-              <li>Design</li>
-              <li>Frontend</li>
-              <li>Backend</li>
-              <li>Testing</li>
-            </ul>
-            <p><b>You and your AI agent</b><span>A developer approves it</span></p>
+          <div class="stack-one">
+            <div class="stack-pile" aria-hidden="true">
+              <span class="sheet sheet-top" style="--i: 0"><i></i><i></i><i></i><i></i></span>
+              <span class="sheet" style="--i: 1"></span>
+              <span class="sheet" style="--i: 2"></span>
+              <span class="sheet" style="--i: 3"></span>
+            </div>
+            <div class="stack-owner">
+              <p><b>You and your AI agent</b><span>Design, frontend, backend and testing, as one change.</span></p>
+              <p class="who">A developer approves it</p>
+            </div>
           </div>
         </div>
       </div>

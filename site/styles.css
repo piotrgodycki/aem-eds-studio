@@ -518,77 +518,214 @@ img {
 	color: var(--text-2);
 }
 
-/* The idea: four separate parts with a person each, then the same four as one. */
+/* The idea, drawn as a stack. Before: four sheets held apart, a person for
+   each. Now: the same four in one pile, with one line to one person. */
 .stack {
+	--sheet: 190px;
+	--lead: 36px;
 	display: grid;
-	gap: 32px;
-	margin-top: 48px;
+	grid-template-columns: 5fr 6fr;
+	gap: 56px 40px;
+	margin-top: 56px;
 }
 
-.stack-row h3 {
-	margin-bottom: 12px;
+.stack h3 {
 	font-size: 17px;
 	font-weight: 500;
 	color: var(--text-2);
 }
 
-.stack-parts,
-.stack-whole ul {
+/* A sheet seen from above, tilted like the ones in the closing picture. Once
+   tilted it is about 1.19 times its width across, which the offsets below use. */
+.sheet {
+	position: absolute;
+	left: calc(var(--sheet) * 0.095);
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	margin: 0;
+	gap: calc(var(--sheet) * 0.045);
+	align-content: start;
+	width: var(--sheet);
+	aspect-ratio: 20 / 13;
+	padding: calc(var(--sheet) * 0.1);
+	border: 1.5px dashed var(--muted);
+	border-radius: 12px;
+	background: var(--ink);
+	transform: rotateX(58deg) rotateZ(-38deg);
+}
+
+.sheet i {
+	height: 8px;
+	border-radius: 4px;
+	background: var(--line-strong);
+}
+
+.sheet i:nth-child(1) {
+	width: 45%;
+}
+
+.sheet i:nth-child(3) {
+	width: 70%;
+}
+
+.stack-before ul {
+	--step: 92px;
+	margin: 28px 0 0;
 	padding: 0;
 	list-style: none;
 }
 
-.stack-parts {
-	gap: clamp(8px, 3vw, 40px);
-}
-
-.stack-parts li {
+/* Each part's row is shorter than its sheet, so the sheets overlap like an
+   exploded drawing. The first row is drawn last to stay on top. */
+.stack-before li {
+	position: relative;
+	z-index: calc(4 - var(--i));
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 18px 20px;
-	border: 1px dashed var(--line-strong);
-	border-radius: 12px;
+	justify-content: center;
+	height: var(--step);
+	padding-left: calc(var(--sheet) * 1.19 + var(--lead) + 20px);
 	color: var(--muted);
 	font-size: 15px;
 	line-height: 1.35;
 }
 
-.stack-parts b {
+.stack-before .sheet {
+	top: calc((var(--step) - var(--sheet) * 0.65) / 2);
+}
+
+.stack-before b {
 	color: var(--text-2);
 	font-size: 20px;
 	font-weight: 600;
+	letter-spacing: -0.02em;
 }
 
-.stack-whole {
-	overflow: hidden;
-	border-radius: 14px;
-	background: var(--accent);
-	color: var(--on-accent);
+/* The line from a sheet to whoever holds it: dashed four times before, solid once now. */
+.stack-before li::after,
+.stack-owner::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: calc(var(--sheet) * 1.19 + 8px);
+	width: var(--lead);
+	border-top: 1px dashed var(--line-strong);
 }
 
-.stack-whole li {
-	padding: 22px 20px;
-	font-size: clamp(14px, 2.4vw, 28px);
-	font-weight: 600;
-	letter-spacing: -0.03em;
-}
-
-.stack-whole p {
+.stack-now {
+	--sheet: 240px;
+	--gap: 22px;
 	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 4px 24px;
-	padding: 14px 20px;
-	border-top: 1px solid rgba(13, 13, 12, 0.25);
-	font-size: 17px;
+	flex-direction: column;
 }
 
-.stack-whole p b {
+/* Pushed down so the pile sits level with the middle of the four parts. */
+.stack-one {
+	--title: 28px;
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	padding-top: 134px;
+}
+
+.stack-pile {
+	position: relative;
+	flex: none;
+	width: calc(var(--sheet) * 1.19);
+	height: calc(var(--sheet) * 0.65);
+}
+
+/* Solid sheets, spread evenly around the middle of the pile. */
+.stack-pile .sheet {
+	z-index: calc(4 - var(--i));
+	border: 1px solid var(--line-strong);
+	background: var(--surface-2);
+	translate: 0 calc((var(--i) - 1.5) * var(--gap));
+	transition: translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* The glow the pile throws down, as under the closing picture. */
+.stack-pile .sheet:last-child {
+	box-shadow: 0 0 70px 10px rgba(255, 90, 54, 0.3);
+}
+
+/* The top sheet is the finished block: a picture, a title, a line and a button. */
+.stack-pile .sheet-top {
+	grid-template-columns: 1fr 1fr;
+	border-color: var(--paper);
+	background: var(--paper);
+}
+
+.stack-pile .sheet-top i:nth-child(1) {
+	grid-row: span 3;
+	width: auto;
+	height: auto;
+	border-radius: 8px;
+	background: linear-gradient(160deg, #f0c36d 30%, #1f7a63 30%);
+}
+
+.stack-pile .sheet-top i:nth-child(2) {
+	height: 12px;
+	background: var(--on-accent);
+}
+
+.stack-pile .sheet-top i:nth-child(3) {
+	width: auto;
+	background: var(--text-2);
+}
+
+.stack-pile .sheet-top i:nth-child(4) {
+	width: 60%;
+	height: 18px;
+	border-radius: 9px;
+	background: var(--accent);
+}
+
+.stack-owner {
+	display: grid;
+	gap: 16px;
+	justify-items: start;
+	padding: calc(var(--sheet) * 0.325 - var(--title) / 2) 0 0 calc(var(--lead) + 20px);
+	transition: opacity 0.5s 0.6s;
+}
+
+/* The owner's name is level with the pile's corner, where its line starts. */
+.stack-owner::before {
+	top: auto;
+	margin-top: calc(var(--title) / 2);
+	border-top: 1px solid var(--paper);
+}
+
+.stack-owner span {
+	display: block;
+	margin-top: 6px;
+	color: var(--text-2);
+	font-size: 16px;
+	line-height: 1.45;
+}
+
+.stack-owner b {
+	display: block;
+	font-size: 24px;
+	line-height: var(--title);
+	letter-spacing: -0.03em;
 	font-weight: 600;
+}
+
+/* The developer's word is the accent one, as in the five steps. */
+.stack-owner .who {
+	border-color: var(--accent);
+	color: var(--accent-soft);
+}
+
+/* Before the stack comes into view the pile is as far apart as the old parts.
+   It closes up once, then its owner's name comes in. */
+.stack.is-waiting .stack-pile .sheet {
+	translate: 0 calc((var(--i) - 1.5) * 58px);
+	transition: none;
+}
+
+.stack.is-waiting .stack-owner {
+	opacity: 0.3;
+	transition: none;
 }
 
 .builders {
@@ -1930,22 +2067,42 @@ img {
 		display: none;
 	}
 
-	.stack-parts li,
-	.stack-whole li {
-		padding: 14px 10px;
+	.stack {
+		grid-template-columns: 1fr;
 	}
 
-	.stack-parts li {
-		font-size: 13px;
+	.stack-one {
+		padding: 72px 0 40px;
+	}
+}
+
+/* On a phone the sheets are smaller, and the pile's owner goes under it. */
+@media (max-width: 560px) {
+	.stack {
+		--sheet: 130px;
+		--lead: 20px;
 	}
 
-	.stack-parts b {
-		font-size: 14px;
+	.stack-before ul {
+		--step: 76px;
 	}
 
-	.stack-whole p {
-		padding: 12px 10px;
-		font-size: 15px;
+	.stack-now {
+		--sheet: 200px;
+		--gap: 20px;
+	}
+
+	.stack-one {
+		flex-direction: column;
+		padding-bottom: 0;
+	}
+
+	.stack-owner {
+		padding: 56px 0 0;
+	}
+
+	.stack-owner::before {
+		display: none;
 	}
 }
 

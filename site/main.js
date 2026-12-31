@@ -27,21 +27,23 @@
 		type(0);
 	}
 
-	// ── The five steps ──
-	// The line runs through the steps once, when they come into view. The
-	// styles do the drawing: this only marks the list as waiting, then lets go.
-	const steps = document.querySelector(".steps");
-	if (steps && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-		steps.classList.add("is-waiting");
-		const inView = new IntersectionObserver(
-			([entry]) => {
-				if (!entry.isIntersecting) return;
-				steps.classList.remove("is-waiting");
-				inView.disconnect();
-			},
-			{ threshold: 0.4 },
-		);
-		inView.observe(steps);
+	// ── The five steps and the stack ──
+	// The line runs through the steps once, and the pile of sheets closes up
+	// once, when they come into view. The styles do the drawing: this only
+	// marks each as waiting, then lets go.
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		for (const drawing of document.querySelectorAll(".steps, .stack")) {
+			drawing.classList.add("is-waiting");
+			const inView = new IntersectionObserver(
+				([entry]) => {
+					if (!entry.isIntersecting) return;
+					drawing.classList.remove("is-waiting");
+					inView.disconnect();
+				},
+				{ threshold: 0.4 },
+			);
+			inView.observe(drawing);
+		}
 	}
 
 	// ── The app window ──
