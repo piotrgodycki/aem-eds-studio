@@ -10,6 +10,9 @@ export type ProjectTab =
 	| "performance"
 	| "cdn"
 	| "sites"
+	| "redirects"
+	| "meta"
+	| "sitemap"
 	| "code"
 	| "blocks"
 	| "templates"
@@ -26,6 +29,9 @@ const TABS: ProjectTab[] = [
 	"performance",
 	"cdn",
 	"sites",
+	"redirects",
+	"meta",
+	"sitemap",
 	"code",
 	"blocks",
 	"templates",
@@ -113,6 +119,9 @@ export const href = {
 	code: (id: string, file?: string, line?: number) =>
 		`#/p/${encodeURIComponent(id)}/code${file ? `/${encodeURIComponent(file)}` : ""}${file && line ? `/${line}` : ""}`,
 	sites: (id: string) => `#/p/${encodeURIComponent(id)}/sites`,
+	redirects: (id: string) => `#/p/${encodeURIComponent(id)}/redirects`,
+	meta: (id: string) => `#/p/${encodeURIComponent(id)}/meta`,
+	sitemap: (id: string) => `#/p/${encodeURIComponent(id)}/sitemap`,
 	templates: (id: string) => `#/p/${encodeURIComponent(id)}/templates`,
 	drafts: (id: string) => `#/p/${encodeURIComponent(id)}/drafts`,
 	agents: (id: string, job?: string) =>

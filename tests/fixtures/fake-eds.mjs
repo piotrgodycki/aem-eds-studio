@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.4.186");
+	console.log(process.env.FAKE_EDS_VERSION || "0.5.6");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.4.186" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.5.6" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -201,6 +201,43 @@ if (cmd === "agents") {
 		],
 		more: false,
 	});
+	end();
+} else if (cmd === "audit" && sub === "site") {
+	out({ type: "site-audit-progress", done: 10, found: 42 });
+	// FAKE_EDS_AUDIT_GATE: the crawl goes on until this file is there.
+	const gate = process.env.FAKE_EDS_AUDIT_GATE;
+	while (gate && !existsSync(gate)) await new Promise((r) => setTimeout(r, 20));
+	if (process.env.FAKE_EDS_AUDIT_ERROR) {
+		out({ type: "log", level: "error", message: process.env.FAKE_EDS_AUDIT_ERROR });
+		end(false);
+	}
+	const domain = rest[rest.indexOf("--domain") + 1];
+	out({
+		type: "site-audit",
+		origin: `https://${domain}`,
+		pages: [],
+		addresses: [],
+		deadRedirects: [],
+		sitemap: { missing: ["/products"], parts: ["/nav", "/footer"] },
+		more: false,
+	});
+	end();
+} else if (cmd === "sitemap" && process.env.FAKE_EDS_SITEMAP_ERROR) {
+	out({ type: "log", level: "error", message: process.env.FAKE_EDS_SITEMAP_ERROR });
+	end(false);
+} else if (cmd === "sitemap" && sub === "setup") {
+	out({
+		type: "sitemap-setup",
+		from: "none",
+		files: ["helix-query.yaml"],
+		removed: [],
+		leftOut: ["/products"],
+	});
+	if (!process.env.FAKE_EDS_SITEMAP_SAME)
+		out({ type: "pushed", branch: rest[rest.indexOf("--branch") + 1] });
+	end();
+} else if (cmd === "sitemap" && sub === "apply") {
+	out({ type: "sitemap-applied", org: "acme", site: "site" });
 	end();
 } else if (cmd === "content" && sub === "put") {
 	out({

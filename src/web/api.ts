@@ -399,6 +399,80 @@ export interface SitePages {
 	live: string | null;
 }
 
+/** An address the crawl asked for, as `eds audit site` gives it. */
+export interface CheckedAddress {
+	path: string;
+	/** Null when nothing answered. */
+	status: number | null;
+	leadsTo: string[];
+	problem?: "chain" | "loop" | "broken";
+	/** Some of the pages that link to it. `links` counts them all. */
+	linkedFrom: string[];
+	links: number;
+	inRedirects: boolean;
+	inSitemap: boolean;
+	old: boolean;
+}
+
+export type SeoTag = "title" | "description" | "image" | "canonical" | "robots";
+export interface SeoProblem {
+	tag: SeoTag;
+	level: "fail" | "warn";
+	detail: string;
+}
+export interface CheckedMeta {
+	path: string;
+	title: string;
+	description: string;
+	problems: SeoProblem[];
+}
+
+export interface CheckedSitemap {
+	files: Array<{ path: string; status: number | null; addresses: number }>;
+	tooLong: string[];
+	undated: number;
+	withoutHreflang: string[];
+	addresses: number;
+	missing: string[];
+	broken: Array<{ path: string; status: number | null }>;
+	noindex: string[];
+	parts: string[];
+	blocked: string[];
+	otherHosts: Array<{ host: string; file: string }>;
+	/** Null on aem.page and aem.live, whose robots.txt isn't the one search engines read. */
+	inRobots: boolean | null;
+}
+
+export interface SiteAudit {
+	origin: string;
+	pages: CheckedMeta[];
+	addresses: CheckedAddress[];
+	deadRedirects: Array<{ source: string; problem: "query" | "wildcard" | "address" }>;
+	sitemap: CheckedSitemap;
+	/** The site has more addresses than were asked for. */
+	more: boolean;
+}
+
+/** The last crawl of a site and the one under way: what Redirects, Meta and Sitemap show. */
+export interface SiteChecks extends CrawlState {
+	check: {
+		audit: SiteAudit;
+		at: string;
+		pull?: { number: number; url: string };
+	} | null;
+	/** The addresses of the site before this one, which every crawl asks for too. */
+	old: string[];
+	/** The site's addresses a crawl can start from, the one visitors use first. */
+	hosts: string[];
+	/** Where each page is edited, null when Sites was never read. */
+	editors: Record<string, string> | null;
+}
+export interface CrawlState {
+	/** The job is null while the crawl is only starting. */
+	running: { job: string | null; done: number; found: number } | null;
+	error: string | null;
+}
+
 /** A property every page pushes in page_meta, and where its value comes from. */
 export interface PageMetaProperty {
 	name: string;
@@ -637,7 +711,7 @@ export interface BlockGallery {
 		frame: string;
 		page: string;
 		/** Why it can't be shown alone. */
-		needs?: "store" | "page";
+		needs?: "store";
 	}>;
 }
 
@@ -760,6 +834,9 @@ export interface CdnSource {
 		setups: Array<{ type: string; host: string | null }>;
 	};
 }
+
+/** How Adobe's CDN clears: pages kept until a new copy is there, pages at once, or everything. */
+export type CacheClear = "soft" | "hard" | "all";
 
 /** One page after its cache was cleared, and what the site's domain serves for it now. */
 export interface ClearedPage {
@@ -1159,8 +1236,9 @@ export const api = {
 	today: () => call<AgentTotals>("GET", "/api/metrics/today"),
 	cdn: (id: string) => call<{ source: CdnSource | null }>("GET", `${p(id)}/cdn`),
 	setUpCdn: (id: string, type: string) => call<object>("POST", `${p(id)}/cdn`, { type }),
-	clearCache: (id: string, paths: string[], environment?: string) =>
-		call<{ pages: ClearedPage[] }>("POST", `${p(id)}/cache`, { paths, environment }),
+	purgeKey: (id: string) => call<TokenStatus>("GET", `${p(id)}/cdn/purge-key`),
+	clearCache: (id: string, how: CacheClear, paths: string[], environment?: string) =>
+		call<{ pages: ClearedPage[] }>("POST", `${p(id)}/cache`, { how, paths, environment }),
 	cdnCheck: (id: string) => call<{ host: string; checks: CdnCheck[] }>("GET", `${p(id)}/cdn-check`),
 	rum: (id: string, days: number, device: string) =>
 		call<RumResult>("GET", `${p(id)}/rum?days=${days}&device=${device}`),
@@ -1211,6 +1289,19 @@ export const api = {
 			"GET",
 			`${p(id)}/page-meta`,
 		),
+	checks: (id: string, environment?: string) =>
+		call<SiteChecks>(
+			"GET",
+			`${p(id)}/checks${environment ? `?environment=${encodeURIComponent(environment)}` : ""}`,
+		),
+	crawl: (id: string, b: { environment?: string; host: string; old?: string }) =>
+		call<CrawlState>("POST", `${p(id)}/checks`, b),
+	sitemapPull: (
+		id: string,
+		b: { environment?: string; leaveOut: boolean; add: boolean; ticket?: Ticket },
+	) => call<{ pull: OpenedPull | null; leftOut: string[] }>("POST", `${p(id)}/checks/sitemap`, b),
+	applySitemap: (id: string, environment?: string) =>
+		call<{ ok: true }>("POST", `${p(id)}/checks/sitemap/apply`, { environment }),
 	savePageMeta: (id: string, event: string, properties: PageMetaProperty[], ticket?: Ticket) =>
 		call<{ job: Job; branch: string | null }>("POST", `${p(id)}/page-meta`, {
 			event,
@@ -1264,6 +1355,8 @@ export const api = {
 			/** The files the agent already read, else the files themselves. */
 			filesId?: string;
 			files?: Array<{ name: string; data: string }>;
+			/** Written by a crawl and not by a person with the agent. */
+			found?: boolean;
 		},
 	) =>
 		call<{

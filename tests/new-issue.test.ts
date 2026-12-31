@@ -81,6 +81,11 @@ describe("a Manager's new issue", () => {
 		expect(jira).toContain("* (/) Nothing else moves");
 		expect(jira).toContain("# Open the page");
 		const html = htmlBody(markdown);
+		// An issue a crawl wrote says so, everywhere.
+		for (const body of [githubBody, jiraBody, htmlBody]) {
+			expect(body(markdown, true)).toContain("Found by a crawl");
+			expect(body(markdown)).not.toContain("Found by a crawl");
+		}
 		expect(html).toContain("<h3>Goal</h3>");
 		expect(html).toContain("<p>Show the <b>price</b> on &lt;mobile&gt;</p>");
 		expect(html).toContain("<ul><li>☐ The price shows below <code>h1</code></li>");

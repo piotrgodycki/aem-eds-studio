@@ -71,7 +71,10 @@ export function Cdn(props: { project: Project; onSettings: OpenSettings }) {
 			) : (
 				<NoDomain onSettings={props.onSettings} />
 			)}
-			<ClearCache project={props.project} />
+			<ClearCache
+				project={props.project}
+				onKey={props.onSettings && (() => props.onSettings?.("performance"))}
+			/>
 			{error && <p className="error small">{error}</p>}
 			{state === "reading" && !source && <p className="muted">Reading the CDN settings…</p>}
 			{source && <Settings project={props.project} source={source} code={!!props.onSettings} />}
