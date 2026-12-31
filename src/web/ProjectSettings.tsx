@@ -370,7 +370,7 @@ export function ProjectSettings(props: {
 				<>
 					<PaneHead
 						title="Performance"
-						lead="Where the Performance tab reads the site's real visits from."
+						lead="Where the Performance tab reads the site's real visits from, and the key that clears its CDN."
 					/>
 					<Group title="Speed data (RUM)">
 						<RumRows
@@ -378,6 +378,9 @@ export function ProjectSettings(props: {
 							domain={draft.rumDomain}
 							onDomain={(d) => edit("rumDomain", d)}
 						/>
+					</Group>
+					<Group title="CDN">
+						<ProjectTokenSetting project={project} kind="cdn" />
 					</Group>
 				</>
 			)}

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TokenStore } from "../src/server/github-auth.js";
 import {
 	aemToken,
+	cdnPurgeKey,
 	daToken,
 	rumKey,
 	setProjectSecretStores,
@@ -34,6 +35,7 @@ afterEach(() => {
 	delete process.env.EDS_RUM_DOMAINKEY;
 	delete process.env.DA_TOKEN;
 	delete process.env.EDS_ADMIN_TOKEN;
+	delete process.env.EDS_CDN_PURGE_KEY;
 });
 
 describe("the person's AEM token", () => {
@@ -49,6 +51,18 @@ describe("the person's AEM token", () => {
 		expect(await aemToken.get("p1")).toBe("from-the-environment");
 		setProjectSecretStores(memoryStores());
 		await expect(aemToken.save("p1", "a token with spaces in it")).rejects.toThrow(InputError);
+	});
+});
+
+describe("the purge key of Adobe's CDN", () => {
+	it("is kept per project, and refuses what isn't one key", async () => {
+		setProjectSecretStores(memoryStores());
+		await cdnPurgeKey.save("p1", " an+example/purge=key ");
+		expect(await cdnPurgeKey.get("p1")).toBe("an+example/purge=key");
+		expect(await cdnPurgeKey.get("p2")).toBeUndefined();
+		expect(await aemToken.get("p1")).toBeUndefined();
+		for (const wrong of ["short", "two keys in one line", ""])
+			await expect(cdnPurgeKey.save("p1", wrong)).rejects.toThrow(InputError);
 	});
 });
 

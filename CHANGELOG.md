@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - The site says the idea behind the studio: everyone is full stack. One person takes a change from the first words to a pull request, even without knowing how to code, and a developer approves it (STUDIO-610)
+- **Clear the cache** on the CDN screen, for a published change that doesn't show yet. Paste the links from the browser, one a line, up to 20 at a time. A published page in Sites has a *Clear cache* button too (STUDIO-608)
+  - Hard works on every site through Edge Delivery. The card then says whether the site's domain serves the new version
+  - Soft and Whole site work on Adobe's CDN of AEM as a Cloud Service, with its purge key from Cloud Manager. The key is in Project settings, under Performance, and is kept in the keychain
+  - The live site asks first, and Whole site asks for its domain to be typed
+
+### Changed
+- The app comes with EDSX Kit 0.5.10, which clears the cache (STUDIO-608)
 
 ## [0.4.17] - 2026-12-31
 

@@ -9,14 +9,14 @@ if (process.env.FAKE_EDS_FIGMA_LOG)
 	appendFileSync(process.env.FAKE_EDS_FIGMA_LOG, `${process.env.FIGMA_OAUTH_TOKEN ?? ""}\n`);
 if (process.env.FAKE_EDS_LOG) appendFileSync(process.env.FAKE_EDS_LOG, `${JSON.stringify(args)}\n`);
 if (args[0] === "--version") {
-	console.log(process.env.FAKE_EDS_VERSION || "0.5.6");
+	console.log(process.env.FAKE_EDS_VERSION || "0.5.10");
 	process.exit(0);
 }
 
 const out = (e) => process.stdout.write(`${JSON.stringify({ v: 1, ...e })}\n`);
 const rest = args.filter((a) => a !== "--json" && a !== "--no-color");
 const [cmd, sub] = rest;
-out({ type: "start", command: `${cmd} ${sub}`, cli: "0.5.6" });
+out({ type: "start", command: `${cmd} ${sub}`, cli: "0.5.10" });
 process.stderr.write("human output goes to stderr\n");
 
 const drafts = [
@@ -98,6 +98,25 @@ if (cmd === "agents") {
 	writeFileSync("fake-cdn.json", JSON.stringify({ setups: [{ type: rest[2], host }] }));
 	out({ type: "cdn-setup", cdn: rest[2], host, origin: "main--site--acme.aem.live", files: [] });
 	end();
+} else if (cmd === "cache") {
+	if (process.env.FAKE_EDS_SECRETS_LOG)
+		appendFileSync(
+			process.env.FAKE_EDS_SECRETS_LOG,
+			`${JSON.stringify({ key: process.env.EDS_CDN_PURGE_KEY, token: process.env.EDS_ADMIN_TOKEN })}\n`,
+		);
+	if (process.env.FAKE_EDS_CACHE_FAIL) {
+		out({ type: "log", level: "error", message: "eds cache went wrong" });
+		end(false);
+	}
+	const paths = rest.slice(2, rest.indexOf("--org"));
+	const pages = (paths.length ? paths : ["/"]).map((path) =>
+		path === process.env.FAKE_EDS_CACHE_REFUSED
+			? { path, ok: false, status: 403, message: "Not allowed" }
+			: { path, ok: true, status: 200 },
+	);
+	out({ type: "cache-clear", pages });
+	// As eds does: one page that wasn't cleared fails the command.
+	end(pages.every((p) => p.ok));
 } else if (cmd === "migrate" && sub === "scan") {
 	// Only a folder named like an AEM project is one, as a linked repository can be anything.
 	if (!rest[2].includes("aem")) {

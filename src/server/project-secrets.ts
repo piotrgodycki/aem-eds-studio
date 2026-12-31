@@ -2,7 +2,7 @@ import type { TokenStore } from "./github-auth.js";
 import { InputError } from "./validate.js";
 
 /**
- * A project's own secrets (its RUM domain key, its DA and AEM tokens, its Slack webhook), kept like the
+ * A project's own secrets (its RUM domain key, its CDN's purge key, its DA and AEM tokens, its Slack webhook), kept like the
  * GitHub token: in the system keychain (desktop app), one per project, never
  * sent to the page. eds gets them in an environment variable, so they aren't on
  * a command line. The same variable set where the studio runs still works, for
@@ -58,6 +58,14 @@ export const rumKey = projectSecret({
 	env: "EDS_RUM_DOMAINKEY",
 	pattern: /^[\w-]{8,200}$/,
 	what: "a RUM domain key",
+});
+
+/** The purge key of Adobe's CDN, from Cloud Manager: whoever has it can empty the live site's cache. */
+export const cdnPurgeKey = projectSecret({
+	prefix: "cdn-purge",
+	env: "EDS_CDN_PURGE_KEY",
+	pattern: /^[\x21-\x7e]{16,500}$/,
+	what: "a purge key",
 });
 
 /** The project's DA (da.live) token, for changing its pages from the chat (eds content). */

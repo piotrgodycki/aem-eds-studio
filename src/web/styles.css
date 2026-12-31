@@ -9351,6 +9351,270 @@ button.sites-fold {
 	}
 }
 
+/* The CDN screen's Clear the cache. The three ways are cards in their risk's
+   colour: green is gentle, amber is firm, red can hurt a live site. */
+.cache-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.cache-ways {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.cache-way {
+	--tone: var(--ok);
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--ink);
+	cursor: pointer;
+	transition:
+		border-color 0.15s,
+		background 0.15s;
+}
+.cache-way-hard {
+	--tone: var(--warn);
+}
+.cache-way-all {
+	--tone: var(--bad);
+}
+.cache-way:hover:not(:has(:disabled)) {
+	border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+}
+.cache-way:has(:checked) {
+	border-color: var(--tone);
+	background: color-mix(in srgb, var(--tone) 8%, var(--ink));
+}
+/* The radio's own dot, drawn here because the input is hidden. */
+.cache-way-top::after {
+	content: "";
+	width: 14px;
+	height: 14px;
+	margin-left: auto;
+	border: 1px solid var(--surface-3);
+	border-radius: 50%;
+}
+.cache-way:has(:checked) .cache-way-top::after {
+	border-color: var(--tone);
+	background: var(--tone);
+	box-shadow: inset 0 0 0 3px var(--ink);
+}
+.cache-way:has(:disabled) .cache-way-top::after {
+	display: none;
+}
+.cache-way:has(:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.cache-way:has(:disabled) {
+	cursor: default;
+	border-style: dashed;
+}
+.cache-way:has(:disabled) strong {
+	color: var(--muted);
+}
+.cache-way-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 24px;
+	margin-bottom: 4px;
+}
+.cache-way-risk {
+	font: 500 11px var(--mono);
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--tone);
+}
+.cache-way-top .pill {
+	margin-left: auto;
+	padding: 2px 8px;
+	font-size: 11px;
+}
+.cache-risk {
+	display: inline-flex;
+	gap: 2px;
+}
+.cache-risk i {
+	width: 5px;
+	height: 12px;
+	border-radius: 2px;
+	background: var(--surface-3);
+}
+.cache-risk i.on {
+	background: var(--tone);
+}
+.cache-way:has(:disabled) .cache-way-risk {
+	color: var(--muted);
+}
+.cache-way:has(:disabled) .cache-risk i.on {
+	background: var(--muted);
+}
+.cache-key {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	padding: 8px 8px 8px 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	color: var(--text-2);
+}
+.cache-pages-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 10px;
+	margin: 4px 0 -4px;
+}
+.cache-pages-head label {
+	font-size: 13px;
+	font-weight: 500;
+}
+.cache-form textarea {
+	display: block;
+	font-size: 13px;
+	line-height: 1.7;
+	resize: vertical;
+}
+.cache-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.cache-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.cache-chips li {
+	max-width: 100%;
+	padding: 2px 9px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface-2);
+	color: var(--text-2);
+	font-size: 12px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.cache-foreign {
+	display: flex;
+	gap: 8px;
+	color: var(--text-2);
+	overflow-wrap: anywhere;
+}
+.cache-actions {
+	display: flex;
+	justify-content: flex-end;
+}
+/* The whole site is another class of action: a red panel with the red button in it. */
+.cache-whole {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 14px;
+	padding: 14px 16px;
+	border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line));
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--bad) 8%, var(--ink));
+}
+.cache-whole > .icon {
+	color: var(--bad);
+}
+.cache-whole p {
+	flex: 1 1 260px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.cache-whole p span {
+	color: var(--text-2);
+}
+.cache-result {
+	margin-top: 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	overflow: hidden;
+}
+.cache-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	padding: 10px 14px;
+	background: color-mix(in srgb, var(--tone) 8%, var(--ink));
+	overflow-wrap: anywhere;
+}
+.cache-summary-pass {
+	--tone: var(--ok);
+}
+.cache-summary-warn {
+	--tone: var(--warn);
+}
+.cache-summary-fail {
+	--tone: var(--bad);
+}
+.cache-summary strong {
+	font-weight: 500;
+	margin-right: auto;
+}
+.cache-pages {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.cache-pages li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 4px 12px;
+	padding: 8px 14px;
+	border-top: 1px solid var(--line);
+}
+.cache-pages .mono {
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+}
+.cache-trouble {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.cache-trouble-only {
+	padding: 8px 14px 10px;
+	border-top: 1px solid var(--line);
+}
+.cache-error {
+	margin-top: 10px;
+}
+@media (max-width: 640px) {
+	.cache-ways {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.cache-whole .btn,
+	.cache-actions .btn {
+		width: 100%;
+	}
+}
+
 /* Redirects, Meta and Sitemap (STUDIO-603). */
 .ck-empty {
 	display: flex;
@@ -9558,4 +9822,22 @@ button.sites-fold {
 	.ck-host {
 		max-width: none;
 	}
+}
+.confirm-typed {
+	width: 100%;
+	margin-top: 6px;
+	text-align: left;
+}
+/* The domain is typed as it is written, so its label keeps its case. */
+.confirm-typed > span {
+	display: block;
+	font: 13px var(--sans);
+	text-transform: none;
+	letter-spacing: 0;
+	color: var(--text-2);
+	overflow-wrap: anywhere;
+}
+.confirm-typed strong {
+	color: var(--paper);
+	font-weight: 500;
 }
