@@ -6,9 +6,11 @@ import {
 	type MigrationKind,
 	type Migration as MigrationResult,
 	type Project,
+	type Status,
 } from "./api.js";
 import { startMessage } from "./chatAttachments.js";
 import { Icon } from "./Icon.js";
+import { MigrationStart } from "./MigrationStart.js";
 import {
 	chatRequest,
 	estimate,
@@ -18,6 +20,7 @@ import {
 	KINDS,
 	PLATFORMS,
 } from "./migrationEstimate.js";
+import { RepoSource } from "./RepoSource.js";
 import { href } from "./router.js";
 import { Refresh } from "./useInventory.js";
 
@@ -26,7 +29,12 @@ import { Refresh } from "./useInventory.js";
  * `eds migrate scan` reads it. What each component becomes, how long it takes
  * by the team's own hours, and the rest of the project.
  */
-export function Migration(props: { project: Project; onLink?: () => void }) {
+export function Migration(props: {
+	project: Project;
+	/** Linking a repository works on the studio's computer. */
+	canLink: boolean;
+	onSaved: (p: Project) => void;
+}) {
 	const { project } = props;
 	const [result, setResult] = useState<MigrationResult | null>(null);
 	const [error, setError] = useState("");
@@ -53,7 +61,18 @@ export function Migration(props: { project: Project; onLink?: () => void }) {
 
 	if (!result || !hours) return <p className="muted">{error || "Reading the AEM project…"}</p>;
 	const source = result.sources[picked] ?? result.sources[0];
-	if (!source) return <NoSource result={result} onLink={props.onLink} />;
+	if (!source)
+		return (
+			<LinkAemProject
+				project={project}
+				result={result}
+				canLink={props.canLink}
+				reading={busy}
+				error={error}
+				onSaved={props.onSaved}
+				onRead={() => void read()}
+			/>
+		);
 	const { scan } = source;
 	const groups = inUse(scan);
 	const unused = scan.components.filter((c) => !isUsed(c));
@@ -181,27 +200,52 @@ export function Migration(props: { project: Project; onLink?: () => void }) {
 	);
 }
 
-/** No AEM project to show: nothing linked, or nothing linked is one. */
-function NoSource(props: { result: MigrationResult; onLink?: () => void }) {
-	const { linked, error } = props.result;
+/** No AEM project to show yet: the start screen, with the picker that links one right here. */
+function LinkAemProject(props: {
+	project: Project;
+	result: MigrationResult;
+	canLink: boolean;
+	reading: boolean;
+	/** Why the last read failed. */
+	error: string;
+	onSaved: (p: Project) => void;
+	onRead: () => void;
+}) {
+	const [status, setStatus] = useState<Status | null>(null);
+	const [adding, setAdding] = useState(false);
+	useEffect(() => {
+		api.status().then(setStatus, () => {});
+	}, []);
+	const link = async (source: { repo: string } | { path: string }) => {
+		// The page keeps the project it was given: without this the next edit of
+		// Linked repositories would send the old list and drop the new link.
+		props.onSaved(await api.linkRepo(props.project.id, source));
+		setAdding(false);
+		props.onRead();
+	};
 	return (
-		<div className="empty">
-			<strong>
-				{linked ? "None of the linked repositories is an AEM project" : "Link the AEM project"}
-			</strong>
-			<p className="muted">
-				The studio reads the AEM project's code: its components, templates, content and dispatcher
-				rules. Add its repository or folder under Linked repositories.
-			</p>
-			{linked > 0 && error && <p className="muted small">{error}</p>}
-			{props.onLink && (
-				<p>
-					<button type="button" className="btn" onClick={props.onLink}>
-						Open Linked repositories
-					</button>
-				</p>
-			)}
-		</div>
+		<MigrationStart
+			linked={props.result.linked}
+			reason={props.result.error}
+			error={props.error}
+			reading={props.reading}
+			onAdd={props.canLink ? () => setAdding(true) : undefined}
+			onRead={props.onRead}
+			picker={
+				adding && (
+					<RepoSource
+						status={status}
+						onConnected={(github) => setStatus((s) => s && { ...s, github })}
+						onClose={() => setAdding(false)}
+						onGithub={(repo) => link({ repo })}
+						onFolder={(path) => link({ path })}
+						action="Link and read"
+						folderHint="The folder with the AEM project's pom.xml."
+						folderPlaceholder="/Users/you/projects/my-aem-project"
+					/>
+				)
+			}
+		/>
 	);
 }
 

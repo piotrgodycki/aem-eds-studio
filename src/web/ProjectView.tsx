@@ -322,10 +322,7 @@ export function ProjectView(props: {
 				))}
 			{tab === "analytics" && <Analytics project={project} />}
 			{tab === "migration" && (
-				<Migration
-					project={project}
-					onLink={onComputer ? () => setSettingsPane("linked") : undefined}
-				/>
+				<Migration project={project} canLink={onComputer} onSaved={changeProject} />
 			)}
 			{(tab === "redirects" || tab === "meta" || tab === "sitemap") && (
 				<Checks project={project} tab={tab} />
