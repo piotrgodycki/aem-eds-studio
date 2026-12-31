@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - The app comes with EDSX Kit 0.5.10, which clears the cache (STUDIO-608)
+- Fewer descriptions. The line under a screen's title is gone, and so are the notes beside headings that repeated them, in Settings too. Warnings and hints that say something new stay (STUDIO-612)
 
 ## [0.4.17] - 2026-12-31
 
