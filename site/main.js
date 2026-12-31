@@ -89,8 +89,7 @@
 		const link = event.target.closest("a[data-dl]");
 		if (!link || !event.isTrusted || !onMac) return;
 		event.preventDefault();
-		// Every release has the installers under this older name too (docs/releases.md).
-		window.location.href = `https://github.com/${REPO}/releases/latest/download/AEM-EDS-Studio-${link.dataset.dl}.dmg`;
+		window.location.href = `https://github.com/${REPO}/releases/latest/download/EDSX-Studio-${link.dataset.dl}.dmg`;
 	});
 
 	// ── Latest version ──
