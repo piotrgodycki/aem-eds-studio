@@ -27,6 +27,8 @@ Describe a block or paste a design link; your AI agent builds it, you review it,
 
 ## What it does
 
+The idea is that everyone is full stack. Work is not split between a frontend developer, a backend developer and a tester: one person builds the whole change with an AI agent, even without knowing how to code, and a developer approves it.
+
 Describe a block in the chat, or drop in a Figma link, a web page or a screenshot, and your AI agent builds it in your project. You review the draft on desktop, tablet and phone, and click any element to say what to change. When you accept it, the studio opens a pull request with a summary, test links, screenshots and what to test. Nothing reaches GitHub before that, and the site's own rules decide who can approve.
 
 Managers, developers, QA, DevOps and authors each get their own Home and a chat that answers for their work. The work board shows pull requests and issues from To do to Done, next to your Jira issues. Releases merges what is ready, publishes the pages and checks the live site.
