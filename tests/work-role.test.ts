@@ -28,8 +28,14 @@ describe("roles", () => {
 });
 
 describe("the project's screens", () => {
-	it("starts with the chat and Home, then Work, Site and Studio", () => {
-		expect(SECTION_GROUPS.map((g) => g.label)).toEqual([undefined, "Work", "Site", "Studio"]);
+	it("starts with the chat and Home, then Work, Site, Checks and Studio", () => {
+		expect(SECTION_GROUPS.map((g) => g.label)).toEqual([
+			undefined,
+			"Work",
+			"Site",
+			"Checks",
+			"Studio",
+		]);
 		expect(SECTIONS.slice(0, 2).map((s) => s.tab)).toEqual(["chat", "home"]);
 	});
 
