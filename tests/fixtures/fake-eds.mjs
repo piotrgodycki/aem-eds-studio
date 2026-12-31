@@ -202,6 +202,43 @@ if (cmd === "agents") {
 		more: false,
 	});
 	end();
+} else if (cmd === "audit" && sub === "site") {
+	out({ type: "site-audit-progress", done: 10, found: 42 });
+	// FAKE_EDS_AUDIT_GATE: the crawl goes on until this file is there.
+	const gate = process.env.FAKE_EDS_AUDIT_GATE;
+	while (gate && !existsSync(gate)) await new Promise((r) => setTimeout(r, 20));
+	if (process.env.FAKE_EDS_AUDIT_ERROR) {
+		out({ type: "log", level: "error", message: process.env.FAKE_EDS_AUDIT_ERROR });
+		end(false);
+	}
+	const domain = rest[rest.indexOf("--domain") + 1];
+	out({
+		type: "site-audit",
+		origin: `https://${domain}`,
+		pages: [],
+		addresses: [],
+		deadRedirects: [],
+		sitemap: { missing: ["/products"], parts: ["/nav", "/footer"] },
+		more: false,
+	});
+	end();
+} else if (cmd === "sitemap" && process.env.FAKE_EDS_SITEMAP_ERROR) {
+	out({ type: "log", level: "error", message: process.env.FAKE_EDS_SITEMAP_ERROR });
+	end(false);
+} else if (cmd === "sitemap" && sub === "setup") {
+	out({
+		type: "sitemap-setup",
+		from: "none",
+		files: ["helix-query.yaml"],
+		removed: [],
+		leftOut: ["/products"],
+	});
+	if (!process.env.FAKE_EDS_SITEMAP_SAME)
+		out({ type: "pushed", branch: rest[rest.indexOf("--branch") + 1] });
+	end();
+} else if (cmd === "sitemap" && sub === "apply") {
+	out({ type: "sitemap-applied", org: "acme", site: "site" });
+	end();
 } else if (cmd === "content" && sub === "put") {
 	out({
 		type: "content-saved",

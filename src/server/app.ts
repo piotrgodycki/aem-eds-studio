@@ -186,7 +186,18 @@ import {
 	parseExport,
 	sharedFields,
 } from "./shared-settings.js";
-import { notePage, type SitePages, sitePages } from "./site-pages.js";
+import {
+	crawlState,
+	hostsOf,
+	notePull,
+	oldAddresses,
+	productionDomain,
+	readCheck,
+	readOld,
+	sitemapArgs,
+	startCrawl,
+} from "./site-checks.js";
+import { keptSitePages, notePage, type SitePages, sitePages } from "./site-pages.js";
 import { setTailscaleServe, tailscaleState } from "./tailscale.js";
 import { freshTeam, teamQueue } from "./team-files.js";
 import { revertSettings, shareSettings, syncSettings } from "./team-settings.js";
@@ -254,7 +265,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["GET", /^\/api\/(status|settings|agents|setup|usage|projects|jobs|device)$/],
 	[
 		"GET",
-		/^\/api\/projects\/[^/]+(\/(board|blocks|cdn|cdn-check|chats|drafts|history|pulls|jobs|role|inventory|migration|releases|pages))?$/,
+		/^\/api\/projects\/[^/]+(\/(board|blocks|cdn|cdn-check|chats|drafts|history|pulls|jobs|role|inventory|migration|releases|pages|checks))?$/,
 	],
 	["GET", /^\/api\/projects\/[^/]+\/chats\/[^/]+(\/files\/[^/]+)?$/],
 	["GET", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/(pull|notes|comments|content)$/],
@@ -262,7 +273,7 @@ const DEVICE_ROUTES: Array<[method: string, path: RegExp]> = [
 	["PATCH", /^\/api\/projects\/[^/]+\/drafts\/[^/]+\/comments\/[^/]+$/],
 	["GET", /^\/api\/projects\/[^/]+\/changes\/[^/]+$/],
 	["GET", /^\/api\/jobs\/[^/]+(\/events)?$/],
-	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts)$/],
+	["POST", /^\/api\/projects\/[^/]+\/(chats|drafts|checks)$/],
 	["POST", /^\/api\/projects\/[^/]+\/chats\/[^/]+\/run$/],
 	["GET", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/docs$/],
 	["POST", /^\/api\/projects\/[^/]+\/blocks\/[^/]+\/track$/],
@@ -1654,6 +1665,110 @@ export function createApp(opts: {
 			live: repo && liveSite(siteOf(repo, env)),
 		});
 	});
+	// Redirects, Meta and Sitemap: what the last crawl found, and how far one under way is.
+	const checkedSite = async (p: Project, environment: unknown) => {
+		const repo = await repoOf(p);
+		if (!repo) throw new v.InputError("Checks need the project's GitHub repository.");
+		const env = pickEnvironment(p, environment);
+		return { repo, env, site: siteOf(repo, env) };
+	};
+	app.get("/api/projects/:id/checks", async (c) => {
+		const p = await project(c.req.param("id"));
+		const { repo, env, site } = await checkedSite(p, c.req.query("environment"));
+		const list = await keptSitePages(p, env);
+		// Before the kept result: a crawl that has ended has kept it already.
+		const state = crawlState(p, site);
+		return c.json({
+			...state,
+			check: (await readCheck(p, site)) ?? null,
+			old: await readOld(p, site),
+			hosts: hostsOf(p, repo, env),
+			// Where each page is edited. Null when Sites was never read, so a page nothing links to can be missed.
+			editors: list
+				? Object.fromEntries(list.pages.flatMap((x) => (x.path ? [[x.path, x.editor]] : [])))
+				: null,
+		});
+	});
+	// Only a person starts a crawl.
+	app.post("/api/projects/:id/checks", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const { repo, env, site } = await checkedSite(p, b.environment);
+		await startCrawl(
+			p,
+			site,
+			b.host,
+			hostsOf(p, repo, env),
+			await keptSitePages(p, env),
+			b.old === undefined ? undefined : oldAddresses(b.old),
+			jobError,
+		);
+		return c.json(crawlState(p, site), 202);
+	});
+	const siteFlags = (site: string) => {
+		const [org, name] = site.split("/");
+		return ["--org", org, "--site", name];
+	};
+	// The sitemap's settings from the last crawl, on a branch of their own.
+	app.post("/api/projects/:id/checks/sitemap", async (c) => {
+		const p = await project(c.req.param("id"));
+		const b = await body(c);
+		const { repo, env, site } = await checkedSite(p, b.environment);
+		const check = await readCheck(p, site);
+		if (!check) throw new v.InputError("Crawl the site first.");
+		const branch =
+			v.ticketBranch(b.ticket, p.ticketKey) ??
+			`sitemap/${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+		const ticked = { leaveOut: b.leaveOut === true, add: b.add === true };
+		const job = await startJob({
+			projectId: p.id,
+			cwd: p.path,
+			kind: "list",
+			args: [
+				"sitemap",
+				"setup",
+				"--branch",
+				branch,
+				...siteFlags(site),
+				...sitemapArgs(check, ticked, productionDomain(p, env)),
+			],
+			env: await contentEnv(p),
+			locks: projectLock(p.id),
+		});
+		const done = await waitForJob(job.id);
+		if (done.status !== "done") return c.json({ error: jobError(done) }, 500);
+		const setup = done.events.find((e) => e.type === "sitemap-setup");
+		const leftOut = (setup?.leftOut ?? []) as string[];
+		const pushed = done.events.some((e) => e.type === "pushed");
+		// Nothing new on the ticket's branch: its pull request may still be missing, after a failed first try.
+		if (!pushed && !b.ticket) return c.json({ pull: null, leftOut });
+		const pull = await openPullWithScope(
+			p,
+			repo,
+			branch,
+			"Sitemap: list the pages visitors should find",
+			"`helix-query.yaml` decides which pages are indexed and `helix-sitemap.yaml` which sitemaps are made from them. The header, the footer, fragments and pages marked noindex are left out.\n\nAfter the merge, press **Apply to the site** on EDSX Studio's Sitemap screen: the pages are indexed again and the sitemap is made again.\n\nGenerated with `eds sitemap setup`.",
+		).catch((e: Error) => {
+			// 422: the branch isn't there or has nothing the default branch lacks.
+			if (!pushed && e.message.startsWith("GitHub 422")) return null;
+			throw e;
+		});
+		if (!pull) return c.json({ pull, leftOut });
+		await notePull(p, site, pull);
+		return c.json({ pull, leftOut });
+	});
+	// After the merge. It changes what the live site serves, so it is only ever a person's click.
+	app.post("/api/projects/:id/checks/sitemap/apply", async (c) => {
+		const p = await project(c.req.param("id"));
+		const { site } = await checkedSite(p, (await body(c)).environment);
+		const { done, result } = await contentJob(
+			p,
+			["sitemap", "apply", ...siteFlags(site)],
+			"sitemap-applied",
+		);
+		if (!result) return c.json({ error: jobError(done) }, 500);
+		return c.json({ ok: true });
+	});
 	// Whether the preview has the page: one that was never previewed would show as the site's 404.
 	app.get("/api/projects/:id/pages/preview", async (c) => {
 		const p = await project(c.req.param("id"));
@@ -2364,6 +2479,7 @@ export function createApp(opts: {
 		const p = await project(c.req.param("id"));
 		const b = await body(c);
 		const issue = acceptedIssue(b);
+		const found = b.found === true;
 		const targets = issueTargets(b.to, !!p.tracker);
 		// An issue created without the agent brings its files now, one it improved named their folder.
 		const filesId = b.filesId
@@ -2378,7 +2494,8 @@ export function createApp(opts: {
 				type: TICKET_TYPE[issue.kind],
 				files,
 				title: issue.title,
-				body: p.tracker.kind === "jira" ? issueJira(issue.body) : issueHtml(issue.body),
+				body:
+					p.tracker.kind === "jira" ? issueJira(issue.body, found) : issueHtml(issue.body, found),
 			});
 		};
 		const toGithub = async () => {
@@ -2395,7 +2512,7 @@ export function createApp(opts: {
 			const opened = await openIssue(
 				repo,
 				issue.title,
-				githubBody(issue.body + githubFiles(linked)),
+				githubBody(issue.body + githubFiles(linked), found),
 				githubLabels(issue.kind),
 			);
 			return { label: `Issue #${opened.number}`, url: opened.url };

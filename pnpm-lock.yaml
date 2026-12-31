@@ -20,8 +20,8 @@ importers:
         specifier: ^2.1.13
         version: 2.1.13(hono@4.13.28)
       edsx-kit:
-        specifier: ^0.5.0
-        version: 0.5.0(@types/node@22.20.8)
+        specifier: ^0.5.5
+        version: 0.5.6(@types/node@22.20.8)
       electron-updater:
         specifier: ^6.8.11
         version: 6.8.11
@@ -1126,8 +1126,8 @@ packages:
   duplexer2@0.1.4:
     resolution: {integrity: sha512-asLFVfWWtJ90ZyOUHMqk7/S2w2guQKxUI2itj3d92ADHhxUSbCMGi1f1cBcJ7xM1To+pE/Khbwo1yuNbMEPKeA==}
 
-  edsx-kit@0.5.0:
-    resolution: {integrity: sha512-27+iMLGQIR1Jv9WOlFIUZJQ2MV9WKBr/8//Bx7OkiI5k1hKcJuciR2HaWtOhx+vIry5QL+LFdwKepltsbl3pCQ==}
+  edsx-kit@0.5.6:
+    resolution: {integrity: sha512-nTIRokfvX1s7HJITYiRYNL+rcvDsCNH6LIg8a5blD3vJILdje9gMCMJXFQ1ZwijEznEiXEua3KRXDPxVxA9deQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3131,7 +3131,7 @@ snapshots:
     dependencies:
       readable-stream: 2.3.8
 
-  edsx-kit@0.5.0(@types/node@22.20.8):
+  edsx-kit@0.5.6(@types/node@22.20.8):
     dependencies:
       '@inquirer/prompts': 8.8.2(@types/node@22.20.8)
       chalk: 6.0.1

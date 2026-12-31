@@ -54,6 +54,7 @@
       <tr><td><a href="#send">Send it to a developer</a></td><td>A review</td><td>Anyone</td></tr>
       <tr><td><a href="#sites">Find a page and see what is published</a></td><td>Sites</td><td>Author</td></tr>
       <tr><td><a href="#content">Change a page’s text or start a page</a></td><td>Chat, or Templates</td><td>Author</td></tr>
+      <tr><td><a href="#checks">Check redirects, page metadata and the sitemap</a></td><td>Redirects, Meta, Sitemap</td><td>QA</td></tr>
       <tr><td><a href="#plan">Plan the work and follow it</a></td><td>Work board, Home</td><td>Manager</td></tr>
       <tr><td><a href="#code">Read and change the code</a></td><td>Code</td><td>DEV</td></tr>
       <tr><td><a href="#speed">See how fast the site is and what it tracks</a></td><td>Performance, CDN, Analytics</td><td>DEV, Manager</td></tr>
@@ -130,6 +131,14 @@
       <li><strong>Pick a page</strong> to see its preview and when it was changed and published. From there change it in the chat, edit it in the Universal Editor or Document Authoring, or publish it.</li>
       <li><strong>Refresh</strong> reads the pages again. In AEM your agent reads them with your Adobe sign-in, which takes a while, so the studio keeps the last list.</li>
     </ul>
+
+    <h2 id="checks">Check redirects, page metadata and the sitemap</h2>
+    <ol>
+      <li>Open <strong>Redirects</strong>, <strong>Meta</strong> or <strong>Sitemap</strong> and choose <strong>Start a crawl</strong>. It opens every published page and the links on them, and only reads. Nothing is checked until someone starts it, and one crawl fills all three.</li>
+      <li><strong>Redirects</strong> lists addresses that move, are missing or fail, with the pages that link to them. Report a failing one as an issue, ask your agent to fix a link, or copy a row for the redirects sheet. After a move from another site, paste its addresses under <strong>Old addresses</strong> to see which lead nowhere.</li>
+      <li><strong>Meta</strong> shows for each page what is wrong with its title, description, share image and canonical link, and whether search engines may list it.</li>
+      <li><strong>Sitemap</strong> shows what is in it by mistake and what is missing. <strong>Open a pull request</strong> writes its settings. After the merge, <strong>Apply to the site</strong> makes the new sitemap.</li>
+    </ol>
 
     <h2 id="content">Change a page’s text or start a page</h2>
     <ul>

@@ -67,6 +67,12 @@ function applyNote(list: SitePages, note: Note): void {
 	page.modifiedBy = null;
 }
 
+/** The list read last, with nothing read now. */
+export const keptSitePages = async (
+	p: Project,
+	env: Environment | undefined,
+): Promise<SitePages | undefined> => (await keptPages(p.id))[whereOf(p, env)];
+
 /**
  * The site's pages. In AEM an agent reads them, which takes a while, so the last list is kept and
  * read again only when asked (`fresh`). Two asks at once share one reading.
