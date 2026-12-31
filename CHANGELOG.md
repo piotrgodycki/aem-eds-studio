@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.17] - 2026-12-31
+
 ### Added
 - **Redirects, Meta and Sitemap**, three screens for QA filled by one crawl of the site. It runs only when someone starts it, and only reads (STUDIO-603)
   - Redirects: addresses that answer 301, 302, 404 or 500, with the pages that link to them. Report a failure as an issue, ask the agent to fix a link, or copy a row for the redirects sheet. Paste the addresses of the site before this one to see which lead nowhere
@@ -561,7 +563,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The aem-eds-kit look** (STUDIO-7)
 - **Draft review fills the window** (STUDIO-7)
 
-[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.16...main
+[Unreleased]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.17...main
+[0.4.17]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.16...v0.4.17
 [0.4.16]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.15...v0.4.16
 [0.4.15]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.14...v0.4.15
 [0.4.14]: https://github.com/piotrgodycki/edsx-studio/compare/v0.4.13...v0.4.14
