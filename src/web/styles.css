@@ -1059,6 +1059,8 @@ select option {
 }
 .device {
 	position: relative;
+	/* The width set on a device is the page's: its border goes around it, not into it. */
+	box-sizing: content-box;
 	overflow: hidden;
 	background: var(--ink);
 	border: 1px solid var(--line);

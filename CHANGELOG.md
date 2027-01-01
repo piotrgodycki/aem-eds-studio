@@ -20,6 +20,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Shorter cards on the Work board. A title takes up to three lines, without the ticket key it starts with. Under it is only the person the card waits for, or a pull request's author, and the time. The whole title, the author and the date are in the card's details, in List and in the card's tooltip. The lines under the columns' names are now tooltips too (STUDIO-615)
 - A card dropped on another column of the Work board leaves no column outlined (STUDIO-615)
 
+### Fixed
+- A draft's preview on a tablet or a phone shows the whole width of the block. The device's frame cut 12 px off its right side, so a panel with equal margins seemed to touch the edge (STUDIO-620)
+
 ## [0.4.17] - 2026-12-31
 
 ### Added
