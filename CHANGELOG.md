@@ -14,6 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - The live site asks first, and Whole site asks for its domain to be typed
 
 ### Changed
+- Migration, before an AEM project is linked: the screen says what it gives and links the project right there, from GitHub or a folder, then reads it. A linked repository that is not an AEM project is named with the reason (STUDIO-614)
 - The app comes with EDSX Kit 0.5.10, which clears the cache (STUDIO-608)
 - Fewer descriptions. The line under a screen's title is gone, and so are the notes beside headings that repeated them, in Settings too. Warnings and hints that say something new stay (STUDIO-612)
 - Shorter cards on the Work board. A title takes up to three lines, without the ticket key it starts with. Under it is only the person the card waits for, or a pull request's author, and the time. The whole title, the author and the date are in the card's details, in List and in the card's tooltip. The lines under the columns' names are now tooltips too (STUDIO-615)

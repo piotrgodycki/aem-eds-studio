@@ -8832,12 +8832,83 @@ label.release-pick {
 .mig-group .block-table .mig-why {
 	min-width: 280px;
 }
+.mig-start-lead {
+	display: grid;
+	justify-items: start;
+	gap: 10px;
+	padding: 28px 28px 24px;
+}
+.mig-start-lead h2 {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+}
+.mig-start-lead p {
+	margin: 0;
+	max-width: 60ch;
+}
+.mig-start-lead .row {
+	margin-top: 6px;
+}
+.mig-start-pick {
+	padding: 0 28px 24px;
+}
+.mig-start-steps {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+.mig-start-steps > li {
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	padding: 18px 28px 22px;
+}
+.mig-start-steps > li + li {
+	border-left: 1px solid var(--line);
+}
+.mig-start-steps strong {
+	font-weight: 500;
+}
+.mig-legend {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	color: var(--muted);
+}
+.mig-legend li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
 .mig-unused {
 	margin: 0;
 	padding: 12px 16px;
 	border-top: 1px solid var(--line);
 }
 @media (max-width: 760px) {
+	.mig-start-lead,
+	.mig-start-steps > li {
+		padding-left: 18px;
+		padding-right: 18px;
+	}
+	.mig-start-pick {
+		padding: 0 18px 18px;
+	}
+	.mig-start-steps {
+		grid-template-columns: 1fr;
+	}
+	.mig-start-steps > li + li {
+		border-left: 0;
+		border-top: 1px solid var(--line);
+	}
 	.mig-group > header {
 		flex-wrap: wrap;
 		gap: 4px 14px;

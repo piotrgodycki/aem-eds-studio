@@ -18,6 +18,8 @@ export function RepoSource(props: {
 	action: string;
 	/** Which folder to choose, under the button that opens the picker. */
 	folderHint: ReactNode;
+	/** An example path, when the folder is not an Edge Delivery site. */
+	folderPlaceholder?: string;
 }) {
 	const github = props.status?.github.connected;
 	const installUrl = props.status?.github.installUrl;
@@ -169,7 +171,7 @@ export function RepoSource(props: {
 						>
 							<input
 								className="wide mono"
-								placeholder="/Users/you/projects/my-eds-site"
+								placeholder={props.folderPlaceholder ?? "/Users/you/projects/my-eds-site"}
 								aria-label="Folder path"
 								value={path}
 								onChange={(e) => setPath(e.target.value)}
