@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Hard works on every site through Edge Delivery. The card then says whether the site's domain serves the new version
   - Soft and Whole site work on Adobe's CDN of AEM as a Cloud Service, with its purge key from Cloud Manager. The key is in Project settings, under Performance, and is kept in the keychain
   - The live site asks first, and Whole site asks for its domain to be typed
+- A guide for contributors, `CONTRIBUTING.md`, and forms for reporting a bug or an idea on GitHub (STUDIO-618)
 
 ### Changed
 - Migration, before an AEM project is linked: the screen says what it gives and links the project right there, from GitHub or a folder, then reads it. A linked repository that is not an AEM project is named with the reason (STUDIO-614)

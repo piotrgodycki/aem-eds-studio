@@ -60,6 +60,8 @@ pnpm run lint && pnpm run typecheck && pnpm test  # tests use a fake eds
 
 `pnpm install` turns on the git hooks in `.githooks`. Before every push, `pre-push` runs lint, typecheck and the tests, the same checks CI runs on a pull request (`git push --no-verify` skips it). CI also runs the test review gate: a pull request that changes `tests/` names who wrote the tests, who reviewed them (a different model or a person) and where the code was broken to see a test fail. The desktop build on macOS and Windows runs on a pull request only when packaging can change, and on every release.
 
+Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Docs: [architecture](docs/architecture.md), [releases](docs/releases.md), [the site](docs/site.md), [changelog](CHANGELOG.md).
 
 ## Trademarks
