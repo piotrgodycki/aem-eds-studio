@@ -1,0 +1,7 @@
+contact_links:
+  - name: How to use the studio
+    url: https://piotrgodycki.github.io/edsx-studio/how-to.html
+    about: Task by task, with where to click.
+  - name: EDSX Kit
+    url: https://github.com/piotrgodycki/edsx-kit/issues/new/choose
+    about: For problems with the eds command.
